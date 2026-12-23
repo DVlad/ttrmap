@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Probă hartă</title>
+  </head>
+  <body>
+    <div id="harta"></div>
+    <div id="sus">
+      <span id="retea"></span>
+      <span id="gps">GPS oprit</span>
+    </div>
+    <div id="jos">
+      <p id="stare" role="status">Pornesc…</p>
+      <div class="rand">
+        <button id="b-gps">Unde sunt</button>
+        <button id="b-tur" class="tare">Pornește testul</button>
+      </div>
+      <details>
+        <summary>Rezultate și opțiuni</summary>
+        <pre id="rezultate">Apasă „Pornește testul”.</pre>
+        <div class="rand">
+          <button id="b-copiaza">Copiază rezultatele</button>
+          <button id="b-metoda"></button>
+        </div>
+        <div class="rand">
+          <button id="b-curbe"></button>
+          <button id="b-sterge">Reinstalează harta</button>
+        </div>
+        <p class="nota">© OpenStreetMap contributors (ODbL), prin Protomaps. Relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+      </details>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

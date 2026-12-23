@@ -1,0 +1,15 @@
+:root { color-scheme: dark; font-family: Inter, Roboto, system-ui, sans-serif; color: #edebe6; background: #0d0f12; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; overflow: hidden; }
+#harta { position: absolute; inset: 0; }
+#sus { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
+#sus span { background: #0d0f12e6; border-radius: 14px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+#jos { position: absolute; left: 0; right: 0; bottom: 0; background: #15181c; border-radius: 18px 18px 0 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px); max-height: 65dvh; overflow: auto; }
+#stare { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.rand { display: flex; gap: 10px; margin-top: 10px; }
+button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: #262b31; color: inherit; font: 600 14px/1.2 inherit; font-family: inherit; padding: 0 10px; }
+button.tare { background: #c98a3e; color: #15181c; }
+button:disabled { opacity: .5; }
+summary { padding: 14px 0 4px; font-size: 14px; }
+pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; user-select: text; }
+.nota { font-size: 11px; line-height: 1.4; color: #a9a69f; }
