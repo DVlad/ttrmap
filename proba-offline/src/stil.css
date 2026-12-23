@@ -87,3 +87,4 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 .lista.marcate .semn { width: 28px; height: 28px; }
 .masive .alege { overflow-x: auto; }
 .masive .alege button { flex: 0 0 auto; padding: 0 14px; }
+progress { width: 100%; height: 12px; margin-top: 12px; accent-color: #c98a3e; }

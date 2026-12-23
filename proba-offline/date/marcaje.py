@@ -1,4 +1,4 @@
-"""Marcajele turistice și traseele marcate ale masivelor din masive.json, în public/pachete/<id>-marcaje.json și <id>-trasee.json.
+"""Marcajele turistice și traseele marcate ale masivelor din masive.json, în harti/<id>-marcaje.json și <id>-trasee.json.
 
   python date/marcaje.py --planeta 261207 --overture 2026-12-16.0 dosar-dem/*.tif
 
@@ -195,7 +195,7 @@ if __name__ == "__main__":
     alt = relief(a.dem)
     for m in masive:
         cadru, intregi, sensuri = box(*m["bbox"]), [], collections.Counter()
-        unde = locuri(str(AICI.parent / "public/pachete" / f"{m['id']}-harta.pmtiles"))
+        unde = locuri(str(AICI.parent / "harti" / f"{m['id']}-harta.pmtiles"))
         trasee, pe, necunoscute = [], collections.defaultdict(list), collections.Counter()
         for r in rel:
             ale = [w for w in r["way"] if w in geo[m["id"]]]
@@ -226,7 +226,7 @@ if __name__ == "__main__":
             for q in getattr(g, "geoms", [g]):
                 if q.geom_type == "LineString" and q.length:
                     linii.append({"t": t, "c": [[round(x, 5), round(y, 5)] for x, y in q.coords]})
-        f = AICI.parent / "public/pachete" / f"{m['id']}-marcaje.json"
+        f = AICI.parent / "harti" / f"{m['id']}-marcaje.json"
         f.write_text(json.dumps({"trasee": trasee, "linii": linii}, ensure_ascii=False, separators=(",", ":")))
         f2 = f.with_name(f"{m['id']}-trasee.json")
         f2.write_text(json.dumps(intregi, separators=(",", ":")))

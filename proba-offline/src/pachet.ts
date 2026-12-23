@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import type { RangeResponse, Source } from "pmtiles";
+import { cutieBrowser, descarcare } from "./descarcare";
 
 /** Cum ajung octeții din fișierul de pe telefon la hartă. Proba le compară. */
 export type Metoda = "punte" | "direct";
@@ -32,11 +33,6 @@ function dinBase64(s: string): ArrayBuffer {
   return o.buffer;
 }
 
-async function amprenta(b: ArrayBuffer) {
-  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", b));
-  return Array.from(h, (x) => x.toString(16).padStart(2, "0")).join("");
-}
-
 async function marime(cale: string) {
   try { return (await Filesystem.stat({ path: cale, directory: Directory.Data })).size; } catch { return -1; }
 }
@@ -48,37 +44,55 @@ function dinMemorie<T>(cheie: string, altfel: T): T {
 const scrise = dinMemorie<Record<string, string>>("scrise", {});
 const tineMinte = () => localStorage.setItem("scrise", JSON.stringify(scrise));
 
-let manifest: Manifest = { baza: { nume: "", octeti: 0, sha256: "" }, masive: [] };
-let alese = dinMemorie<string[]>("masive", ["fagaras"]);
-/** Toate masivele care se pot pune pe telefon, cu tot cu cele care sunt deja. */
-export const masive = () => manifest.masive;
-export const peTelefon = (id: string) => alese.includes(id);
-export const instalate = () => manifest.masive.filter((m) => peTelefon(m.id));
+let catalog: Manifest = { baza: { nume: "", octeti: 0, sha256: "" }, masive: [] };
+/** Masivele de pe telefon, așa cum erau când s-au descărcat: serverul poate avea între timp altele. */
+let puse = dinMemorie<Masiv[]>("puse", []);
+function tinePuse(l: Masiv[]) { puse = l; localStorage.setItem("puse", JSON.stringify(l)); }
+
+export const instalate = () => puse;
+export const peTelefon = (id: string) => puse.some((m) => m.id === id);
+/** Cele din catalog, plus cele de pe telefon pe care catalogul nu le mai are. */
+export const masive = () => [...catalog.masive, ...puse.filter((m) => !catalog.masive.some((x) => x.id === m.id))];
 export const octeti = (m: Masiv) => m.fisiere.reduce((s, f) => s + f.octeti, 0);
 export const inMasiv = (m: Masiv, lon: number, lat: number) => lon > m.bbox[0] && lon < m.bbox[2] && lat > m.bbox[1] && lat < m.bbox[3];
-export const areHarta = (lon: number, lat: number) => instalate().some((m) => inMasiv(m, lon, lat));
+export const areHarta = (lon: number, lat: number) => puse.some((m) => inMasiv(m, lon, lat));
+const deLuat = (m: Masiv) => m.fisiere.filter((f) => scrise[f.nume] !== f.sha256);
+export const areVersiuneNoua = (m: Masiv) => peTelefon(m.id) && deLuat(m).length > 0;
 
-/**
- * Mută un fișier din aplicație în memoria permanentă a telefonului, ca o descărcare reală: fișier `.part`,
- * verificare, apoi redenumire. Întoarce false dacă era deja acolo.
- */
-async function scrie(f: Fisier): Promise<boolean> {
+// ---------- de unde se descarcă ----------
+/** Pe telefon e calculatorul de acasă, scris de om; în browser, hărțile vin de pe același server ca pagina. */
+export let adresa = localStorage.getItem("adresa") ?? (nativ ? "" : new URL("./harti", document.baseURI).href);
+function manifestBun(t: string): Manifest {
+  const bun = (f: Fisier) => /^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(f.nume) && f.octeti > 0 && /^[0-9a-f]{64}$/.test(f.sha256);
+  try {
+    const m = JSON.parse(t) as Manifest;
+    if (m.masive.length && m.masive.every((x) => /^[a-z0-9-]+$/.test(x.id) && typeof x.nume === "string" && x.bbox.length === 4 && x.bbox.every(Number.isFinite) && x.fisiere.length && x.fisiere.every(bun))) return m;
+  } catch { /* nu e manifestul nostru */ }
+  throw new Error("La adresa asta nu e serverul de hărți.");
+}
+/** Ce hărți are serverul acum. Adresa nouă se ține minte doar dacă răspunde. */
+export async function iaCatalog(noua = adresa) {
+  const { text } = await descarcare.text({ adresa: `${noua}/manifest.json` });
+  catalog = { ...manifestBun(text), baza: catalog.baza };
+  adresa = noua;
+  if (nativ) localStorage.setItem("adresa", noua);
+}
+
+// ---------- pe telefon ----------
+/** Harta țării vine în aplicație și se mută la prima pornire în memoria permanentă, de unde se citește ca masivele. */
+async function punBaza(f: Fisier): Promise<boolean> {
   const cale = `${DOSAR}/${f.nume}`;
   if (nativ ? scrise[f.nume] === f.sha256 && (await marime(cale)) === f.octeti : inBrowser.has(f.nume)) return false;
-  const date = await (await fetch(`./pachete/${f.nume}`)).arrayBuffer();
-  if ((await amprenta(date)) !== f.sha256) throw new Error(`Fișierul ${f.nume} e stricat.`);
-  const blob = new Blob([date]);
+  const blob = new Blob([await (await fetch(`./pachete/${f.nume}`)).arrayBuffer()]);
   if (!nativ) { inBrowser.set(f.nume, blob); return true; }
   const part = `${cale}.part`;
   try {
     await Filesystem.writeFile({ path: part, directory: Directory.Data, data: "", recursive: true });
-    for (let i = 0; i < blob.size; i += BUCATA) {
-      await Filesystem.appendFile({ path: part, directory: Directory.Data, data: await base64(blob.slice(i, i + BUCATA)) });
-    }
+    for (let i = 0; i < blob.size; i += BUCATA) await Filesystem.appendFile({ path: part, directory: Directory.Data, data: await base64(blob.slice(i, i + BUCATA)) });
     if ((await marime(part)) !== f.octeti) throw new Error("scriere incompletă");
   } catch {
     await Filesystem.deleteFile({ path: part, directory: Directory.Data }).catch(() => {});
-    throw new Error("Nu am putut scrie toată harta. Mai e loc pe telefon?");
+    throw new Error("Nu am putut scrie harta. Mai e loc pe telefon?");
   }
   await arunca(f.nume);
   await Filesystem.rename({ from: part, to: cale, directory: Directory.Data, toDirectory: Directory.Data });
@@ -87,43 +101,67 @@ async function scrie(f: Fisier): Promise<boolean> {
 }
 async function arunca(nume: string) {
   delete scrise[nume]; tineMinte();
-  if (!nativ) { inBrowser.delete(nume); return; }
-  if ((await marime(`${DOSAR}/${nume}`)) >= 0) await Filesystem.deleteFile({ path: `${DOSAR}/${nume}`, directory: Directory.Data });
+  if (!nativ) { inBrowser.delete(nume); await (await cutieBrowser()).delete(`/${nume}`); return; }
+  for (const cale of [`${DOSAR}/${nume}`, `${DOSAR}/${nume}.part`]) if ((await marime(cale)) >= 0) await Filesystem.deleteFile({ path: cale, directory: Directory.Data });
 }
+/** Fișierul e întreg pe telefon? În browser îl și aduce în memorie. */
+async function exista(f: Fisier): Promise<boolean> {
+  if (scrise[f.nume] !== f.sha256) return false;
+  if (nativ) return (await marime(`${DOSAR}/${f.nume}`)) === f.octeti;
+  const r = await (await cutieBrowser()).match(`/${f.nume}`);
+  if (r) inBrowser.set(f.nume, await r.blob());
+  return !!r;
+}
+const toate = async (l: Fisier[]) => (await Promise.all(l.map(exista))).every(Boolean);
 
-/** Aduce pe telefon harta de bază și masivele alese. Întoarce câte milisecunde a durat, sau 0 dacă erau deja acolo. */
-export async function instaleaza(spune: (text: string) => void): Promise<number> {
-  manifest = (await (await fetch("./pachete/manifest.json")).json()) as Manifest;
-  const start = performance.now();
-  let lucrat = false;
-  spune("Pregătesc harta…");
-  if (await scrie(manifest.baza)) lucrat = true;
-  for (const m of instalate()) if (await scrieMasiv(m, spune)) lucrat = true;
+/** La pornire. Întoarce câte milisecunde a durat mutarea hărții țării, sau 0 dacă era deja acolo. */
+export async function pregateste(): Promise<number> {
+  catalog = (await (await fetch("./pachete/manifest.json")).json()) as Manifest;
+  const start = performance.now(), lucrat = await punBaza(catalog.baza);
+  if (localStorage.getItem("puse") === null) {
+    // Versiunile dinainte aduceau masivele din aplicație. Cele deja scrise întreg rămân, fără altă descărcare.
+    const vechi: Masiv[] = [];
+    for (const m of catalog.masive) if (await toate(m.fisiere)) vechi.push(m); else for (const f of m.fisiere) await arunca(f.nume);
+    tinePuse(vechi);
+    localStorage.removeItem("masive");
+  } else {
+    // O hartă ștearsă de sistem nu trebuie să oprească aplicația: iese din listă și se poate descărca iar.
+    const bune: Masiv[] = [];
+    for (const m of puse) if ((await Promise.all(m.fisiere.map(async (f) => (nativ ? (await marime(`${DOSAR}/${f.nume}`)) === f.octeti : exista(f))))).every(Boolean)) bune.push(m);
+    if (bune.length !== puse.length) tinePuse(bune);
+  }
   return lucrat ? performance.now() - start : 0;
 }
-async function scrieMasiv(m: Masiv, spune: (text: string) => void) {
-  let lucrat = false, gata = 0;
-  for (const f of m.fisiere) {
-    spune(`Pun pe telefon ${m.nume}: ${Math.round((gata / octeti(m)) * 100)}% din ${(octeti(m) / 1e6).toFixed(1).replace(".", ",")} MB`);
-    if (await scrie(f)) lucrat = true;
-    gata += f.octeti;
-  }
-  return lucrat;
-}
 
-export async function puneMasiv(m: Masiv, spune: (text: string) => void) {
-  await scrieMasiv(m, spune);
-  alege([...alese.filter((x) => x !== m.id), m.id]);
+/** Descarcă masivul, sau doar fișierele lui care s-au schimbat. `spune` primește cât la sută e gata. */
+export async function descarcaMasiv(id: string, spune: (procent: number) => void) {
+  await iaCatalog();
+  const m = catalog.masive.find((x) => x.id === id);
+  if (!m) throw new Error("Serverul nu mai are harta asta.");
+  const lipsa: Fisier[] = [];
+  for (const f of m.fisiere) if (!(await exista(f))) lipsa.push(f);
+  const total = lipsa.reduce((s, f) => s + f.octeti, 0) || 1;
+  let gata = 0;
+  const l = await descarcare.addListener("progres", (p) => { if (p.nume === lipsa[0]?.nume) spune(Math.min(100, Math.round(((gata + p.octeti) / total) * 100))); });
+  try {
+    while (lipsa.length) {
+      const f = lipsa[0]!;
+      await descarcare.fisier({ adresa: `${adresa}/${f.nume}`, ...f });
+      scrise[f.nume] = f.sha256; tineMinte();
+      gata += f.octeti; lipsa.shift();
+    }
+  } finally { await l.remove(); }
+  tinePuse([...puse.filter((x) => x.id !== id), m]);
 }
+export const opresteDescarcarea = () => descarcare.opreste();
+
 export async function scoateMasiv(m: Masiv) {
-  alege(alese.filter((x) => x !== m.id));
+  tinePuse(puse.filter((x) => x.id !== m.id));
   for (const f of m.fisiere) await arunca(f.nume);
 }
-function alege(l: string[]) { alese = l; localStorage.setItem("masive", JSON.stringify(l)); }
-
-export async function stergePachet() {
-  localStorage.removeItem("scrise");
-  if (nativ) await Filesystem.rmdir({ path: DOSAR, directory: Directory.Data, recursive: true }).catch(() => {});
+export async function stergeTot() {
+  localStorage.removeItem("scrise"); localStorage.setItem("puse", "[]");
+  if (nativ) await Filesystem.rmdir({ path: DOSAR, directory: Directory.Data, recursive: true }).catch(() => {}); else await caches.delete("harti");
 }
 
 async function citeste(metoda: Metoda, nume: string, de: number, cat: number): Promise<ArrayBuffer> {

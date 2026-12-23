@@ -3,6 +3,7 @@ dist
 android
 public/maplibre
 public/pachete
+harti
 *.apk
 date/lucru
 __pycache__
