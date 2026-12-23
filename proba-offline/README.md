@@ -9,6 +9,8 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/raport.ts`, `src/profil.ts` | urcare, coborâre, pante, timp (DIN 33466), profil |
 | `src/urmarire.ts` și `native/Urmarire.java` | unde ești pe traseu; **aceeași regulă în două limbi, se schimbă împreună** |
 | `native/NavigatieService.java` | GPS, urmă, alarmă și jurnal cu ecranul stins |
+| `src/nume.ts`, `public/nume.json` | căutarea după vârfuri, lacuri, localități; lista o face `date/nume.py` din aceleași tile-uri ca hărțile |
+| `src/gpx.ts`, `src/fisiere.ts`, `native/FisierePlugin.java` | GPX: încărcare, „Deschide cu” din alte aplicații, salvare ca fișier |
 | `native/Paza.java` | observă când dispare GPS-ul și când stai pe loc |
 | `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
 | `src/descarcare.ts`, `native/Descarcare.java`, `server/harti.mjs` | descărcarea masivelor și serverul de unde vin |

@@ -5,21 +5,23 @@ import "./stil.css";
 import { altitudine, BALEA, deseneaza, monteaza } from "./harta";
 import { azimut, metri, peSegment, umpleAltitudini, type Punct } from "./geo";
 import { active, acum, doarAici, eMeu, oraLui, raporteaza, sterge as stergeEveniment, TIPURI, treceri, trimiteLaToti, voteaza, type Eveniment, type Tip, type Trecere } from "./evenimente";
-import { citesteGpx, scrieGpx } from "./gpx";
+import { laFisierPrimit, salveazaFisier, trimiteFisier } from "./fisiere";
+import { citesteGpx, scrieGpx, type TraseuGpx } from "./gpx";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
 import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje";
 import { cauta, marcate, simplu, type LinieMarcata, type Marcat, type Ordine } from "./marcate";
 import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
+import { cautaLocuri, cheiaLocului, coordonate, locuriDin, NUME, type Loc, type NumeBrute } from "./nume";
 import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, iaCatalog, inMasiv, instalate, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
 import { cautaPuncte, FELURI, peDrum, puncte as facePuncte, type PunctBrut, type PunctMunte } from "./puncte";
 import { atingeProfil, durata, km, m, profil } from "./profil";
 import { PANTE, raport, treapta, type Raport } from "./raport";
 import { sincronizeaza } from "./sincronizare";
-import { lista, salveaza, sterge, trimite, type Reper, type Traseu } from "./trasee";
+import { lista, salveaza, sterge, type Reper, type Traseu } from "./trasee";
 import { Urmarire, type Stare } from "./urmarire";
 
-type Mod = "acasa" | "editor" | "vezi" | "nav" | "gata" | "lista" | "trasee" | "harti" | "setari";
+type Mod = "acasa" | "cauta" | "editor" | "vezi" | "nav" | "gata" | "lista" | "trasee" | "harti" | "setari";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, in_: ParentNode = document) => in_.querySelector<T>(s)!;
 const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -73,17 +75,21 @@ for (const e of ["pointerup", "pointercancel"]) document.addEventListener(e, () 
 // Butonul „înapoi” al telefonului.
 let ignora = false;
 function mergi(n: Mod) {
+  if (n === "vezi" && mod !== "vezi") dinVezi = mod === "cauta" || mod === "trasee" ? mod : "lista";
   peste = null; mod = n; ales = n === "editor" ? ales : -1;
   if (n !== "acasa" && !history.state) history.pushState(1, "");
   if (n === "acasa" && history.state) { ignora = true; history.back(); }
   arata();
 }
 window.addEventListener("popstate", () => { if (ignora) { ignora = false; return; } if (mod !== "acasa" || peste) inapoi(); });
+/** Unde te întorci de la un traseu deschis. */
+let dinVezi: Mod = "lista";
 function inapoi() {
   if (peste) { inchidePeste(); return; }
   if (descarc) { if (!history.state) history.pushState(1, ""); void opresteDescarcarea(); return; }
   if (mod === "nav") { if (!history.state) history.pushState(1, ""); mesaj("Navigarea merge în continuare. Ca să o închizi, apasă Oprește."); return; }
-  if (mod === "vezi") { mergi(nesalvat() ? "trasee" : "lista"); return; }
+  if (mod === "vezi") { mergi(dinVezi); return; }
+  if (mod === "cauta" && cautDin === "editor") { mergi("editor"); return; }
   if (mod === "gata" && !confirmat) { confirmat = true; if (!history.state) history.pushState(1, ""); mesaj("Tura nu e salvată. Încă o dată înapoi ca să renunți la ea."); return; }
   if (mod === "gata") deseneaza(h, "urma", []);
   mergi("acasa");
@@ -98,8 +104,10 @@ function arata() {
   semne = [];
   deseneaza(h, "cursor", []);
   if (mod === "acasa" || mod === "lista" || mod === "trasee" || mod === "harti" || mod === "setari") deseneaza(h, "traseu", []);
+  if (mod === "cauta" && cautDin === "acasa") deseneaza(h, "traseu", []);
   semneEvenimente();
-  ({ acasa, editor, vezi, nav: () => nav(), gata, lista: () => void ecranLista(), trasee: () => void ecranTrasee(), harti: () => void ecranHarti(), setari: ecranSetari })[mod]();
+  $("#b-cauta").hidden = mod !== "editor" && mod !== "vezi";
+  ({ acasa, cauta: ecranCauta, editor, vezi, nav: () => nav(), gata, lista: () => void ecranLista(), trasee: () => void ecranTrasee(), harti: () => void ecranHarti(), setari: ecranSetari })[mod]();
 }
 
 const linie = (p: readonly Punct[], culoare?: string): GeoJSON.Feature => ({ type: "Feature", properties: culoare ? { culoare } : {}, geometry: { type: "LineString", coordinates: p.map((q) => [q.lon, q.lat]) } });
@@ -127,15 +135,16 @@ const alegeri = (f: string, l: [string | number, string][], acum: string | numbe
 /** În browser, pe telefon mai ales, spunem de unde se ia aplicația: GPS-ul cu ecranul stins există doar în ea. */
 const ANDROID = Capacitor.isNativePlatform() ? "" : `<p><a href="./apk/harta.apk" download>Descarcă aplicația pentru Android</a></p>`;
 function acasa() {
+  sus.innerHTML = `<button class="cauta" data-f="cauta"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.500 15.500L21 21" /></svg>Caută un vârf, o cabană, un traseu</button>`;
   const ciorna = repere.length > 0;
   if (!instalate().length) {
     foaie(`<p style="margin-top:0">Ai doar harta simplă a României. Pentru poteci, relief și trasee, descarcă masivele în care mergi.</p>
       <div class="rand"><button class="tare" data-f="harti">Descarcă hărți</button></div>${ANDROID}<div class="rand"><button data-f="lista">Traseele mele</button><button data-f="setari">Setări</button></div>`);
     return;
   }
-  foaie(`<div class="rand" style="margin:0"><button class="tare" data-f="nou">${ciorna ? "Continuă traseul" : "Creează traseu"}</button><button data-f="trasee">Trasee și cabane</button></div>
-    <div class="rand"><button data-f="lista">Traseele mele</button><button data-f="raporteaza">Raportează</button></div>
-    <div class="rand"><button data-f="inregistreaza">Înregistrează tura</button></div>
+  foaie(`<div class="rand" style="margin:0"><button class="tare" data-f="nou">${ciorna ? "Continuă traseul" : "Creează traseu"}</button><button data-f="lista">Traseele mele</button></div>
+    <div class="rand"><button data-f="trasee">Trasee marcate</button><button data-f="importa">Încarcă GPX</button></div>
+    <div class="rand"><button data-f="inregistreaza">Înregistrează tura</button><button data-f="raporteaza">Raportează</button></div>
     <div class="rand"><button data-f="harti">Hărți</button><button data-f="setari">Setări</button></div>${masive().some(areVersiuneNoua) ? `<p>Ai hărți mai noi de luat: <button class="leg" data-f="harti">vezi Hărți</button></p>` : ""}`);
 }
 /** Fără hartă sub ele, punctele s-ar lega în linie dreaptă și traseul s-ar strica. */
@@ -221,7 +230,7 @@ function editor() {
   sus.innerHTML = `<div class="unelte">${repere.length ? `<button data-f="undo" ${istoric.length ? "" : "disabled"}>Anulează</button><button data-f="invers" ${R ? "" : "disabled"}>Inversează</button><button data-f="dusIntors" ${R ? "" : "disabled"}>Dus-întors</button><button class="rau" data-f="goleste">Golește</button>` : `<span class="pastila">${numeEditat ? esc(numeEditat) : "Traseu nou"}</span>`}<button class="x" data-f="inapoi" aria-label="Închide">✕</button></div>`;
   foaie(`${R ? cifreTraseu(R) + profil(R, undefined, semneProfil(treceri(R.puncte, R.dist, evenimente))) : `<p>${repere.length ? "Apasă următorul punct pe hartă." : "Apasă pe hartă de unde pornești. Poți muta orice punct cu degetul."}</p>`}
     ${actiuni}
-    ${R ? `<div class="rand"><button class="tare" data-f="pastreaza">Salvează</button><button data-f="pornesteCiorna">Pornește</button></div>${raportate(treceri(R.puncte, R.dist, evenimente))}${pePoteca(R)}${detalii(R)}` : ""}`);
+    ${R ? `<div class="rand"><button class="tare" data-f="pastreaza">Salvează</button><button data-f="pornesteCiorna">Pornește</button><button data-f="exportaCiorna">Exportă GPX</button></div>${raportate(treceri(R.puncte, R.dist, evenimente))}${pePoteca(R)}${detalii(R)}` : ""}`);
   if (R) atingeProfil(jos, R, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
 }
 async function atingeHarta(lon: number, lat: number, peLinie: boolean) {
@@ -263,6 +272,73 @@ fapte.salveazaTraseu = async () => {
 };
 fapte.pornesteCiorna = () => alegePornirea({ nume: numeEditat || "Traseu nou", segment });
 
+fapte.exportaCiorna = () => exporta(numeEditat || `Traseu de ${km(R!.lungime)}`, [{ nume: numeEditat || "Traseu nou", puncte: segment.puncte }]);
+
+// ---------- căutarea ----------
+let cautDin: Mod = "acasa", cautat = "", gasite: Loc[] = [];
+let numele: Promise<Loc[]> | null = null;
+/** Numele din toată țara se citesc la prima căutare; cele din hărțile descărcate sunt deja în `locuri`. */
+function toateNumele(): Promise<Loc[]> {
+  numele ??= fetch("./nume.json").then(async (r) => {
+    if (!r.ok) throw new Error("Nu pot citi lista de nume.");
+    const deAici = locuri.map((p): Loc => ({ nume: p.nume, fel: null, lon: p.lon, lat: p.lat, alt: p.alt, id: p.id, cheie: cheiaLocului(p.nume), felText: FELURI[p.fel].cauta, greu: p.fel === "izvor" ? 40 : 0 }));
+    return [...deAici, ...locuriDin((await r.json()) as NumeBrute)];
+  });
+  numele.catch(() => { numele = null; });
+  return numele;
+}
+fapte.cauta = () => { cautDin = mod === "editor" ? "editor" : "acasa"; mergi("cauta"); };
+const pictogramaNume = (l: Loc) => (l.id !== undefined ? pictogramaLoc(locuri[l.id]!) : `<i class="pic" style="background:#475c67"><svg viewBox="0 0 24 24"><path d="${NUME[l.fel!].icon}"/></svg></i>`);
+const felul = (l: Loc) => (l.id !== undefined ? FELURI[locuri[l.id]!.fel].nume : NUME[l.fel!].nume);
+function ecranCauta() {
+  foaie(`<div class="cap"><input id="cautTot" type="text" enterkeyhint="search" autocomplete="off" placeholder="Caută un vârf, o cabană, un traseu" aria-label="Caută" value="${esc(cautat)}" /><button class="mic" data-f="inapoi">Închide</button></div><div id="gasiteTot"></div>`, true);
+  const camp = $<HTMLInputElement>("#cautTot");
+  let rand = 0;
+  const scrie = async () => {
+    const eu = ++rand, text = camp.value, loc = $("#gasiteTot");
+    cautat = text;
+    if (cheiaLocului(text).length < 2) { gasite = []; loc.innerHTML = "<p>Merge și fără diacritice: „moldoveanu”, „refugiu”, „banda rosie omu”. Poți lipi și coordonate, de pildă 45.5996, 24.7362.</p>"; return; }
+    const c = h.getCenter(), aici = { lon: c.lng, lat: c.lat }, q = cheiaLocului(text), fix = coordonate(text);
+    if (fix) {
+      gasite = [{ nume: `${fix.lat.toFixed(5)}, ${fix.lon.toFixed(5)}`, fel: "loc", ...fix, alt: 0, cheie: "", felText: "", greu: 0 }];
+      loc.innerHTML = `<ul class="lista ev"><li><button data-f="gasit" data-v="0">${pictogramaNume(gasite[0]!)}<span>${gasite[0]!.nume}<small>Coordonate</small></span></button></li></ul>`;
+      return;
+    }
+    const [n, marcateToate, ale] = await Promise.all([toateNumele(), toateMarcate(), lista()]);
+    // Între timp s-a mai scris o literă sau s-a închis căutarea.
+    if (eu !== rand || !loc.isConnected) return;
+    const cuvinte = q.split(" "), seLeaga = (t: string) => cuvinte.every((x) => cheiaLocului(t).includes(x));
+    gasite = cautaLocuri(n, text, aici, 12);
+    const alMeu = ale.filter((t) => seLeaga(t.nume)).slice(0, 5), marcat = cauta(marcateToate, text, "", "aproape", aici), masiv = masive().filter((x) => seLeaga(x.nume)).slice(0, 3);
+    loc.innerHTML = [
+      alMeu.length ? `<h2>Traseele mele</h2><ul class="lista">${alMeu.map(randTraseu).join("")}</ul>` : "",
+      gasite.length ? `<h2>Locuri</h2><ul class="lista ev">${gasite.map((x, i) => `<li><button data-f="gasit" data-v="${i}">${pictogramaNume(x)}<span>${esc(x.nume)}<small>${felul(x)}${x.alt ? `, ${m(x.alt)}` : ""}, la ${km(metri(x.lon, x.lat, aici.lon, aici.lat))} de mijlocul hărții</small></span></button></li>`).join("")}</ul>` : "",
+      marcat.length ? `<h2>Trasee marcate</h2><ul class="lista marcate">${marcat.slice(0, 6).map(randMarcat).join("")}</ul>${marcat.length > 6 ? `<div class="rand"><button data-f="toateGasite">Vezi toate cele ${marcat.length}</button></div>` : ""}` : "",
+      masiv.length ? `<h2>Hărți</h2><ul class="lista">${masiv.map((x) => `<li><button data-f="hartaGasita" data-v="${x.id}">${esc(x.nume)}<small>${peTelefon(x.id) ? "Pe telefon" : "De descărcat"}</small></button></li>`).join("")}</ul>` : "",
+    ].join("") || "<p>Nu am găsit nimic. Cabanele, izvoarele și traseele marcate apar doar din hărțile descărcate.</p>";
+  };
+  camp.addEventListener("input", () => void scrie().catch((x: unknown) => mesaj(motiv(x))));
+  camp.addEventListener("keydown", (e) => { if (e.key === "Enter") camp.blur(); });
+  void scrie().catch((x: unknown) => mesaj(motiv(x)));
+  if (!cautat) camp.focus();
+}
+fapte.toateGasite = () => { Object.assign(caut, { text: cautat, masiv: "", aici: null }); mergi("trasee"); };
+fapte.hartaGasita = (id) => { cautHarti.aici = [id]; mergi("harti"); };
+fapte.gasit = async (v) => {
+  const l = gasite[Number(v)];
+  if (!l) return;
+  if (l.id !== undefined) return fapte.loc!(String(l.id), jos);
+  const are = areHarta(l.lon, l.lat), aiciTrec = are ? marcaje.la(l.lon, l.lat, 120).map((t) => t.id) : [], alt = l.alt || (are ? await altitudine(l.lon, l.lat) : 0);
+  const masivul = are ? null : masive().find((x) => inMasiv(x, l.lon, l.lat));
+  deschide({ pas: "punct" }, `<div class="cap">${pictogramaNume(l)}<h1 style="flex:1">${esc(l.nume)}</h1><button class="mic" data-f="inchidePeste">Închide</button></div>
+    <p>${NUME[l.fel!].nume}${alt ? `, la ${m(alt)}` : ""}.</p>${are ? "" : `<p>${unde(l.lon, l.lat)}</p>`}
+    <div class="rand">${are ? `<button class="tare" data-f="traseuDeLa" data-v="${l.lon},${l.lat}">${repere.length ? "Adaugă la traseu" : "Pornește un traseu de aici"}</button>` : masivul ? `<button class="tare" data-f="hartaGasita" data-v="${masivul.id}">Descarcă harta</button>` : ""}${aiciTrec.length ? `<button data-f="trecPeAici" data-v="${aiciTrec.join()}">Trasee pe aici</button>` : ""}</div>`);
+  deseneaza(h, "cursor", [{ ...punct({ lon: l.lon, lat: l.lat, ele: 0 }), properties: { inel: true } }]);
+  h.easeTo({ center: [l.lon, l.lat], zoom: are ? Math.max(h.getZoom(), 14) : 7.5, padding: { top: 60, bottom: jos.offsetHeight, left: 0, right: 0 } });
+};
+fapte.traseuDeLa = async (v) => { const [lon, lat] = v.split(",").map(Number) as [number, number]; mergi("editor"); const n = await peRetea(lon, lat); return schimba(() => repere.push(n)); };
+fapte.trecPeAici = (v) => { caut.aici = v.split(",").map(Number); mergi("trasee"); };
+
 // ---------- raportul ----------
 function marcajeleDe(r: Raport): string {
   const { semne, fara } = marcaje.peTraseu(r.puncte), kmLa = (v: number) => (v / 1000).toFixed(1).replace(".", ",");
@@ -294,7 +370,7 @@ function toateMarcate(): Promise<Marcat[]> {
 const randMarcat = (t: Marcat) => `<li><button data-f="veziMarcat" data-v="${t.id}">${semnSvg(t.semn)}<span>${esc(t.nume)}<small>${km(t.lungime)}, urcare ${m(t.urcare)}, ${durata(t.minute)}${t.intreg ? "" : ". Doar partea de pe hartă"}</small></span></button></li>`;
 async function ecranTrasee() {
   const cap = (t: string) => `<div class="cap"><h1>${t}</h1><button class="mic" data-f="inapoi">Închide</button></div>`;
-  if (!toate) foaie(`${cap(caut.aici ? "Pe aici trec" : "Trasee și cabane")}<p>Se încarcă…</p>`, !caut.aici);
+  if (!toate) foaie(`${cap(caut.aici ? "Pe aici trec" : "Trasee marcate")}<p>Se încarcă…</p>`, !caut.aici);
   const l = await toateMarcate();
   if (mod !== "trasee") return;
   if (caut.aici) {
@@ -303,7 +379,7 @@ async function ecranTrasee() {
   }
   const ale = instalate();
   if (!ale.some((x) => x.id === caut.masiv)) caut.masiv = "";
-  foaie(`${cap("Trasee și cabane")}${ale.length ? `<div class="rand"><input id="caut" type="text" enterkeyhint="search" autocomplete="off" placeholder="Caută: Omu, refugiu, bandă roșie" aria-label="Caută un traseu, o cabană sau un izvor" value="${esc(caut.text)}" /></div>
+  foaie(`${cap("Trasee marcate")}${ale.length ? `<div class="rand"><input id="caut" type="text" enterkeyhint="search" autocomplete="off" placeholder="Caută: Omu, refugiu, bandă roșie" aria-label="Caută un traseu, o cabană sau un izvor" value="${esc(caut.text)}" /></div>
     ${ale.length > 1 ? `<div class="masive">${alegeri("cautMasiv", [["", "Toate"], ...ale.map((x): [string, string] => [x.id, x.nume])], caut.masiv)}</div>` : ""}
     ${alegeri("cautOrdine", [["aproape", "Aproape"], ["scurte", "Scurte întâi"], ["lungi", "Lungi întâi"]], caut.ordine)}
     <div id="gasite"></div>` : `<p>Nu ai niciun masiv pe telefon. Descarcă unul din Hărți.</p>`}`, true);
@@ -332,14 +408,15 @@ fapte.intoarce = async () => { const t = vazut!; vazut = { ...(await facTraseu(t
 fapte.salveazaMarcat = async () => { vazut = { ...vazut!, id: crypto.randomUUID(), creat: Date.now() }; await salveaza(vazut); arata(); mesaj("Salvat în Traseele mele."); };
 
 // ---------- traseele mele ----------
+const FEL_TRASEU = { creat: "", importat: ", din GPX", tura: ", tură înregistrată", marcat: ", traseu marcat" };
+const randTraseu = (t: Traseu) => `<li><button data-f="vezi" data-v="${esc(t.id)}">${esc(t.nume)}<small>${km(t.lungime)}, urcare ${m(t.urcare)}, ${durata(t.minute)}${FEL_TRASEU[t.fel]}</small></button></li>`;
 async function ecranLista() {
   foaie(`<div class="cap"><h1>Traseele mele</h1><button class="mic" data-f="inapoi">Închide</button></div><p>Se încarcă…</p>`, true);
   const l = await lista();
   if (mod !== "lista") return;
-  const fel = { creat: "", importat: ", importat", tura: ", tură înregistrată", marcat: ", traseu marcat" };
   foaie(`<div class="cap"><h1>Traseele mele</h1><button class="mic" data-f="inapoi">Închide</button></div>
-    ${l.length ? `<ul class="lista">${l.map((t) => `<li><button data-f="vezi" data-v="${esc(t.id)}">${esc(t.nume)}<small>${km(t.lungime)}, urcare ${m(t.urcare)}, ${durata(t.minute)}${fel[t.fel]}</small></button></li>`).join("")}</ul>` : "<p>Nu ai niciun traseu salvat. Creează unul pe hartă sau adu un GPX.</p>"}
-    <div class="rand"><button data-f="importa">Importă GPX</button></div>`, true);
+    <div class="rand"><button data-f="importa">Încarcă GPX</button>${l.length > 1 ? `<button data-f="exportaToate">Exportă toate</button>` : ""}</div>
+    ${l.length ? `<ul class="lista">${l.map(randTraseu).join("")}</ul>` : "<p>Nu ai niciun traseu salvat. Creează unul pe hartă, salvează unul marcat sau încarcă un GPX.</p>"}`, true);
 }
 fapte.vezi = async (id) => { vazut = (await lista()).find((t) => t.id === id) ?? null; if (vazut) mergi("vezi"); };
 fapte.importa = () => $<HTMLInputElement>("#fisier").click();
@@ -347,14 +424,41 @@ $<HTMLInputElement>("#fisier").addEventListener("change", async (e) => {
   const i = e.target as HTMLInputElement, f = i.files?.[0];
   i.value = "";
   if (!f) return;
-  try {
-    if (f.size > 20e6) throw new Error("Fișierul e prea mare.");
-    const g = citesteGpx(await f.text());
-    const puncte = umpleAltitudini(await Promise.all(g.puncte.map(async (p) => ({ lon: p.lon, lat: p.lat, ele: p.areAlt ? p.ele : await altitudine(p.lon, p.lat) }))));
-    vazut = await facTraseu(g.nume, "importat", puncte); await salveaza(vazut); mergi("vezi");
-    lipsaHarta(puncte);
-  } catch (x) { mesaj(`Nu pot importa: ${motiv(x)}`); }
+  if (f.size > 20e6) mesaj("Fișierul e prea mare."); else await incarca(await f.text());
 });
+/** Salvează traseele dintr-un GPX. Unul singur se și deschide, dacă nu ești în mijlocul unei ture. */
+async function incarca(text: string) {
+  mesaj("Încarc traseul…", 60000);
+  try {
+    const g = citesteGpx(text), ale = await lista(), noi: Traseu[] = [];
+    let aveam: Traseu | null = null;
+    for (const t of g) {
+      const puncte = umpleAltitudini(await Promise.all(t.puncte.map(async (p) => ({ lon: p.lon, lat: p.lat, ele: p.areAlt ? p.ele : await altitudine(p.lon, p.lat) }))));
+      const a = puncte[0]!, z = puncte[puncte.length - 1]!;
+      const la = (x: Punct, y: Punct) => metri(x.lon, x.lat, y.lon, y.lat) < 1;
+      const vechi = [...ale, ...noi].find((x) => x.segment.puncte.length === puncte.length && la(x.segment.puncte[0]!, a) && la(x.segment.puncte[puncte.length - 1]!, z));
+      if (vechi) { aveam = vechi; continue; }
+      const nou = await facTraseu(t.nume, "importat", puncte);
+      await salveaza(nou); noi.push(nou);
+    }
+    const unul = noi.length === 1 ? noi[0]! : noi.length ? null : aveam;
+    // O tură abia terminată și nesalvată nu se dă la o parte.
+    const ocupat = !!N || (mod === "gata" && !confirmat);
+    if (!ocupat) { if (unul && g.length === 1) { vazut = unul; mod = "lista"; mergi("vezi"); } else mergi("lista"); }
+    mesaj(!noi.length ? "Îl aveai deja în Traseele mele." : noi.length === 1 ? "Salvat în Traseele mele." : `Am salvat ${noi.length} trasee în Traseele mele.`);
+    if (!ocupat && noi.length === 1) lipsaHarta(noi[0]!.segment.puncte);
+  } catch (x) { mesaj(`Nu pot încărca fișierul: ${motiv(x)}`, 7000); }
+}
+/** Pe telefon alegi: îl trimiți cuiva sau îl păstrezi ca fișier. În browser se descarcă direct. */
+let deExportat = { nume: "", text: "" };
+function exporta(nume: string, l: readonly TraseuGpx[]) {
+  deExportat = { nume, text: scrieGpx(l) };
+  if (!Capacitor.isNativePlatform()) return fapte.exportSalveaza!("", jos);
+  foaie(`<h1>Exportă GPX</h1><p>${esc(nume)}</p><div class="rand"><button data-f="reia">Înapoi</button><button data-f="exportTrimite">Trimite</button><button class="tare" data-f="exportSalveaza">Salvează fișierul</button></div>`);
+}
+fapte.exportSalveaza = async () => { if (await salveazaFisier(deExportat.nume, deExportat.text)) { arata(); mesaj("Fișierul GPX e salvat."); } };
+fapte.exportTrimite = async () => { await trimiteFisier(deExportat.nume, deExportat.text); arata(); };
+fapte.exportaToate = async () => exporta("Traseele mele", (await lista()).map((t) => ({ nume: t.nume, puncte: t.segment.puncte })));
 async function facTraseu(nume: string, fel: Traseu["fel"], puncte: Punct[]): Promise<Traseu> {
   // Felul drumului se ia de pe rețea, unde traseul trece la cel mult 25 m de ea.
   const retea = await graf.pentru(puncte), s: Segment = { puncte, fel: puncte.slice(1).map((p) => retea.felul(p.lon, p.lat, 25)) };
@@ -365,13 +469,19 @@ function vezi() {
   const t = vazut!, r = raport(t.segment, setari.ritm), pe = treceri(r.puncte, r.dist, evenimente), nou = nesalvat();
   deseneaza(h, "traseu", pePante(r));
   foaie(`<div class="cap"><h1>${esc(t.nume)}</h1><button class="mic" data-f="inapoi">Înapoi</button></div>${cifreTraseu(r)}${profil(r, undefined, semneProfil(pe))}
-    <div class="rand"><button class="tare" data-f="porneste">Pornește</button>${t.repere.length ? `<button data-f="modifica">Modifică</button>` : nou ? `<button data-f="intoarce">Din celălalt capăt</button>` : ""}</div>
-    <div class="rand"><button data-f="gpx">Trimite GPX</button>${nou ? `<button data-f="salveazaMarcat">Salvează</button>` : `<button class="rau" data-f="sterge">Șterge</button>`}</div>
+    <div class="rand"><button class="tare" data-f="porneste">Pornește</button>${nou ? `<button data-f="salveazaMarcat">Salvează</button>` : t.repere.length ? `<button data-f="modifica">Modifică</button>` : ""}<button data-f="gpx">Exportă GPX</button></div>
+    <div class="rand">${nou ? `<button data-f="intoarce">Din celălalt capăt</button>` : `<button data-f="redenumeste">Redenumește</button><button class="rau" data-f="sterge">Șterge</button>`}</div>
     ${nou && !marcatVazut?.intreg ? `<p>Pe hartă e doar o parte din traseu: restul e în afara masivului sau lipsește din OpenStreetMap.</p>` : ""}${raportate(pe)}${pePoteca(r)}${detalii(r)}`);
   atingeProfil(jos, r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
   incadreaza(t.segment.puncte);
 }
-fapte.gpx = () => trimite(vazut!.nume, scrieGpx(vazut!.nume, vazut!.segment.puncte));
+fapte.gpx = () => exporta(vazut!.nume, [{ nume: vazut!.nume, puncte: vazut!.segment.puncte }]);
+fapte.redenumeste = () => {
+  foaie(`<h1>Redenumește traseul</h1><div class="rand"><input id="nume" type="text" maxlength="80" aria-label="Numele traseului" value="${esc(vazut!.nume)}" /></div>
+    <div class="rand"><button data-f="reia">Înapoi</button><button class="tare" data-f="puneNumele">Salvează</button></div>`);
+  $<HTMLInputElement>("#nume").select();
+};
+fapte.puneNumele = async () => { const nume = $<HTMLInputElement>("#nume").value.trim(); if (nume) { vazut = { ...vazut!, nume }; await salveaza(vazut); } arata(); };
 fapte.sterge = async (_, b) => { if (b.dataset.sigur) { await sterge(vazut!.id); mergi("lista"); } else { b.dataset.sigur = "1"; b.textContent = "Sigur ștergi?"; } };
 fapte.modifica = async () => { const t = vazut!; if (lipsaHarta(t.repere, true)) return; repere = t.repere.map((p) => ({ ...p })); istoric = []; idEditat = t.id; numeEditat = t.nume; mergi("editor"); await calculeaza(); incadreaza(segment.puncte); };
 fapte.porneste = () => alegePornirea(vazut!);
@@ -569,9 +679,10 @@ function gata() {
   foaie(`<div class="cap"><h1>Tura ta</h1><button class="mic" data-f="inapoi">Închide</button></div>
     ${g.r ? cifre([["Lungime", km(g.r.lungime)], ["Urcare", m(g.r.urcare)], ["Coborâre", m(g.r.coborare)], ["Maxim", m(g.r.maxim)]]) + profil(g.r) : "<p>Nu am destule poziții pentru o tură.</p>"}
     <pre id="probaGps">${esc(g.text)}</pre>
-    <div class="rand">${g.r ? `<button class="tare" data-f="salveazaTura">Salvează tura</button>` : ""}<button data-f="copiaza" data-v="#probaGps">Copiază datele</button></div>`);
+    <div class="rand">${g.r ? `<button class="tare" data-f="salveazaTura">Salvează tura</button><button data-f="exportaTura">Exportă GPX</button>` : ""}<button data-f="copiaza" data-v="#probaGps">Copiază datele</button></div>`);
   if (g.r) { atingeProfil(jos, g.r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : [])); incadreaza(g.puncte); }
 }
+fapte.exportaTura = () => exporta(gataTura!.nume, [{ nume: gataTura!.nume, puncte: gataTura!.puncte }]);
 fapte.salveazaTura = async () => { const g = gataTura!; vazut = await facTraseu(g.nume, "tura", g.puncte.map(({ lon, lat, ele }) => ({ lon, lat, ele }))); await salveaza(vazut); deseneaza(h, "urma", []); mergi("vezi"); mesaj("Tura e salvată."); };
 fapte.copiaza = async (v) => {
   const text = `${$(v).textContent}\n${navigator.userAgent}`;
@@ -752,7 +863,7 @@ function vedeLoc(id: number) {
   const fel = FELURI[p.fel].nume;
   deschide({ pas: "punct" }, `<div class="cap">${pictogramaLoc(p)}<h1 style="flex:1">${esc(p.nume)}</h1><button class="mic" data-f="inchidePeste">Închide</button></div>
     <p>${p.nume === fel ? "" : `${fel}, `}${p.nume === fel ? "La" : "la"} ${m(p.alt)}.</p><p>${despre(p)}</p>
-    <div class="rand">${mod === "acasa" || mod === "trasee" ? `<button class="tare" data-f="traseuLa" data-v="${id}">${repere.length ? "Adaugă la traseu" : "Pornește un traseu de aici"}</button>` : ""}${p.fel === "izvor" && !secat(p) ? `<button data-f="izvorSecat" data-v="${id}">E secat</button>` : ""}</div>`);
+    <div class="rand">${mod === "acasa" || mod === "trasee" || mod === "cauta" ? `<button class="tare" data-f="traseuLa" data-v="${id}">${repere.length ? "Adaugă la traseu" : "Pornește un traseu de aici"}</button>` : ""}${p.fel === "izvor" && !secat(p) ? `<button data-f="izvorSecat" data-v="${id}">E secat</button>` : ""}</div>`);
   deseneaza(h, "cursor", [{ ...punct({ lon: p.lon, lat: p.lat, ele: 0 }), properties: { inel: true } }]);
 }
 fapte.loc = (v) => { const p = locuri[Number(v)]; if (p) { if (N) N.urmareste = false; vedeLoc(p.id); h.easeTo({ center: [p.lon, p.lat], zoom: Math.max(h.getZoom(), 14), padding: { top: 60, bottom: jos.offsetHeight, left: 0, right: 0 } }); } };
@@ -943,6 +1054,9 @@ async function porneste() {
   if (veche && (st.activ || st.total || st.intrerupt)) { const v = JSON.parse(veche) as { t: DeMers | null; inceput: number; simulare: number; prag: number }; intraInNav(v.t, v.inceput, v.simulare, v.prag); await trage(); }
   else { localStorage.removeItem("nav"); arata(); }
   if (!Capacitor.isNativePlatform()) Object.assign(window, { harta: h });
+  // Pe Android, filtrul după extensie lasă fișierele .gpx gri în lista de ales.
+  else $("#fisier").removeAttribute("accept");
+  await laFisierPrimit((t) => void incarca(t), (x) => mesaj(`Nu pot încărca fișierul: ${x}`, 7000));
 
   // Rapoartele comune vin după hartă. Fără semnal nu se întâmplă nimic: încearcă iar când revine.
   const vad = () => document.visibilityState === "visible";

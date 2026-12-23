@@ -6,7 +6,8 @@ body { margin: 0; height: 100dvh; overflow: hidden; }
 #sus { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; pointer-events: none; }
 #sus > * { pointer-events: auto; }
 #lateral { position: absolute; right: 12px; bottom: calc(var(--jos, 200px) + 12px); }
-#lateral button { width: 48px; padding: 0; background: #15181c; box-shadow: 0 4px 14px #0005; }
+#lateral button + button { margin-top: 10px; }
+#lateral button { display: block; width: 48px; padding: 0; background: #15181c; box-shadow: 0 4px 14px #0005; }
 #lateral svg { width: 24px; margin: auto; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #jos { position: absolute; left: 0; right: 0; bottom: 0; background: #15181c; border-radius: 18px 18px 0 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px); max-height: 62dvh; overflow: auto; overscroll-behavior: contain; }
 #jos.plin { top: 0; max-height: none; border-radius: 0; padding-top: calc(env(safe-area-inset-top) + 14px); }
@@ -15,6 +16,8 @@ h1 { font: 600 20px/1.25 "Space Grotesk", Inter, Roboto, sans-serif; margin: 0; 
 h2 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
 p { margin: 6px 0; font-size: 14px; line-height: 1.45; color: #c9c5bc; overflow-wrap: anywhere; }
 .cap { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.cauta { display: flex; align-items: center; gap: 10px; width: 100%; background: #15181c; color: #c9c5bc; font-weight: 500; text-align: left; box-shadow: 0 4px 14px #0005; }
+.cauta svg { width: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .rand { display: flex; gap: 10px; margin-top: 12px; }
 .rand > * { flex: 1; }
 .lipsa { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #262b31; }

@@ -25,4 +25,5 @@ export -f unul
 xargs -P 3 -L 1 bash -euo pipefail -c 'unul "$@"' _ "$sursa" "$lucru" "$py" "$dem" < "$lucru/masive.txt"
 "$py" date/marcaje.py --planeta "$3" --overture "$4" "$dem"/*.tif
 "$py" date/puncte.py --overture "$4" "$dem"/*.tif
+"$py" date/nume.py
 node date/manifest.mjs

@@ -3,7 +3,7 @@ import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const rad = new URL("../", import.meta.url);
 const cale = (p) => new URL(p, rad);
-for (const n of ["Apropiere", "Descarcare", "DescarcarePlugin", "MainActivity", "NavigatiePlugin", "NavigatieService", "Paza", "Urmarire"])
+for (const n of ["Apropiere", "Descarcare", "DescarcarePlugin", "FisierePlugin", "MainActivity", "NavigatiePlugin", "NavigatieService", "Paza", "Urmarire"])
   copyFileSync(cale(`native/${n}.java`), cale(`android/app/src/main/java/com/ttr/map/proba/${n}.java`));
 
 function schimba(p, semn, de, cu) {
@@ -17,10 +17,15 @@ for (const n of ["ACCESS_NETWORK_STATE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_
   schimba("android/app/src/main/AndroidManifest.xml", `permission.${n}"`, "</manifest>", `    <uses-permission android:name="android.permission.${n}" />\n</manifest>`);
 schimba("android/app/src/main/AndroidManifest.xml", "NavigatieService", "    </application>",
   `        <service android:name=".NavigatieService" android:exported="false" android:foregroundServiceType="location" />\n    </application>`);
+// „Deschide cu” și „Trimite” dintr-un mesaj sau din Fișiere. Multe aplicații nu cunosc tipul GPX și îl dau ca XML sau ca fișier oarecare.
+const TIPURI = ["application/gpx+xml", "application/gpx", "application/xml", "text/xml", "application/octet-stream"].map((t) => `<data android:mimeType="${t}" />`).join("");
+schimba("android/app/src/main/AndroidManifest.xml", "application/gpx+xml", "        </activity>",
+  `            <intent-filter android:label="Hartă: adaugă traseul"><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="content" />${TIPURI}</intent-filter>
+            <intent-filter android:label="Hartă: adaugă traseul"><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />${TIPURI}</intent-filter>\n        </activity>`);
 // Fără asta, de la Android 11 încolo aplicația nu vede vocea telefonului.
 schimba("android/app/src/main/AndroidManifest.xml", "TTS_SERVICE", "</manifest>",
   `    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>`);
-const VERSIUNE = "versionCode 13";
+const VERSIUNE = "versionCode 14";
 schimba("android/app/build.gradle", VERSIUNE, /versionCode \d+/, VERSIUNE);
 // Build release, semnat cu cheia de debug: e doar o probă, nu ajunge în magazin.
 schimba("android/app/build.gradle", "signingConfig signingConfigs.debug", "        release {\n", "        release {\n            signingConfig signingConfigs.debug\n");

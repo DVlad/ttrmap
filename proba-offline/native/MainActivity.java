@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NavigatiePlugin.class);
         registerPlugin(DescarcarePlugin.class);
+        registerPlugin(FisierePlugin.class);
         super.onCreate(savedInstanceState);
         final File dosar = new File(getFilesDir(), "pachete");
         getBridge().setWebViewClient(
