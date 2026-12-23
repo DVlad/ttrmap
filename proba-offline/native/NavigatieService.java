@@ -60,10 +60,13 @@ public class NavigatieService extends Service implements LocationListener {
     private static final String OPRESTE = "opreste";
     private static final int ID_MERS = 1;
     private static final int ID_ALERTA = 2;
+    private static final int ID_EVENIMENT = 3;
 
     static volatile Ascultator ascultator;
     static volatile boolean activ;
     static volatile int baterieInceput = -1;
+    /** Lista schimbată de pagină în timpul turei. Serviciul o ia la următoarea poziție. */
+    static volatile JSONArray evenimenteNoi;
     /** Fiecare poziție: lon, lat, precizie, viteză (m/s, -1 = lipsă), azimut (-1 = lipsă), ora (ms). */
     static final List<double[]> urma = new ArrayList<>();
 
@@ -73,6 +76,7 @@ public class NavigatieService extends Service implements LocationListener {
     private TextToSpeech voce;
     private boolean voceGata;
     private Urmarire traseu;
+    private Apropiere apropiere = new Apropiere();
     private JSONObject optiuni = new JSONObject();
     private double simulare;
     private double mers;
@@ -166,12 +170,7 @@ public class NavigatieService extends Service implements LocationListener {
     };
 
     private void citesteTraseul() throws IOException, JSONException {
-        File f = new File(dosar(this), "traseu.json");
-        StringBuilder s = new StringBuilder();
-        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
-            for (String l; (l = r.readLine()) != null; ) s.append(l);
-        }
-        optiuni = new JSONObject(s.toString());
+        optiuni = new JSONObject(citeste(new File(dosar(this), "traseu.json")));
         JSONArray p = optiuni.getJSONArray("puncte");
         double[] lon = new double[p.length() / 2];
         double[] lat = new double[lon.length];
@@ -180,12 +179,24 @@ public class NavigatieService extends Service implements LocationListener {
             lat[i] = p.getDouble(i * 2 + 1);
         }
         traseu = new Urmarire(lon, lat, optiuni.optDouble("prag", 50));
+        apropiere = new Apropiere();
+        evenimenteNoi = null;
+        apropiere.pune(traseu, evenimente(optiuni.optJSONArray("evenimente")), false);
         simulare = optiuni.optDouble("simulare", 0);
         mers = 0;
         eraAfara = false;
         anuntatSosirea = false;
         alarme = 0;
         ultimaNotificare = 0;
+    }
+
+    private static List<Apropiere.Eveniment> evenimente(JSONArray a) {
+        List<Apropiere.Eveniment> l = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null) l.add(new Apropiere.Eveniment(o.optString("id"), o.optDouble("lon"), o.optDouble("lat"), o.optString("nume"), o.optString("nota")));
+        }
+        return l;
     }
 
     private void citesteUrma() {
@@ -230,6 +241,15 @@ public class NavigatieService extends Service implements LocationListener {
             traseu.pozitie(p[0], p[1], p[2]);
             hotaraste();
         }
+        JSONArray noi = evenimenteNoi;
+        if (noi != null) {
+            evenimenteNoi = null;
+            apropiere.pune(traseu, evenimente(noi), true);
+        }
+        if (p[2] <= 60) {
+            Apropiere.Anunt a = apropiere.verifica(traseu, p[0], p[1]);
+            if (a != null) alerta(a.metri < 20 ? a.e.nume + " aici" : a.e.nume + " la " + a.metri + " m", a.e.nota.isEmpty() ? "Raportat pe traseu." : a.e.nota, ID_EVENIMENT, true);
+        }
         long acum = SystemClock.elapsedRealtime();
         if (acum - ultimaNotificare > 10000) {
             ultimaNotificare = acum;
@@ -238,8 +258,8 @@ public class NavigatieService extends Service implements LocationListener {
                 : String.format(new Locale("ro"), "Mai ai %.1f km", (traseu.lungime - traseu.parcurs) / 1000);
             manager().notify(ID_MERS, notificare(t));
         }
-        Ascultator a = ascultator;
-        if (a != null) a.pozitie(p);
+        Ascultator asculta = ascultator;
+        if (asculta != null) asculta.pozitie(p);
     }
 
     private void hotaraste() {
@@ -263,8 +283,12 @@ public class NavigatieService extends Service implements LocationListener {
     }
 
     private void alerta(String titlu, String text, boolean tare) {
+        alerta(titlu, text, ID_ALERTA, tare);
+    }
+
+    private void alerta(String titlu, String text, int id, boolean tare) {
         if (text != null) {
-            manager().notify(ID_ALERTA, new NotificationCompat.Builder(this, CANAL_ALERTE)
+            manager().notify(id, new NotificationCompat.Builder(this, CANAL_ALERTE)
                 .setSmallIcon(android.R.drawable.ic_dialog_map).setContentTitle(titlu).setContentText(text)
                 .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(deschide()).build());
         }
@@ -342,6 +366,14 @@ public class NavigatieService extends Service implements LocationListener {
         activ = false;
         curata();
         super.onDestroy();
+    }
+
+    static String citeste(File f) throws IOException {
+        StringBuilder s = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
+            for (String l; (l = r.readLine()) != null; ) s.append(l);
+        }
+        return s.toString();
     }
 
     static void scrie(File f, String text) throws IOException {

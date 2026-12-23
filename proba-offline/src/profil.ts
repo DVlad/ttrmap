@@ -8,7 +8,7 @@ export const durata = (min: number) => { const t = Math.max(0, Math.round(min / 
 const L = 340, H = 112, SUS = 14, JOS = 18;
 
 /** Profilul de elevație, colorat după pantă. `aici` marchează locul în care ești. */
-export function profil(r: Raport, aici?: number): string {
+export function profil(r: Raport, aici?: number, semne: readonly { la: number; culoare: string }[] = []): string {
   if (r.puncte.length < 2) return "";
   // Minimum 100 m pe înălțime, ca o plimbare pe plat să nu arate ca un munte.
   const jos = r.minim - Math.max(0, 100 - (r.maxim - r.minim)) / 2, inalt = Math.max(100, r.maxim - r.minim);
@@ -28,6 +28,7 @@ export function profil(r: Raport, aici?: number): string {
   const loc = aici === undefined ? "" : `<line x1="${x(aici)}" x2="${x(aici)}" y1="0" y2="${H - JOS}" stroke="#4f9bf5" stroke-width="3"/>`;
   return `<svg class="profil" viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" role="img" aria-label="Profil de elevație, între ${m(r.minim)} și ${m(r.maxim)}">${arii.join("")}
     <polyline fill="none" stroke="#edebe6" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${pct.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}"/>${loc}
+    ${semne.map((s) => `<path d="M${x(s.la)} ${H - JOS}V6" stroke="#fff" stroke-width="1.5"/><rect x="${x(s.la) - 4}" y="0" width="8" height="10" rx="2" fill="${s.culoare}" stroke="#fff"/>`).join("")}
     <line class="deget" x1="-9" x2="-9" y1="0" y2="${H - JOS}" stroke="#fff" stroke-width="1.5"/>
     <text x="0" y="${H - 4}">${m(r.minim)} – ${m(r.maxim)}</text><text x="${L}" y="${H - 4}" text-anchor="end">${km(r.lungime)}</text></svg><p class="citit">Trage cu degetul pe profil</p>`;
 }

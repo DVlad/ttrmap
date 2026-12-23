@@ -47,18 +47,25 @@ final class Urmarire {
         return a;
     }
 
+    /** Cel mai apropiat loc de pe segmentul ab: { cât din el, distanța în metri }. */
+    static double[] peSegment(double x, double y, double ax, double ay, double bx, double by) {
+        double k = Math.cos(y * RAD);
+        double ux = (bx - ax) * k;
+        double uy = by - ay;
+        double px = (x - ax) * k;
+        double py = y - ay;
+        double l2 = ux * ux + uy * uy;
+        double t = l2 > 0 ? Math.max(0, Math.min(1, (px * ux + py * uy) / l2)) : 0;
+        return new double[] { t, Math.hypot(px - ux * t, py - uy * t) * RAD * R };
+    }
+
     private double cauta(double x, double y, double de, double pana) {
         double bun = Double.MAX_VALUE;
         double scor = Double.MAX_VALUE;
-        double k = Math.cos(y * RAD);
         for (int i = laDistanta(Math.max(0, de)); i < lon.length - 1 && dist[i] <= pana; i++) {
-            double bx = (lon[i + 1] - lon[i]) * k;
-            double by = lat[i + 1] - lat[i];
-            double px = (x - lon[i]) * k;
-            double py = y - lat[i];
-            double l2 = bx * bx + by * by;
-            double t = l2 > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / l2)) : 0;
-            double d = Math.hypot(px - bx * t, py - by * t) * RAD * R;
+            double[] q = peSegment(x, y, lon[i], lat[i], lon[i + 1], lat[i + 1]);
+            double t = q[0];
+            double d = q[1];
             double salt = inceput ? dist[i] + (dist[i + 1] - dist[i]) * t - parcurs : 0;
             double s = d + (pana < Double.MAX_VALUE ? (salt < 0 ? -salt * 0.1 : salt * 0.02) : 0);
             if (s < scor - 0.01) {

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cumulat, metri, type Punct } from "../src/geo";
 import { Graf, type Preferinte } from "../src/graf";
+import { eActiv, treceri, type Eveniment } from "../src/evenimente";
 import { raport } from "../src/raport";
 import { Urmarire } from "../src/urmarire";
 
@@ -65,4 +66,19 @@ describe.runIf(existsSync(fisier))("rețeaua reală din Făgăraș", () => {
     const s = g.ruta(balea, balea, pref)!; expect(s.puncte.length).toBeGreaterThanOrEqual(1);
   });
   it("departe de orice potecă nu prinde nimic", () => expect(g.prinde(20, 40)).toBeNull());
+});
+
+describe("evenimente", () => {
+  const ev = (o: Partial<Eveniment>): Eveniment => ({ id: "e", tip: "urs", lon: 24.61, lat: 45.6002, nota: "", creat: 0, confirmat: Date.now(), da: 0, nu: 0, gata: false, trimis: false, ...o });
+  it("apare de două ori pe dus-întors și deloc dacă e departe", () => {
+    const dus = linie(100, () => 1000), p = [...dus, ...dus.slice(0, -1).reverse()], d = cumulat(p);
+    const t = treceri(p, d, [ev({}), ev({ id: "x", lat: 45.61 })]);
+    expect(t.map((x) => x.cheie)).toEqual(["e#0", "e#1"]);
+    expect(t[0]!.la + t[1]!.la).toBeCloseTo(d.at(-1)!, 0);
+  });
+  it("expiră după tip, iar „nu mai e” îl scoate imediat", () => {
+    const zi = 86400000, t = Date.now();
+    expect(eActiv(ev({ confirmat: t - zi }))).toBe(true); expect(eActiv(ev({ confirmat: t - 3 * zi }))).toBe(false);
+    expect(eActiv(ev({ tip: "inchis", confirmat: t - 900 * zi }))).toBe(true); expect(eActiv(ev({ gata: true }))).toBe(false);
+  });
 });

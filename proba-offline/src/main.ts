@@ -4,6 +4,7 @@ import { Marker, LngLatBounds, type Map as Harta } from "maplibre-gl";
 import "./stil.css";
 import { altitudine, deseneaza, LIMITE, monteaza } from "./harta";
 import { azimut, metri, peSegment, type Punct } from "./geo";
+import { active, acum, adauga, scoate, TIPURI, treceri, voteaza, type Eveniment, type Tip, type Trecere } from "./evenimente";
 import { citesteGpx, scrieGpx } from "./gpx";
 import { FEL, Graf, LIBER, type Preferinte, type Segment } from "./graf";
 import { navigatie, type Pozitie } from "./navigatie";
@@ -60,16 +61,22 @@ document.addEventListener("click", (e) => {
   if (b) Promise.resolve(fapte[b.dataset.f!]?.(b.dataset.v ?? "", b)).catch((x: unknown) => mesaj(motiv(x)));
 });
 
+// Cât timp degetul e pe ecran, navigarea nu redesenează: altfel butonul ar dispărea de sub el și apăsarea s-ar pierde.
+let atins = false;
+document.addEventListener("pointerdown", () => { atins = true; }, true);
+for (const e of ["pointerup", "pointercancel"]) document.addEventListener(e, () => setTimeout(() => { atins = false; }, 60), true);
+
 // Butonul „înapoi” al telefonului.
 let ignora = false;
 function mergi(n: Mod) {
-  mod = n; ales = n === "editor" ? ales : -1;
+  peste = null; mod = n; ales = n === "editor" ? ales : -1;
   if (n !== "acasa" && !history.state) history.pushState(1, "");
   if (n === "acasa" && history.state) { ignora = true; history.back(); }
   arata();
 }
-window.addEventListener("popstate", () => { if (ignora) { ignora = false; return; } if (mod !== "acasa") inapoi(); });
+window.addEventListener("popstate", () => { if (ignora) { ignora = false; return; } if (mod !== "acasa" || peste) inapoi(); });
 function inapoi() {
+  if (peste) { inchidePeste(); return; }
   if (mod === "nav") { if (!history.state) history.pushState(1, ""); mesaj("Navigarea merge în continuare. Ca să o închizi, apasă Oprește."); return; }
   if (mod === "vezi") { mergi("lista"); return; }
   if (mod === "gata" && !confirmat) { confirmat = true; if (!history.state) history.pushState(1, ""); mesaj("Tura nu e salvată. Încă o dată înapoi ca să renunți la ea."); return; }
@@ -80,11 +87,13 @@ let confirmat = false;
 fapte.inapoi = inapoi;
 
 function arata() {
+  peste = null;
   sus.innerHTML = "";
   for (const s of semne) s.remove();
   semne = [];
   deseneaza(h, "cursor", []);
   if (mod === "acasa" || mod === "lista" || mod === "setari") deseneaza(h, "traseu", []);
+  semneEvenimente();
   ({ acasa, editor, vezi, nav: () => nav(), gata, lista: () => void ecranLista(), setari: ecranSetari })[mod]();
 }
 
@@ -113,7 +122,7 @@ const alegeri = (f: string, l: [string | number, string][], acum: string | numbe
 function acasa() {
   const ciorna = repere.length > 0;
   foaie(`<div class="rand" style="margin:0"><button class="tare" data-f="nou">${ciorna ? "Continuă traseul" : "Creează traseu"}</button><button data-f="lista">Traseele mele</button></div>
-    <div class="rand"><button data-f="inregistreaza">Înregistrează tura</button><button data-f="setari">Setări</button></div>`);
+    <div class="rand"><button data-f="raporteaza">Raportează</button><button data-f="inregistreaza">Înregistrează tura</button><button data-f="setari">Setări</button></div>`);
 }
 fapte.nou = async () => { mergi("editor"); if (repere.length) { await calculeaza(); incadreaza(segment.puncte); } };
 fapte.lista = () => mergi("lista");
@@ -184,9 +193,9 @@ function editor() {
     : `${alegeri("pref", [["poteci", "Pe poteci"], ["usor", "Mai ușor"], ["scurt", "Cel mai scurt"]], setari.pref.mod)}`;
   // Uneltele stau sus, ca harta să rămână liberă între ele și raport.
   sus.innerHTML = `<div class="unelte">${repere.length ? `<button data-f="undo" ${istoric.length ? "" : "disabled"}>Anulează</button><button data-f="invers" ${R ? "" : "disabled"}>Inversează</button><button data-f="dusIntors" ${R ? "" : "disabled"}>Dus-întors</button><button class="rau" data-f="goleste">Golește</button>` : `<span class="pastila">${numeEditat ? esc(numeEditat) : "Traseu nou"}</span>`}<button class="x" data-f="inapoi" aria-label="Închide">✕</button></div>`;
-  foaie(`${R ? cifreTraseu(R) + profil(R) : `<p>${repere.length ? "Apasă următorul punct pe hartă." : "Apasă pe hartă de unde pornești. Poți muta orice punct cu degetul."}</p>`}
+  foaie(`${R ? cifreTraseu(R) + profil(R, undefined, semneProfil(treceri(R.puncte, R.dist, evenimente))) : `<p>${repere.length ? "Apasă următorul punct pe hartă." : "Apasă pe hartă de unde pornești. Poți muta orice punct cu degetul."}</p>`}
     ${actiuni}
-    ${R ? `<div class="rand"><button class="tare" data-f="pastreaza">Salvează</button><button data-f="pornesteCiorna">Pornește</button></div>${detalii(R)}` : ""}`);
+    ${R ? `<div class="rand"><button class="tare" data-f="pastreaza">Salvează</button><button data-f="pornesteCiorna">Pornește</button></div>${raportate(treceri(R.puncte, R.dist, evenimente))}${detalii(R)}` : ""}`);
   if (R) atingeProfil(jos, R, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
 }
 function atingeHarta(lon: number, lat: number, peLinie: boolean) {
@@ -268,11 +277,11 @@ async function facTraseu(nume: string, fel: Traseu["fel"], puncte: Punct[]): Pro
   return { id: crypto.randomUUID(), nume, creat: Date.now(), fel, repere: [], segment: s, lungime: r.lungime, urcare: r.urcare, minute: r.minute };
 }
 function vezi() {
-  const t = vazut!, r = raport(t.segment, setari.ritm);
+  const t = vazut!, r = raport(t.segment, setari.ritm), pe = treceri(r.puncte, r.dist, evenimente);
   deseneaza(h, "traseu", pePante(r));
-  foaie(`<div class="cap"><h1>${esc(t.nume)}</h1><button class="mic" data-f="inapoi">Înapoi</button></div>${cifreTraseu(r)}${profil(r)}
+  foaie(`<div class="cap"><h1>${esc(t.nume)}</h1><button class="mic" data-f="inapoi">Înapoi</button></div>${cifreTraseu(r)}${profil(r, undefined, semneProfil(pe))}
     <div class="rand"><button class="tare" data-f="porneste">Pornește</button>${t.repere.length ? `<button data-f="modifica">Modifică</button>` : ""}</div>
-    <div class="rand"><button data-f="gpx">Trimite GPX</button><button class="rau" data-f="sterge">Șterge</button></div>${detalii(r)}`);
+    <div class="rand"><button data-f="gpx">Trimite GPX</button><button class="rau" data-f="sterge">Șterge</button></div>${raportate(pe)}${detalii(r)}`);
   atingeProfil(jos, r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
   incadreaza(t.segment.puncte);
 }
@@ -284,7 +293,7 @@ fapte.porneste = () => alegePornirea(vazut!);
 // ---------- navigarea ----------
 interface DeMers { nume: string; segment: Segment }
 let dePornit: DeMers | null = null;
-let N: { t: DeMers | null; r: Raport | null; u: Urmarire | null; s: Stare | null; urma: Pozitie[]; inceput: number; simulare: number; urmareste: boolean; opresc: number; trage: boolean } | null = null;
+let N: { t: DeMers | null; r: Raport | null; u: Urmarire | null; s: Stare | null; urma: Pozitie[]; inceput: number; simulare: number; urmareste: boolean; opresc: number; treceri: Trecere[]; raspuns: Set<string> } | null = null;
 let eu: Marker | null = null, lacat: WakeLockSentinel | null = null;
 
 function alegePornirea(t: DeMers) {
@@ -298,7 +307,7 @@ fapte.simuleaza = () => pornesteNav(dePornit, 20);
 async function pornesteNav(t: DeMers | null, simulare: number) {
   await navigatie.porneste({
     nume: t?.nume ?? "", prag: setari.prag, interval: setari.interval, vibratii: setari.vibratii, sunet: setari.sunet, voce: setari.voce, simulare,
-    puncte: t ? t.segment.puncte.flatMap((p) => [p.lon, p.lat]) : [],
+    puncte: t ? t.segment.puncte.flatMap((p) => [p.lon, p.lat]) : [], evenimente: deAnuntat(),
   });
   const inceput = Date.now();
   localStorage.setItem("nav", JSON.stringify({ t, inceput, simulare, prag: setari.prag }));
@@ -306,7 +315,7 @@ async function pornesteNav(t: DeMers | null, simulare: number) {
 }
 function intraInNav(t: DeMers | null, inceput: number, simulare: number, prag: number) {
   const r = t ? raport(t.segment, setari.ritm) : null;
-  N = { t, r, u: r ? new Urmarire(r, prag) : null, s: null, urma: [], inceput, simulare, urmareste: true, opresc: 0, trage: false };
+  N = { t, r, u: r ? new Urmarire(r, prag) : null, s: null, urma: [], inceput, simulare, urmareste: true, opresc: 0, treceri: r ? treceri(r.puncte, r.dist, evenimente) : [], raspuns: new Set() };
   deseneaza(h, "traseu", t ? [linie(t.segment.puncte)] : []); deseneaza(h, "urma", []);
   mergi("nav");
   if (t) incadreaza(t.segment.puncte);
@@ -351,14 +360,14 @@ function pozitieNoua() {
     const s = sensul();
     h.easeTo({ center: [p[0], p[1]], zoom: Math.max(h.getZoom(), 14), bearing: setari.sens && s >= 0 ? s : 0, padding: { top: 100, bottom: jos.offsetHeight, left: 0, right: 0 }, duration: 700, essential: true });
   }
-  if (mod === "nav" && !n.trage) nav();
+  if (mod === "nav" && !atins && !peste) nav();
 }
 function arataEu(lon: number, lat: number, s: number) {
   if (!eu) { const e = document.createElement("div"); e.className = "eu"; eu = new Marker({ element: e, rotationAlignment: "map" }); }
   eu.getElement().classList.toggle("sens", s >= 0);
   eu.setLngLat([lon, lat]).setRotation(s >= 0 ? s : 0).addTo(h);
 }
-let altAici = 0;
+let altAici = 0, capVechi = "";
 function valoare(c: Camp): string {
   const n = N!, p = n.urma[n.urma.length - 1], { r, s } = n;
   if (c === "viteza") return p && p[3] >= 0 ? `${(p[3] * 3.6).toFixed(1).replace(".", ",")} km/h` : "–";
@@ -379,17 +388,16 @@ function valoare(c: Camp): string {
 function nav() {
   const n = N!, p = n.urma[n.urma.length - 1], s = n.s;
   if (p) void altitudine(p[0], p[1]).then((a) => { altAici = a; });
-  sus.innerHTML = s?.afara
+  const ap = aproape();
+  const cap = s?.afara
     ? `<div class="alarma" role="alert">Ești în afara traseului<p>La ${m(s.abatere)} de el. Linia albastră arată pe unde continuă.</p></div>`
+    : ap ? `<div class="alarma ev" role="alert">${esc(TIPURI[ap.e.tip].nume)} ${ap.d < 20 ? "aici" : `la ${Math.round(ap.d / 10) * 10} m`}<p>${esc(ap.e.nota || `Raportat ${acum(ap.e.confirmat)}.`)}</p><div class="rand"><button data-f="maiE" data-v="${esc(ap.cheie)}">Mai e</button><button data-f="nuMaiE" data-v="${esc(ap.cheie)}">Nu mai e</button></div></div>`
     : s?.ajuns ? `<div class="pastila">Ai ajuns la capătul traseului</div>`
     : `<span class="pastila">${!p ? "Caut sateliți…" : n.simulare ? "Simulare" : `GPS ±${Math.round(p[2])} m`}</span>`;
+  if (cap !== capVechi || !sus.innerHTML) { sus.innerHTML = cap; capVechi = cap; }
   const campuri = n.r ? setari.campuri : (["parcurs", "altitudine", "viteza"] as Camp[]);
-  foaie(`${cifre(campuri.map((c) => [CAMPURI[c], valoare(c)]), true)}${n.r && s ? profil(n.r, s.parcurs) : ""}
-    <div class="rand"><button data-f="urmareste">${n.urmareste ? "Vezi tot traseul" : "Urmărește-mă"}</button><button class="rau" data-f="opreste">${Date.now() - n.opresc < 5000 ? "Sigur oprești?" : "Oprește"}</button></div>`);
-  // Cât timp degetul e pe profil, nu redesenăm foaia de sub el.
-  const svg = jos.querySelector(".profil");
-  svg?.addEventListener("pointerdown", () => { n.trage = true; });
-  for (const e of ["pointerup", "pointercancel"]) svg?.addEventListener(e, () => { n.trage = false; });
+  foaie(`${cifre(campuri.map((c) => [CAMPURI[c], valoare(c)]), true)}${n.r && s ? profil(n.r, s.parcurs, semneProfil(n.treceri)) : ""}
+    <div class="rand"><button class="tare" data-f="raporteaza">Raportează</button><button data-f="urmareste">${n.urmareste ? "Tot traseul" : "Urmărește-mă"}</button><button class="rau" data-f="opreste">${Date.now() - n.opresc < 5000 ? "Sigur oprești?" : "Oprește"}</button></div>`);
   if (n.r) atingeProfil(jos, n.r, (q) => { n.urmareste = false; deseneaza(h, "cursor", q ? [punct(q)] : []); });
 }
 fapte.urmareste = () => {
@@ -448,6 +456,107 @@ fapte.copiaza = async (v) => {
   const text = `${$(v).textContent}\n${navigator.userAgent}`;
   try { await navigator.clipboard.writeText(text); mesaj("Copiat."); } catch { mesaj("Nu pot copia. Fă o captură de ecran."); }
 };
+
+// ---------- evenimente ----------
+let evenimente: Eveniment[] = [];
+/** Foaia deschisă peste ecranul curent: raportarea sau un eveniment. Cât e deschisă, navigarea nu o redesenează. */
+let peste: { pas: "tip" | "loc" | "formular" | "eveniment"; tip?: Tip; lon?: number; lat?: number; id?: string } | null = null;
+let semneEv: Marker[] = [];
+const CULORI = ["#475c67", "#e6bb63", "#b33b47"] as const;
+const culoare = (t: Tip) => CULORI[TIPURI[t].grav];
+const pictograma = (t: Tip, clasa = "") => `<i class="pic g${TIPURI[t].grav} ${clasa}"><svg viewBox="0 0 24 24"><path d="${TIPURI[t].icon}"/></svg></i>`;
+const semneProfil = (l: readonly Trecere[]) => l.map((t) => ({ la: t.la, culoare: culoare(t.e.tip) }));
+const deAnuntat = () => evenimente.map((e) => ({ id: e.id, lon: e.lon, lat: e.lat, nume: TIPURI[e.tip].nume, nota: e.nota }));
+
+function deschide(p: NonNullable<typeof peste>, html: string) {
+  if (!history.state) history.pushState(1, "");
+  peste = p; sus.innerHTML = ""; foaie(html);
+}
+function inchidePeste() {
+  peste = null; deseneaza(h, "cursor", []);
+  if (mod === "acasa") { if (history.state) { ignora = true; history.back(); } } else if (!history.state) history.pushState(1, "");
+  // Pe un traseu deschis nu mutăm harta înapoi: omul se uită la locul evenimentului.
+  if (mod === "nav") { semneEvenimente(); nav(); } else { const c = { center: h.getCenter(), zoom: h.getZoom(), bearing: h.getBearing() }; arata(); if (mod === "vezi") h.jumpTo(c); }
+}
+fapte.inchidePeste = inchidePeste;
+
+function semneEvenimente() {
+  for (const s of semneEv) s.remove();
+  semneEv = evenimente.map((e) => {
+    const b = document.createElement("button");
+    b.className = "ev-semn"; b.setAttribute("aria-label", TIPURI[e.tip].nume); b.innerHTML = pictograma(e.tip);
+    // Când creezi un traseu, apăsarea trece prin semn, ca să poți pune un punct chiar acolo.
+    b.style.pointerEvents = mod === "editor" ? "none" : "";
+    b.addEventListener("click", (x) => { x.stopPropagation(); vedeEveniment(e.id); });
+    return new Marker({ element: b, anchor: "bottom" }).setLngLat([e.lon, e.lat]).addTo(h);
+  });
+}
+async function schimbateEvenimente() {
+  evenimente = await active();
+  if (N) { if (N.r) N.treceri = treceri(N.r.puncte, N.r.dist, evenimente); await navigatie.evenimente({ lista: deAnuntat() }); }
+}
+const raportate = (l: readonly Trecere[]) => l.length ? `<h2>Raportat pe traseu</h2><ul class="lista ev">${l.map((t) => `<li><button data-f="eveniment" data-v="${esc(t.e.id)}">${pictograma(t.e.tip)}<span>${TIPURI[t.e.tip].nume}<small>Km ${(t.la / 1000).toFixed(1).replace(".", ",")}, ${acum(t.e.confirmat)}</small></span></button></li>`).join("")}</ul>` : "";
+fapte.eveniment = (id) => { const e = evenimente.find((x) => x.id === id); if (e) { h.easeTo({ center: [e.lon, e.lat], zoom: Math.max(h.getZoom(), 14), padding: { top: 60, bottom: innerHeight * 0.4, left: 0, right: 0 } }); vedeEveniment(id); } };
+
+fapte.raporteaza = () => deschide({ pas: "tip" }, `<div class="cap"><h1>Ce ai văzut?</h1><button class="mic" data-f="inchidePeste">Închide</button></div>
+  <div class="tipuri">${(Object.keys(TIPURI) as Tip[]).map((t) => `<button data-f="tip" data-v="${t}">${pictograma(t)}${TIPURI[t].nume}</button>`).join("")}</div>`);
+fapte.tip = (v) => {
+  const tip = v as Tip, p = N?.urma[N.urma.length - 1];
+  if (mod === "nav" && p) { formular(tip, p[0], p[1]); return; }
+  deschide({ pas: "loc", tip }, `<div class="cap"><h1>${TIPURI[tip].nume}: unde?</h1><button class="mic" data-f="inchidePeste">Închide</button></div><p>Apasă locul pe hartă.</p>`);
+};
+function formular(tip: Tip, lon: number, lat: number) {
+  // Lipim locul de potecă: GPS-ul greșește cu câțiva metri, iar evenimentul e aproape mereu pe ea.
+  const l = graf.prinde(lon, lat, 40), x = l?.punct.lon ?? lon, y = l?.punct.lat ?? lat;
+  const nota = document.querySelector<HTMLInputElement>("#nota")?.value ?? "", z = TIPURI[tip].zile;
+  deschide({ pas: "loc", tip, lon: x, lat: y }, `<div class="cap">${pictograma(tip)}<h1 style="flex:1">${TIPURI[tip].nume}</h1><button class="mic" data-f="inchidePeste">Renunță</button></div>
+    <p>${mod === "nav" ? "Pe locul în care ești." : "Pe locul marcat."} Apasă în altă parte pe hartă ca să-l muți.</p>
+    <input id="nota" type="text" maxlength="160" placeholder="Detalii, dacă vrei" aria-label="Detalii" value="${esc(nota)}" />
+    <p>${z ? `Dispare singur după ${z} ${z < 20 ? "" : "de "}zile, dacă nu mai e confirmat.` : "Rămâne până spune cineva că nu mai e."}</p>
+    <div class="rand"><button class="tare" data-f="salveazaEveniment">Salvează</button></div>`);
+  deseneaza(h, "cursor", [punct({ lon: x, lat: y, ele: 0 })]);
+}
+fapte.salveazaEveniment = async () => {
+  const p = peste!, t = Date.now();
+  await adauga({ id: crypto.randomUUID(), tip: p.tip!, lon: p.lon!, lat: p.lat!, nota: $<HTMLInputElement>("#nota").value.trim(), creat: t, confirmat: t, da: 0, nu: 0, gata: false, trimis: false });
+  await schimbateEvenimente(); inchidePeste(); mesaj("Raportat. Deocamdată se vede doar pe telefonul tău.");
+};
+
+function vedeEveniment(id: string) {
+  const e = evenimente.find((x) => x.id === id);
+  if (!e) return;
+  deschide({ pas: "eveniment", id }, `<div class="cap">${pictograma(e.tip)}<h1 style="flex:1">${TIPURI[e.tip].nume}</h1><button class="mic" data-f="inchidePeste">Închide</button></div>
+    ${e.nota ? `<p style="font-size:16px;color:inherit">${esc(e.nota)}</p>` : ""}<p>Raportat ${acum(e.creat)}.${e.da ? ` Confirmat ultima dată ${acum(e.confirmat)}.` : ""}</p>
+    <div class="rand"><button data-f="maiE" data-v="${esc(e.id)}">Mai e</button><button data-f="nuMaiE" data-v="${esc(e.id)}">Nu mai e</button><button class="rau" data-f="stergeEveniment" data-v="${esc(e.id)}">Șterge</button></div>`);
+}
+async function vot(v: string, maiE: boolean) {
+  const e = evenimente.find((x) => x.id === v.split("#")[0]);
+  if (!e) return;
+  // De pe cartonașul din navigare vine trecerea („id#0”): răspunsul ține doar pentru ea.
+  if (v.includes("#")) N?.raspuns.add(v);
+  await voteaza(e, maiE); await schimbateEvenimente();
+  if (peste) inchidePeste(); else { semneEvenimente(); if (mod === "nav") nav(); }
+  mesaj(maiE ? "Mulțumesc, rămâne pe hartă." : "L-am scos de pe hartă.");
+}
+fapte.maiE = (v) => vot(v, true);
+fapte.nuMaiE = (v) => vot(v, false);
+fapte.stergeEveniment = async (v, b) => { if (b.dataset.sigur) { await scoate(v); await schimbateEvenimente(); inchidePeste(); } else { b.dataset.sigur = "1"; b.textContent = "Sigur?"; } };
+
+/** Evenimentul spre care mergi, cel mult 300 m înainte. Cele raportate chiar acum de tine nu te mai avertizează. */
+function aproape(): { cheie: string; e: Eveniment; d: number } | null {
+  const n = N!, p = n.urma[n.urma.length - 1];
+  if (!p) return null;
+  const vechi = (e: Eveniment) => Date.now() - e.creat > 600000 || e.creat < n.inceput;
+  if (n.r && n.s) {
+    if (n.s.afara) return null;
+    const t = n.treceri.find((x) => x.la - n.s!.parcurs > -40 && x.la - n.s!.parcurs <= 300 && !n.raspuns.has(x.cheie) && vechi(x.e));
+    return t ? { cheie: t.cheie, e: t.e, d: Math.max(0, t.la - n.s.parcurs) } : null;
+  }
+  if (n.r) return null;
+  let bun: ReturnType<typeof aproape> = null;
+  for (const e of evenimente) { const d = metri(p[0], p[1], e.lon, e.lat); if (d <= 200 && (!bun || d < bun.d) && !n.raspuns.has(`${e.id}#0`) && vechi(e)) bun = { cheie: `${e.id}#0`, e, d }; }
+  return bun;
+}
 
 // ---------- setări ----------
 function ecranSetari() {
@@ -517,15 +626,18 @@ async function porneste() {
   void desenata(h).then((ok) => nota("Hartă completă", ok ? `${ms(performance.now() - t)} (${ms(performance.now())} de la pornire)` : "nu s-a terminat în 20 s"));
   await new Promise<void>((ok) => { if (h.isStyleLoaded()) ok(); else h.once("load", () => ok()); });
   h.on("click", (e) => {
-    if (mod !== "editor" || (e.originalEvent.target as HTMLElement).closest(".reper")) return;
+    if ((e.originalEvent.target as HTMLElement).closest(".reper, .ev-semn")) return;
+    if (peste?.pas === "loc") { formular(peste.tip!, e.lngLat.lng, e.lngLat.lat); return; }
+    if (mod !== "editor" || peste) return;
     const { x, y } = e.point;
     atingeHarta(e.lngLat.lng, e.lngLat.lat, h.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["traseu-contur"] }).length > 0);
   });
-  h.on("dragstart", () => { if (N?.urmareste && mod === "nav") { N.urmareste = false; nav(); } });
+  h.on("dragstart", () => { if (N?.urmareste && mod === "nav") { N.urmareste = false; if (!peste) nav(); } });
   await navigatie.addListener("pozitie", () => void trage());
   await navigatie.addListener("oprit", ({ motiv: x }) => { if (x !== "notificare") mesaj(`Navigarea s-a oprit: ${x}`, 9000); void trage().then(terminaNav); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && N) { void trage().then(() => { if (N?.urma.length) pozitieNoua(); }); void aprinde(); } });
 
+  evenimente = await active();
   try { const c = JSON.parse(localStorage.getItem("ciorna") ?? "null") as { repere: Reper[]; idEditat: string | null; numeEditat: string } | null; if (c) ({ repere, idEditat, numeEditat } = c); } catch { /* ciornă stricată */ }
   // Dacă pagina a fost închisă în timpul navigării, serviciul a mers mai departe: intrăm înapoi în ea.
   const veche = localStorage.getItem("nav"), st = await navigatie.stare({ de: 0 });

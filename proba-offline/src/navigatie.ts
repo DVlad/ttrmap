@@ -6,8 +6,11 @@ import { laDistanta } from "./raport";
 export type Pozitie = [number, number, number, number, number, number];
 export interface Optiuni { nume: string; prag: number; interval: number; vibratii: boolean; sunet: boolean; voce: boolean; simulare: number }
 interface Stare { activ: boolean; total: number; pozitii: Pozitie[]; baterieInceput: number; baterie: number }
+/** Ce trebuie să știe telefonul ca să te avertizeze cu ecranul stins. */
+export interface DeAnuntat { id: string; lon: number; lat: number; nume: string; nota: string }
 interface PluginNavigatie {
-  porneste(o: Optiuni & { puncte: number[] }): Promise<void>;
+  evenimente(o: { lista: DeAnuntat[] }): Promise<void>;
+  porneste(o: Optiuni & { puncte: number[]; evenimente: DeAnuntat[] }): Promise<void>;
   opreste(): Promise<void>;
   stare(o: { de: number }): Promise<Stare>;
   addListener(e: "pozitie", f: (d: { p: Pozitie }) => void): Promise<PluginListenerHandle>;
@@ -40,6 +43,7 @@ class InBrowser implements PluginNavigatie {
       if (m >= L) clearInterval(this.ceas);
     }, 1000);
   }
+  async evenimente() { /* în browser avertizează doar ecranul */ }
   async opreste() { this.activ = false; clearInterval(this.ceas); navigator.geolocation?.clearWatch(this.gps); }
   async stare({ de }: { de: number }) { return { activ: this.activ, total: this.urma.length, pozitii: this.urma.slice(de), baterieInceput: -1, baterie: -1 }; }
   async addListener(e: string, f: (d: never) => void) { if (e === "pozitie") this.asculta.push(f as never); return { remove: async () => {} }; }

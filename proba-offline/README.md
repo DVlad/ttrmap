@@ -9,6 +9,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/raport.ts`, `src/profil.ts` | urcare, coborâre, pante, timp (DIN 33466), profil |
 | `src/urmarire.ts` și `native/Urmarire.java` | unde ești pe traseu; **aceeași regulă în două limbi, se schimbă împreună** |
 | `native/NavigatieService.java` | GPS, urmă și alarmă cu ecranul stins |
+| `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
 | `src/main.ts` | ecranele |
 
 Aplicația conține Făgărașul (bază 9,2 MB, relief 5,7 MB, rețeaua de poteci 2,5 MB). La prima pornire îl scrie în memoria permanentă
@@ -42,6 +43,7 @@ cd android && ./gradlew assembleRelease
 
 ## Ce lipsește
 
+- **Serverul pentru evenimente.** Raportările rămân pe telefon, marcate `trimis: false`.
 - **Marcajele turistice.** Baza Protomaps are potecile, dar nu și relațiile `osmc:symbol`. `date/Harta.java`
   este profilul Planetiler care le scoate dintr-un extract OSM; e rulat doar pe date sintetice.
 - **iOS**, descărcarea reală de pe server și consumul de baterie.
