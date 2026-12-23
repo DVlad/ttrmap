@@ -17,7 +17,7 @@ for (const n of ["ACCESS_NETWORK_STATE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_
   schimba("android/app/src/main/AndroidManifest.xml", `permission.${n}"`, "</manifest>", `    <uses-permission android:name="android.permission.${n}" />\n</manifest>`);
 schimba("android/app/src/main/AndroidManifest.xml", "NavigatieService", "    </application>",
   `        <service android:name=".NavigatieService" android:exported="false" android:foregroundServiceType="location" />\n    </application>`);
-const VERSIUNE = "versionCode 11";
+const VERSIUNE = "versionCode 12";
 schimba("android/app/build.gradle", VERSIUNE, /versionCode \d+/, VERSIUNE);
 // Build release, semnat cu cheia de debug: e doar o probă, nu ajunge în magazin.
 schimba("android/app/build.gradle", "signingConfig signingConfigs.debug", "        release {\n", "        release {\n            signingConfig signingConfigs.debug\n");

@@ -18,15 +18,19 @@ from pmtiles.reader import MmapSource, Reader, all_tiles
 from shapely import STRtree
 from shapely.geometry import LineString, Point
 
-from marcaje import AICI, LUCRU, OVERTURE, relief
+from dem import altitudini
+from marcaje import AICI, LUCRU, OVERTURE
 
 CAZARE = {"guest_house", "hotel", "hostel", "chalet"}
 FELURI = {"alpine_hut", "wilderness_hut", "shelter", "spring", "drinking_water"} | CAZARE
 simplu = lambda s: unicodedata.normalize("NFD", s).encode("ascii", "ignore").decode().lower().strip(' "')
 # Nume care nu spun decât felul, uneori în limba celui care a cartat: rămâne felul.
 FARA_NUME = re.compile(r"(apa( potabila)?|izvor(ul)?( \d+)?|izvor apa (dulce|potabila)( ?/.*)?|fantana|captare apa|drinking water|(fresh water )?spring|salvamont|zrodo|zroda|strumien|refugiu(l)?|stana|cabana|adapost)")
-NU_E = re.compile(r"autogar|\bstatia\b|\bcfr\b|poteca|foisor|waterfall|cascad|plecare|proprietate")
+NU_E = re.compile(r"forras|autogar|\bstatia\b|\bcfr\b|poteca|foisor|waterfall|cascad|plecare|proprietate")
 NEFOLOSIT = re.compile(r"dezafect|ruin|\bfost|unusable|parasit|abandon|\bvech|cladirea veche")
+# La un adăpost de sub 1000 m, numele arată dacă e de munte; altfel e stație de autobuz sau foișor, uneori cu numărul casei drept nume.
+DE_MUNTE = re.compile(r"refugi|caban|canton|adapost|menedek|\bstan[ae]\b|esztena")
+CHIRILIC = re.compile(r"[\u0400-\u04ff]")
 
 
 # „Trei Brazi” și „Cabana Trei Brazi” sunt aceeași cabană.
@@ -39,7 +43,7 @@ def tipul(fel: str, nume: str) -> str:
         return "izvor"
     if "salvamont" in n:
         return "salvamont"
-    if re.search(r"\bstan[ae]\b", n) and "refugi" not in n and fel == "shelter":
+    if re.search(r"\bstan[ae]\b|esztena", n) and "refugi" not in n and fel == "shelter":
         return "stana"
     if "refugi" in n or fel == "wilderness_hut" and "caban" not in n:
         return "refugiu"
@@ -100,10 +104,11 @@ if __name__ == "__main__":
     a.add_argument("--overture", required=True)
     a = a.parse_args()
     masive = json.loads((AICI / "masive.json").read_text())
-    alt, apa = relief(a.dem), ape(a.overture, masive)
+    apa = ape(a.overture, masive)
     print(len(apa), "izvoare și cișmele cu etichete", flush=True)
     for m in masive:
         v, s, e, n = m["bbox"]
+        alt = altitudini(a.dem, v, s, e, n)
         kx, ky = 111320 * math.cos(math.radians((s + n) / 2)), 110574
         linii = json.loads((AICI.parent / "harti" / f"{m['id']}-marcaje.json").read_text())["linii"]
         poteci = STRtree([LineString([(x * kx, y * ky) for x, y in l["c"]]) for l in linii if len(l["c"]) > 1])
@@ -121,8 +126,10 @@ if __name__ == "__main__":
             # Unele pensiuni sunt cartate tot ca alpine_hut.
             if fel == "alpine_hut" and ("pensiune" in simplu(nume) or nume and z < 1000 and "caban" not in simplu(nume)):
                 continue
-            # Sub 1000 m, adăposturile fără nume sunt foișoare și stații de autobuz.
-            if fel == "shelter" and not nume and z < 1000:
+            # De peste granița cu Ucraina și Serbia; nici numele nu s-ar putea căuta.
+            if CHIRILIC.search(nume):
+                continue
+            if fel in ("shelter", "wilderness_hut") and z < 1000 and not (DE_MUNTE.search(simplu(nume)) or fel == "wilderness_hut" and not nume):
                 continue
             ele, tip = p.get("elevation"), tipul(fel, nume)
             r = {"t": tip, "c": [round(lon, 5), round(lat, 5)], "e": round(ele if isinstance(ele, (int, float)) and abs(ele - z) < 60 else z)}

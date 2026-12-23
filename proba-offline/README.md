@@ -16,7 +16,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/puncte.ts`, `date/puncte.py` | cabane, refugii, stâne și izvoare: pe hartă, în căutare și „Pe drum” în raport |
 | `src/main.ts` | ecranele |
 
-Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele se descarcă din „Hărți”, câte unul (7-19 MB): bază, relief,
+Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele (57, toți munții din România și câteva zone de deal) se descarcă din „Hărți” (5-22 MB fiecare, 750 MB toate): bază, relief,
 rețeaua de poteci, marcaje, trasee și puncte (cabane, izvoare). Descărcarea o face codul nativ, direct pe disc: continuă de unde a rămas, verifică amprenta
 și abia apoi pune fișierul la locul lui. Un masiv nou înseamnă un rând în `date/masive.json` și o rulare `date/fa.sh`.
 „Pornește testul”, din Setări, plimbă harta prin cinci locuri din Făgăraș și măsoară cadrele, citirile și așteptarea.
@@ -131,5 +131,5 @@ cd android && ./gradlew assembleRelease
 ## Ce lipsește
 
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
-- **Drumuri între masive.** Fiecare masiv are rețeaua lui; între ele traseul e linie dreaptă.
+- **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
 - **iOS** și consumul de baterie.

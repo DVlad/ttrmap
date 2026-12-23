@@ -64,7 +64,7 @@ function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection, punct
       { id: "poteca-contur", type: "line", ...h, "source-layer": "roads", filter: poteca, paint: { "line-color": "#fffdf5", "line-opacity": 0.8, "line-width": 4 } },
       { id: "poteca", type: "line", ...h, "source-layer": "roads", filter: poteca, paint: { "line-color": "#a8431f", "line-width": 1.8, "line-dasharray": [3, 1.2] } },
       { id: "marcaje", type: "line", source: "marcaje", filter: ["has", "culoare"], minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": ["get", "culoare"], "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.2, 14, 2.6], "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "loc"], 1.2], 14, ["*", ["get", "loc"], 3]] } },
-      { id: "masive", type: "line", source: "masive", maxzoom: 10.5, paint: { "line-color": ["case", ["get", "are"], "#2f6b3a", "#8a8577"], "line-width": 1.6, "line-dasharray": [3, 2] } },
+      { id: "masive", type: "line", source: "masive", maxzoom: 10.5, paint: { "line-color": ["case", ["get", "are"], "#2f6b3a", "#8a8577"], "line-width": ["case", ["get", "are"], 1.8, 1], "line-opacity": ["case", ["get", "are"], 1, 0.6], "line-dasharray": [3, 2] } },
       { id: "traseu-contur", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 5, 14, 10] } },
       { id: "traseu", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["coalesce", ["get", "culoare"], "#1a6fd6"], "line-width": linieGroasa } },
       { id: "urma", type: "line", source: "urma", layout: { "line-join": "round" }, paint: { "line-color": "#6a2fb5", "line-width": 3 } },
@@ -79,7 +79,7 @@ function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection, punct
       })),
       { id: "cursor", type: "circle", source: "cursor", paint: { "circle-radius": ["case", ["has", "inel"], 17, 7], "circle-opacity": ["case", ["has", "inel"], 0, 1], "circle-color": "#15181c", "circle-stroke-color": ["case", ["has", "inel"], "#15181c", "#fff"], "circle-stroke-width": 3 } },
       { id: "localitate", type: "symbol", ...h, "source-layer": "places", filter: ["==", ["get", "kind"], "locality"], layout: { ...font, "text-field": ["get", "name"], "text-size": 13 }, paint: { "text-color": "#2a261e", ...halo } },
-      { id: "masive-nume", type: "symbol", source: "masive", maxzoom: 9.5, layout: { ...font, "text-field": ["get", "nume"], "text-size": 14, "text-allow-overlap": true }, paint: { "text-color": ["case", ["get", "are"], "#1f5229", "#5f5b50"], ...halo, "text-halo-width": 2 } },
+      { id: "masive-nume", type: "symbol", source: "masive", maxzoom: 9.5, layout: { ...font, "text-field": ["get", "nume"], "text-size": ["interpolate", ["linear"], ["zoom"], 6, 11, 8, 14], "text-padding": 1, "symbol-sort-key": ["case", ["get", "are"], 0, 1] }, paint: { "text-color": ["case", ["get", "are"], "#1f5229", "#5f5b50"], ...halo, "text-halo-width": 2 } },
     ],
   };
 }

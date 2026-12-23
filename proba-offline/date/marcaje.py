@@ -13,14 +13,15 @@ from concurrent.futures import ThreadPoolExecutor
 import fsspec
 import numpy as np
 import osmium
+import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
-import rasterio
 import requests
-from rasterio.merge import merge
-from shapely import from_wkb, segmentize, transform
+from shapely import STRtree, from_wkb, segmentize, transform
 from shapely.geometry import box
 from shapely.ops import linemerge, substring
 
+from dem import altitudini
 from linie import leaga
 from sens import intors, locuri
 
@@ -102,46 +103,57 @@ def relatii(zi: str) -> list[dict]:
 
 
 # ---------- geometria ----------
-def geometrii(versiune: str, masive: list[dict]) -> dict[str, dict[int, list]]:
-    """Pe masiv: id-ul way-ului -> bucățile lui de linie din dreptunghi."""
+def drumuri(versiune: str, masive: list[dict], vrute: set[int]) -> tuple[np.ndarray, np.ndarray]:
+    """Way-urile din relații care ating masivele: id-ul și bucățile lor de linie. Citirea durează zece minute pentru toată țara, deci rămâne în date/lucru."""
+    cadru = [f(m["bbox"][i] for m in masive) for i, f in enumerate((min, min, max, max))]
+    gata = LUCRU / f"drumuri-{versiune}.parquet"
+    if gata.exists():
+        t = pq.read_table(gata)
+        vechi = json.loads(t.schema.metadata[b"cadru"])
+        if vechi[0] <= cadru[0] and vechi[1] <= cadru[1] and vechi[2] >= cadru[2] and vechi[3] >= cadru[3]:
+            return t["way"].to_numpy(), from_wkb(t["linie"].to_numpy(zero_copy_only=False))
     r = requests.get(OVERTURE, params={"list-type": "2", "prefix": f"release/{versiune}/theme=transportation/type=segment/"}, timeout=30)
     chei = re.findall(r"<Key>([^<]+\.parquet)</Key>", r.text)
-    fs = fsspec.filesystem("http")
-    o = {m["id"]: collections.defaultdict(list) for m in masive}
+    fs, ids = fsspec.filesystem("http"), np.array(sorted(vrute))
 
     def fisier(cheie):
         g = []
         with fs.open(OVERTURE + cheie, block_size=1 << 20) as f:
             p = pq.ParquetFile(f)
             nume = [p.metadata.schema.column(i).path for i in range(p.metadata.num_columns)]
-            k = {c: nume.index(f"bbox.{c}") for c in ("xmin", "ymin", "xmax", "ymax")}
-
-            def atinge(i, b):
-                s = {c: p.metadata.row_group(i).column(j).statistics for c, j in k.items()}
-                return s["xmin"].min <= b[2] and s["xmax"].max >= b[0] and s["ymin"].min <= b[3] and s["ymax"].max >= b[1]
-
+            k = [nume.index(f"bbox.{c}") for c in ("xmin", "ymin", "xmax", "ymax")]
             for i in range(p.metadata.num_row_groups):
-                ale = [m for m in masive if atinge(i, m["bbox"])]
-                if ale:
-                    g.append((ale, p.read_row_group(i, columns=["bbox", "sources", "geometry", "subtype"])))
+                a = [p.metadata.row_group(i).column(j).statistics for j in k]
+                if a[0].min > cadru[2] or a[2].max < cadru[0] or a[1].min > cadru[3] or a[3].max < cadru[1]:
+                    continue
+                t = p.read_row_group(i, columns=["sources", "geometry", "subtype"])
+                # Întâi rândurile cu un way căutat, fără să trecem tot tabelul în obiecte Python.
+                sursa = t["sources"].combine_chunks()
+                w = pc.struct_field(pc.extract_regex(pc.struct_field(pc.list_flatten(sursa), "record_id"), r"^w(?P<w>\d+)"), "w")
+                w = pc.fill_null(w.cast("int64"), 0).to_numpy(zero_copy_only=False)
+                g += t.take(np.unique(pc.list_parent_indices(sursa).to_numpy()[np.isin(w, ids)])).to_pylist()
         return g
 
-    with ThreadPoolExecutor(6) as p:
-        for ale, t in (x for g in p.map(fisier, chei) for x in g):
-            bb = t["bbox"].combine_chunks()
-            x0, y0, x1, y1 = (bb.field(c).to_numpy() for c in ("xmin", "ymin", "xmax", "ymax"))
-            for m in ale:
-                b = m["bbox"]
-                for i in ((x0 <= b[2]) & (x1 >= b[0]) & (y0 <= b[3]) & (y1 >= b[1])).nonzero()[0]:
-                    rand = t.slice(int(i), 1).to_pylist()[0]
-                    if rand["subtype"] != "road":
-                        continue
-                    linie = from_wkb(rand["geometry"])
-                    for s in rand["sources"]:
-                        w = re.match(r"w(\d+)", s["record_id"] or "") if s["dataset"] == "OpenStreetMap" else None
-                        if w and not s["property"]:
-                            de = s["between"]
-                            o[m["id"]][int(w[1])].append(substring(linie, *de, normalized=True) if de else linie)
+    with ThreadPoolExecutor(8) as p:
+        randuri = [r for g in p.map(fisier, chei) for r in g if r["subtype"] == "road"]
+    way, linii = [], []
+    for r in randuri:
+        linie = from_wkb(r["geometry"])
+        for s in r["sources"]:
+            w = re.match(r"w(\d+)", s["record_id"] or "") if s["dataset"] == "OpenStreetMap" else None
+            if w and not s["property"]:
+                way.append(int(w[1])); linii.append(substring(linie, *s["between"], normalized=True) if s["between"] else linie)
+    pq.write_table(pa.table({"way": way, "linie": [l.wkb for l in linii]}, metadata={"cadru": json.dumps(cadru)}), gata)
+    return np.array(way), np.array(linii)
+
+
+def geometrii(way: np.ndarray, linii: np.ndarray, masive: list[dict]) -> dict[str, dict[int, list]]:
+    """Pe masiv: id-ul way-ului -> bucățile lui de linie care ating dreptunghiul."""
+    arbore, o = STRtree(linii), {}
+    for m in masive:
+        o[m["id"]] = collections.defaultdict(list)
+        for i in sorted(arbore.query(box(*m["bbox"]), predicate="intersects")):
+            o[m["id"]][int(way[i])].append(linii[i])
     return o
 
 
@@ -161,18 +173,6 @@ def traseu(nume: str, bucati: list, alt, unde: dict) -> tuple[list[int], float, 
     return np.diff(v, axis=0, prepend=np.zeros((1, 3), int)).ravel().tolist(), r[1], motiv
 
 
-def relief(fisiere: list[str]):
-    dem, tr = merge([rasterio.open(f) for f in fisiere])
-    dem = dem[0]
-
-    def alt(lon, lat):
-        c, r = (lon - tr.c) / tr.a - .5, (lat - tr.f) / tr.e - .5
-        c0, r0 = np.floor(c).astype(int), np.floor(r).astype(int)
-        u, v = c - c0, r - r0
-        return (dem[r0, c0] * (1 - u) + dem[r0, c0 + 1] * u) * (1 - v) + (dem[r0 + 1, c0] * (1 - u) + dem[r0 + 1, c0 + 1] * u) * v
-    return alt
-
-
 def semn(osmc: str) -> dict | None:
     """„red:white:red_triangle” -> triunghi roșu. Al treilea câmp e desenul; ce nu cunoaștem rămâne fără semn."""
     c = osmc.split(":")
@@ -188,12 +188,11 @@ if __name__ == "__main__":
     a = a.parse_args()
     LUCRU.mkdir(exist_ok=True)
     masive = json.loads((AICI / "masive.json").read_text())
-    with ThreadPoolExecutor(2) as p:
-        rel, geo = p.submit(relatii, a.planeta), p.submit(geometrii, a.overture, masive)
-        rel, geo = rel.result(), geo.result()
+    rel = relatii(a.planeta)
+    geo = geometrii(*drumuri(a.overture, masive, {w for r in rel for w in r["way"]}), masive)
     print(len(rel), "trasee în lume", flush=True)
-    alt = relief(a.dem)
     for m in masive:
+        alt = altitudini(a.dem, *m["bbox"])
         cadru, intregi, sensuri = box(*m["bbox"]), [], collections.Counter()
         unde = locuri(str(AICI.parent / "harti" / f"{m['id']}-harta.pmtiles"))
         trasee, pe, necunoscute = [], collections.defaultdict(list), collections.Counter()

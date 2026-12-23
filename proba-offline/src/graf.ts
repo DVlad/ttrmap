@@ -14,6 +14,22 @@ const CELULA = 0.003;
 // Cât „costă” un minut pe fiecare fel de drum, față de un minut pe potecă.
 const PENALIZARE = { poteci: [1, 1.35, 2, 4], usor: [1, 1.05, 1.2, 1.8], scurt: [1, 1, 1, 1] } as const;
 
+/** Latura celulelor în care căutăm aceeași intersecție în rețeaua vecină, în 1e-6 grade: peste 2 m. */
+const LEGATURA = 40;
+
+/** Un fișier făcut de date/graf.py. */
+function citeste(date: ArrayBuffer) {
+  const semn = new TextDecoder().decode(new Uint8Array(date, 0, 128));
+  if (!semn.startsWith("TTRG")) throw new Error("Rețeaua de poteci e stricată.");
+  const cap = JSON.parse(semn.slice(4)) as { noduri: number; muchii: number; puncte: number };
+  let o = 128;
+  const ia = <T>(C: new (b: ArrayBuffer, o: number, n: number) => T, n: number, oct: number) => { const r = new C(date, o, n); o += n * oct; return r; };
+  return {
+    noduri: cap.noduri, a: ia(Uint32Array, cap.muchii, 4), b: ia(Uint32Array, cap.muchii, 4), start: ia(Uint32Array, cap.muchii + 1, 4),
+    lon: ia(Int32Array, cap.puncte, 4), lat: ia(Int32Array, cap.puncte, 4), ele: ia(Int16Array, cap.puncte, 2), fel: ia(Uint8Array, cap.muchii, 1),
+  };
+}
+
 export class Graf {
   private a: Uint32Array; private b: Uint32Array; private start: Uint32Array;
   private lon: Int32Array; private lat: Int32Array; private ele: Int16Array; private fel: Uint8Array;
@@ -24,16 +40,37 @@ export class Graf {
   private costuri = new Map<string, { dus: Float32Array; intors: Float32Array; minim: number }>();
   private nodLoc: Uint32Array;
 
-  constructor(date: ArrayBuffer) {
-    const semn = new TextDecoder().decode(new Uint8Array(date, 0, 128));
-    if (!semn.startsWith("TTRG")) throw new Error("Rețeaua de poteci e stricată.");
-    const cap = JSON.parse(semn.slice(4)) as { noduri: number; muchii: number; puncte: number };
-    let o = 128;
-    const ia = <T>(C: new (b: ArrayBuffer, o: number, n: number) => T, n: number, oct: number) => { const r = new C(date, o, n); o += n * oct; return r; };
-    this.a = ia(Uint32Array, cap.muchii, 4); this.b = ia(Uint32Array, cap.muchii, 4); this.start = ia(Uint32Array, cap.muchii + 1, 4);
-    this.lon = ia(Int32Array, cap.puncte, 4); this.lat = ia(Int32Array, cap.puncte, 4); this.ele = ia(Int16Array, cap.puncte, 2);
-    this.fel = ia(Uint8Array, cap.muchii, 1);
-
+  /** Mai multe fișiere devin o singură rețea: masivele vecine se suprapun, iar intersecțiile comune le leagă. */
+  constructor(...date: ArrayBuffer[]) {
+    const cap = { noduri: 0, muchii: 0, puncte: 0 }, parti = date.map((d) => citeste(d));
+    for (const p of parti) { cap.muchii += p.a.length; cap.puncte += p.lon.length; }
+    this.a = new Uint32Array(cap.muchii); this.b = new Uint32Array(cap.muchii); this.start = new Uint32Array(cap.muchii + 1);
+    this.lon = new Int32Array(cap.puncte); this.lat = new Int32Array(cap.puncte); this.ele = new Int16Array(cap.puncte); this.fel = new Uint8Array(cap.muchii);
+    const locuri = new Map<number, number[]>();
+    let m0 = 0, p0 = 0;
+    for (const p of parti) {
+      this.lon.set(p.lon, p0); this.lat.set(p.lat, p0); this.ele.set(p.ele, p0); this.fel.set(p.fel, m0);
+      for (let i = 0; i < p.start.length; i++) this.start[m0 + i] = p.start[i]! + p0;
+      const nou = new Int32Array(p.noduri).fill(-1), noi: [number, number, number][] = [];
+      const nod = (n: number, i: number) => {
+        if (nou[n]! >= 0) return nou[n]!;
+        const lon = p.lon[i]!, lat = p.lat[i]!, x = Math.floor(lon / LEGATURA), y = Math.floor(lat / LEGATURA);
+        // Rețelele au fost tăiate separat, deci aceeași intersecție poate diferi cu câțiva decimetri.
+        let bun = -1, d = 2;
+        if (m0) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) {
+          const l = locuri.get((x + u) * 1e7 + y + v);
+          if (l) for (let k = 0; k < l.length; k += 3) { const e = metri(lon / 1e6, lat / 1e6, l[k + 1]! / 1e6, l[k + 2]! / 1e6); if (e < d) { d = e; bun = l[k]!; } }
+        }
+        if (bun < 0) { bun = cap.noduri++; noi.push([bun, lon, lat]); }
+        return (nou[n] = bun);
+      };
+      for (let m = 0; m < p.a.length; m++) { this.a[m0 + m] = nod(p.a[m]!, p.start[m]!); this.b[m0 + m] = nod(p.b[m]!, p.start[m + 1]! - 1); }
+      if (parti.length > 1) for (const [n, lon, lat] of noi) {
+        const k = Math.floor(lon / LEGATURA) * 1e7 + Math.floor(lat / LEGATURA), l = locuri.get(k);
+        if (l) l.push(n, lon, lat); else locuri.set(k, [n, lon, lat]);
+      }
+      m0 += p.a.length; p0 += p.lon.length;
+    }
     this.lung = new Float32Array(cap.muchii);
     this.nodLoc = new Uint32Array(cap.noduri);
     this.capat = new Uint32Array(cap.noduri + 1);
@@ -74,7 +111,8 @@ export class Graf {
     return bun;
   }
 
-  felul(l: Loc): number { return this.fel[l.muchie]!; }
+  /** Felul drumului de lângă un loc, sau `LIBER` dacă nu e niciunul la `maxim` metri. */
+  felul(lon: number, lat: number, maxim: number): number { const l = this.prinde(lon, lat, maxim); return l ? this.fel[l.muchie]! : LIBER; }
 
   private cost(pref: Preferinte) {
     const cheie = `${pref.mod}${pref.faraSosele}`;
@@ -120,6 +158,12 @@ export class Graf {
     if (pana) pune(pana.punct);
   }
 
+  /** Ca `ruta`, dar între două puncte de pe hartă, fiecare la cel mult `maxim` metri de rețea. */
+  drum(a: LocHarta, b: LocHarta, maxim: number, pref: Preferinte): Segment | null {
+    const de = this.prinde(a.lon, a.lat, maxim), la = this.prinde(b.lon, b.lat, maxim);
+    return de && la ? this.ruta(de, la, pref) : null;
+  }
+
   /** Drumul cel mai bun între două locuri, după preferințe. Null dacă rețeaua nu le leagă. */
   ruta(de: Loc, la: Loc, pref: Preferinte): Segment | null {
     const { dus, intors, minim } = this.cost(pref);
@@ -159,20 +203,35 @@ export class Graf {
   }
 }
 
-/** Rețelele masivelor de pe telefon, ca una singură. Un drum nu trece dintr-un masiv în altul. */
-export class Retea {
-  constructor(private grafuri: Graf[]) {}
+type LocHarta = { lon: number; lat: number };
+export interface SursaGraf { bbox: readonly [vest: number, sud: number, est: number, nord: number]; ia: () => Promise<ArrayBuffer> }
+/** Câte masive ținem deodată în memorie, dacă nu cere traseul mai multe. */
+const CATE = 4;
 
-  private locuri(lon: number, lat: number, maxim: number) {
-    return this.grafuri.flatMap((graf) => { const l = graf.prinde(lon, lat, maxim); return l ? [{ graf, l }] : []; }).sort((x, y) => x.l.distanta - y.l.distanta);
-  }
-  prinde(lon: number, lat: number, maxim: number): Punct | null { return this.locuri(lon, lat, maxim)[0]?.l.punct ?? null; }
-  felul(lon: number, lat: number, maxim: number): number { const o = this.locuri(lon, lat, maxim)[0]; return o ? o.graf.felul(o.l) : LIBER; }
-  ruta(a: { lon: number; lat: number }, b: { lon: number; lat: number }, maxim: number, pref: Preferinte): Segment | null {
-    const la = this.locuri(b.lon, b.lat, maxim);
-    // Masivele vecine se suprapun la margine, deci un punct poate fi în două rețele: o luăm pe cea care le are pe amândouă.
-    for (const x of this.locuri(a.lon, a.lat, maxim)) for (const y of la) if (x.graf === y.graf) { const r = x.graf.ruta(x.l, y.l, pref); if (r) return r; }
-    return null;
+/** Rețelele masivelor de pe telefon. Se citesc abia când e nevoie de ele: toată țara nu încape la pornire. */
+export class Retea {
+  private care: number[] = [];
+  private graf: Promise<Graf> = Promise.resolve(new Graf());
+  constructor(private surse: readonly SursaGraf[]) {}
+
+  /** Rețeaua din jurul punctelor. Cu `legate`, și cea dintre fiecare punct și următorul. */
+  pentru(puncte: readonly LocHarta[], legate = false): Promise<Graf> {
+    const M = 0.003, vrute = new Set<number>(), are = (i: number, p: LocHarta) => { const [v, s, e, n] = this.surse[i]!.bbox; return p.lon > v - M && p.lon < e + M && p.lat > s - M && p.lat < n + M; };
+    const ale = puncte.map((p) => this.surse.flatMap((_, i) => (are(i, p) ? [i] : [])));
+    ale.forEach((l, k) => {
+      const inainte = ale[k - 1], comune = legate && inainte ? l.filter((i) => inainte.includes(i)) : l;
+      for (const i of comune) vrute.add(i);
+      if (comune.length || !legate || !inainte) return;
+      // Punctele sunt în masive diferite: le luăm și pe cele dintre ele.
+      const a = puncte[k - 1]!, b = puncte[k]!, x0 = Math.min(a.lon, b.lon), x1 = Math.max(a.lon, b.lon), y0 = Math.min(a.lat, b.lat), y1 = Math.max(a.lat, b.lat);
+      this.surse.forEach(({ bbox: [v, s, e, n] }, i) => { if (v < x1 && e > x0 && s < y1 && n > y0) vrute.add(i); });
+    });
+    if ([...vrute].every((i) => this.care.includes(i))) return this.graf;
+    const care = [...vrute, ...this.care.filter((i) => !vrute.has(i))].slice(0, Math.max(CATE, vrute.size));
+    this.care = care;
+    const g = Promise.all(care.map((i) => this.surse[i]!.ia())).then((l) => new Graf(...l));
+    g.catch(() => { if (this.graf === g) this.care = []; });
+    return (this.graf = g);
   }
 }
 

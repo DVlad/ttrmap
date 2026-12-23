@@ -8,7 +8,7 @@ export type Metoda = "punte" | "direct";
 
 interface Fisier { nume: string; octeti: number; sha256: string }
 type Dreptunghi = [vest: number, sud: number, est: number, nord: number];
-export interface Masiv { id: string; nume: string; bbox: Dreptunghi; fisiere: Fisier[] }
+export interface Masiv { id: string; nume: string; /** Grupa din lista de hărți. */ zona?: string; bbox: Dreptunghi; fisiere: Fisier[] }
 interface Manifest { baza: Fisier; masive: Masiv[] }
 
 const DOSAR = "pachete";
@@ -66,7 +66,7 @@ function manifestBun(t: string): Manifest {
   const bun = (f: Fisier) => /^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(f.nume) && f.octeti > 0 && /^[0-9a-f]{64}$/.test(f.sha256);
   try {
     const m = JSON.parse(t) as Manifest;
-    if (m.masive.length && m.masive.every((x) => /^[a-z0-9-]+$/.test(x.id) && typeof x.nume === "string" && x.bbox.length === 4 && x.bbox.every(Number.isFinite) && x.fisiere.length && x.fisiere.every(bun))) return m;
+    if (m.masive.length && m.masive.every((x) => /^[a-z0-9-]+$/.test(x.id) && typeof x.nume === "string" && (x.zona === undefined || typeof x.zona === "string") && x.bbox.length === 4 && x.bbox.every(Number.isFinite) && x.fisiere.length && x.fisiere.every(bun))) return m;
   } catch { /* nu e manifestul nostru */ }
   throw new Error("Serverul de hărți a trimis un răspuns greșit. Mai încearcă mai târziu.");
 }

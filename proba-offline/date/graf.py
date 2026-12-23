@@ -6,12 +6,13 @@ Pornește din liniile hărții de bază (Protomaps, zoom 15), le leagă la loc p
 intersecții și pune altitudinea Copernicus pe fiecare punct. Formatul e citit de src/graf.ts.
 """
 import argparse, collections, gzip, json, math
-import mapbox_vector_tile, mercantile, numpy as np, rasterio, shapely
+import mapbox_vector_tile, mercantile, numpy as np, shapely
 from pmtiles.reader import MmapSource, Reader, all_tiles
-from rasterio.merge import merge
 from shapely import STRtree
 from shapely.geometry import LineString, Point, box
 from shapely.ops import linemerge
+
+from dem import altitudini
 
 p = argparse.ArgumentParser()
 p.add_argument("dem", nargs="+")
@@ -108,12 +109,6 @@ grad = collections.Counter(pt for s, _ in muchii for pt in (s.coords[0], s.coord
 muchii = [(s, c) for s, c in muchii if s.length > 3 or min(grad[s.coords[0]], grad[s.coords[-1]]) > 1]
 
 
-dem, tr = merge([rasterio.open(x) for x in a.dem]); dem = dem[0]
-def alt(lon, lat):
-    c, r = (lon - tr.c) / tr.a - .5, (lat - tr.f) / tr.e - .5
-    c0, r0 = np.floor(c).astype(int), np.floor(r).astype(int); u, v = c - c0, r - r0
-    return (dem[r0, c0] * (1 - u) + dem[r0, c0 + 1] * u) * (1 - v) + (dem[r0 + 1, c0] * (1 - u) + dem[r0 + 1, c0 + 1] * u) * v
-
 nod, ca, cb, cl, start, X, Y = {}, [], [], [], [0], [], []
 for s, c in muchii:
     s = shapely.segmentize(s.simplify(0.8), 30)
@@ -122,7 +117,7 @@ for s, c in muchii:
     X += [q[0] for q in co]; Y += [q[1] for q in co]; start.append(len(X))
 R = 6378137.0
 lon = np.degrees(np.array(X) / K / R); lat = np.degrees(2 * np.arctan(np.exp(np.array(Y) / K / R)) - np.pi / 2)
-ele = alt(lon, lat)
+ele = altitudini(a.dem, lon.min(), lat.min(), lon.max(), lat.max())(lon, lat)
 
 # Componente legate, ca să știm cât din rețea e într-o singură bucată.
 par = list(range(len(nod)))

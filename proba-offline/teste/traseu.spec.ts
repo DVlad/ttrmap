@@ -70,19 +70,33 @@ describe.runIf(existsSync(fisier))("rețeaua reală din Făgăraș", () => {
   it("departe de orice potecă nu prinde nimic", () => expect(g.prinde(20, 40)).toBeNull());
 });
 
-const vecine = ["craiului", "bucegi"].map((m) => `harti/${m}-graf.bin`);
-describe.runIf(vecine.every((f) => existsSync(f)))("mai multe masive deodată", () => {
-  const r = new Retea(vecine.map((f) => { const b = readFileSync(f); return new Graf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }));
+const masive = JSON.parse(readFileSync("date/masive.json", "utf8")) as { id: string; bbox: [number, number, number, number] }[];
+const vecine = masive.filter((m) => ["craiului", "bucegi", "leaota"].includes(m.id));
+describe.runIf(vecine.every((m) => existsSync(`harti/${m.id}-graf.bin`)))("mai multe masive deodată", () => {
+  let citite: string[] = [];
+  const retea = (l = vecine) => { citite = []; return new Retea(l.map((m) => ({ bbox: m.bbox, ia: async () => { citite.push(m.id); const b = readFileSync(`harti/${m.id}-graf.bin`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; } }))); };
   const pref: Preferinte = { mod: "poteci", faraSosele: false };
-  const babele = { lon: 25.4728, lat: 45.4061 }, omu = { lon: 25.4567, lat: 45.4458 }, curmatura = { lon: 25.2262, lat: 45.5445 };
-  it("găsește drumul în masivul care are ambele puncte", () => {
-    const s = r.ruta(babele, omu, 150, pref)!;
-    console.log("Babele-Omu", cumulat(s.puncte).at(-1));
-    expect(cumulat(s.puncte).at(-1)!).toBeGreaterThan(4000); expect(cumulat(s.puncte).at(-1)!).toBeLessThan(12000);
+  const babele = { lon: 25.4728, lat: 45.4061 }, omu = { lon: 25.4567, lat: 45.4458 }, curmatura = { lon: 25.2262, lat: 45.5445 }, lung = (s: { puncte: Punct[] }) => cumulat(s.puncte).at(-1)!;
+  it("citește doar masivul care are ambele puncte, și o singură dată", async () => {
+    const r = retea(), s = (await r.pentru([babele, omu], true)).drum(babele, omu, 150, pref)!;
+    expect(lung(s)).toBeGreaterThan(4000); expect(lung(s)).toBeLessThan(12000);
+    await r.pentru([omu]);
+    expect(new Set(citite).size).toBe(citite.length); expect(citite).toContain("bucegi"); expect(citite).not.toContain("craiului");
   });
-  it("prinde poteci în fiecare, dar nu leagă masivele între ele", () => {
-    expect(r.prinde(curmatura.lon, curmatura.lat, 300)).not.toBeNull();
-    expect(r.ruta(curmatura, omu, 300, pref)).toBeNull();
+  it("leagă două masive vecine, fără salturi", async () => {
+    const t = performance.now(), g = await retea().pentru([curmatura, omu], true), t2 = performance.now(), s = g.drum(curmatura, omu, 300, pref)!;
+    console.log(`Curmătura-Omu ${(lung(s) / 1000).toFixed(1)} km; rețeaua ${Math.round(t2 - t)} ms, drumul ${Math.round(performance.now() - t2)} ms`);
+    expect(lung(s)).toBeGreaterThan(22000); expect(lung(s)).toBeLessThan(50000);
+    for (let k = 1; k < s.puncte.length; k++) expect(metri(s.puncte[k - 1]!.lon, s.puncte[k - 1]!.lat, s.puncte[k]!.lon, s.puncte[k]!.lat)).toBeLessThan(35);
+    // Prin rețeaua lipită, un drum din interiorul unui masiv rămâne cel dinainte.
+    const singur = (await retea(vecine.filter((m) => m.id === "bucegi")).pentru([babele])).drum(babele, omu, 150, pref)!;
+    expect(Math.abs(lung(g.drum(babele, omu, 150, pref)!) - lung(singur))).toBeLessThan(100);
+  });
+  it("un fișier care nu se poate citi se încearcă iar data viitoare", async () => {
+    let bun = false;
+    const b = readFileSync("harti/bucegi-graf.bin"), r = new Retea([{ bbox: [25.35, 45.3, 25.65, 45.56], ia: async () => { if (!bun) throw new Error("citire"); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; } }]);
+    await expect(r.pentru([omu])).rejects.toThrow("citire");
+    bun = true; expect((await r.pentru([omu])).prinde(omu.lon, omu.lat, 300)).not.toBeNull();
   });
 });
 
