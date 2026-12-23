@@ -15,7 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Legătura dintre pagină și Descarcare. Pagina nu poate lua singură de pe http, iar așa fișierul nu trece prin memoria ei. */
+/** Legătura dintre pagină și Descarcare. Așa fișierul nu trece prin memoria paginii și se poate relua. */
 @CapacitorPlugin(name = "Descarcare")
 public class DescarcarePlugin extends Plugin {
 
@@ -83,9 +83,9 @@ public class DescarcarePlugin extends Plugin {
 
     private static String motiv(Exception e) {
         if (e instanceof ConnectException || e instanceof NoRouteToHostException || e instanceof SocketTimeoutException) {
-            return "Nu ajung la serverul de hărți. E pornit și telefonul e pe același Wi-Fi?";
+            return "Nu ajung la serverul de hărți. Ai internet?";
         }
-        if (e instanceof UnknownHostException) return "Nu găsesc adresa serverului de hărți.";
+        if (e instanceof UnknownHostException) return "Nu ajung la serverul de hărți. Ai internet?";
         return e.getMessage() != null ? e.getMessage() : e.toString();
     }
 }

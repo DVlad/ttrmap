@@ -60,22 +60,20 @@ const deLuat = (m: Masiv) => m.fisiere.filter((f) => scrise[f.nume] !== f.sha256
 export const areVersiuneNoua = (m: Masiv) => peTelefon(m.id) && deLuat(m).length > 0;
 
 // ---------- de unde se descarcă ----------
-/** Pe telefon e calculatorul de acasă, scris de om; în browser, hărțile vin de pe același server ca pagina. */
-export let adresa = localStorage.getItem("adresa") ?? (nativ ? "" : new URL("./harti", document.baseURI).href);
+/** Aplicația le ia de pe site; în browser, hărțile vin de pe același server ca pagina. */
+const ADRESA = nativ ? "https://harta.ttr.quest/harti" : new URL("./harti", document.baseURI).href;
 function manifestBun(t: string): Manifest {
   const bun = (f: Fisier) => /^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(f.nume) && f.octeti > 0 && /^[0-9a-f]{64}$/.test(f.sha256);
   try {
     const m = JSON.parse(t) as Manifest;
     if (m.masive.length && m.masive.every((x) => /^[a-z0-9-]+$/.test(x.id) && typeof x.nume === "string" && x.bbox.length === 4 && x.bbox.every(Number.isFinite) && x.fisiere.length && x.fisiere.every(bun))) return m;
   } catch { /* nu e manifestul nostru */ }
-  throw new Error("La adresa asta nu e serverul de hărți.");
+  throw new Error("Serverul de hărți a trimis un răspuns greșit. Mai încearcă mai târziu.");
 }
-/** Ce hărți are serverul acum. Adresa nouă se ține minte doar dacă răspunde. */
-export async function iaCatalog(noua = adresa) {
-  const { text } = await descarcare.text({ adresa: `${noua}/manifest.json` });
+/** Ce hărți are serverul acum. */
+export async function iaCatalog() {
+  const { text } = await descarcare.text({ adresa: `${ADRESA}/manifest.json` });
   catalog = { ...manifestBun(text), baza: catalog.baza };
-  adresa = noua;
-  if (nativ) localStorage.setItem("adresa", noua);
 }
 
 // ---------- pe telefon ----------
@@ -146,7 +144,7 @@ export async function descarcaMasiv(id: string, spune: (procent: number) => void
   try {
     while (lipsa.length) {
       const f = lipsa[0]!;
-      await descarcare.fisier({ adresa: `${adresa}/${f.nume}`, ...f });
+      await descarcare.fisier({ adresa: `${ADRESA}/${f.nume}`, ...f });
       scrise[f.nume] = f.sha256; tineMinte();
       gata += f.octeti; lipsa.shift();
     }

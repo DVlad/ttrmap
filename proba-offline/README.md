@@ -25,20 +25,15 @@ rețeaua de poteci, marcaje și trasee. Descărcarea o face codul nativ, direct 
 | Citirea fișierului | prin punte (`Filesystem.readFile`, base64) sau directă (`native/MainActivity.java`) |
 | Curbele de nivel | calculate pe telefon din relief, sau oprite |
 
-## Serverul de hărți
+## Pe VPS
 
-Pe calculator, în aceeași rețea cu telefonul. Cere doar Node 22:
-
-```sh
-node server/harti.mjs     # sau server/porneste.bat, pe Windows
-```
-
-Arată adresa de scris în aplicație, la „Hărți”. Dă fișierele din `harti/`, care nu sunt în repo: ia dosarul din `server-harti.zip`
-sau fă-l din nou (mai jos). Aplicația acceptă http doar către adrese din rețeaua locală; un server de pe internet are nevoie de https.
+Site-ul stă la `https://harta.ttr.quest`: aplicația în browser la rădăcină, hărțile în `/harti/`, APK-ul în `/apk/harta.apk`.
+Un container Caddy mic (`deploy/`) dă fișierele pe `127.0.0.1:8091`, iar Caddy-ul comun al serverului pune https în față.
+Pe server e doar rezultatul, în `/opt/ttrmap`: `docker-compose.yml`, `Caddyfile` și `site/`. Nimic nu se construiește acolo.
 
 ## Pornire pe calculator
 
-`public/pachete` (harta țării și catalogul) vine tot din `server-harti.zip`, dosarul `pentru-cod`.
+Hărțile nu sunt în repo. Le iei de pe site: `harti/` întreg, iar `romania.pmtiles` și `manifest.json` în `public/pachete/`; sau le faci din nou (mai jos).
 
 ```sh
 npm ci

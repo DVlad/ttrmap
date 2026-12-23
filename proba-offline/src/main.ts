@@ -6,12 +6,11 @@ import { altitudine, BALEA, deseneaza, monteaza } from "./harta";
 import { azimut, metri, peSegment, umpleAltitudini, type Punct } from "./geo";
 import { active, acum, adauga, scoate, TIPURI, treceri, voteaza, type Eveniment, type Tip, type Trecere } from "./evenimente";
 import { citesteGpx, scrieGpx } from "./gpx";
-import { adresaIntreaga } from "./descarcare";
 import { FEL, Graf, LIBER, Retea, type Preferinte, type Segment } from "./graf";
 import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje";
 import { cauta, marcate, type LinieMarcata, type Marcat, type Ordine } from "./marcate";
 import { navigatie, type Pozitie } from "./navigatie";
-import { adresa, areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, iaCatalog, inMasiv, instalate, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, type Masiv, type Metoda } from "./pachet";
+import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, iaCatalog, inMasiv, instalate, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
 import { atingeProfil, durata, km, m, profil } from "./profil";
 import { PANTE, raport, treapta, type Raport } from "./raport";
@@ -123,11 +122,13 @@ const cifreTraseu = (r: Raport) => cifre([["Lungime", km(r.lungime)], ["Urcare",
 const alegeri = (f: string, l: [string | number, string][], acum: string | number) => `<div class="alege">${l.map(([v, t]) => `<button data-f="${f}" data-v="${v}" aria-pressed="${v === acum}">${t}</button>`).join("")}</div>`;
 
 // ---------- acasă ----------
+/** În browser, pe telefon mai ales, spunem de unde se ia aplicația: GPS-ul cu ecranul stins există doar în ea. */
+const ANDROID = Capacitor.isNativePlatform() ? "" : `<p><a href="./apk/harta.apk" download>Descarcă aplicația pentru Android</a></p>`;
 function acasa() {
   const ciorna = repere.length > 0;
   if (!instalate().length) {
     foaie(`<p style="margin-top:0">Ai doar harta simplă a României. Pentru poteci, relief și trasee, descarcă masivele în care mergi.</p>
-      <div class="rand"><button class="tare" data-f="harti">Descarcă hărți</button></div><div class="rand"><button data-f="lista">Traseele mele</button><button data-f="setari">Setări</button></div>`);
+      <div class="rand"><button class="tare" data-f="harti">Descarcă hărți</button></div>${ANDROID}<div class="rand"><button data-f="lista">Traseele mele</button><button data-f="setari">Setări</button></div>`);
     return;
   }
   foaie(`<div class="rand" style="margin:0"><button class="tare" data-f="nou">${ciorna ? "Continuă traseul" : "Creează traseu"}</button><button data-f="trasee">Trasee marcate</button></div>
@@ -645,7 +646,7 @@ const mb = (o: number) => `${(o / 1e6).toFixed(1).replace(".", ",")} MB`;
 let descarc = false;
 /** `stare`: ce se știe despre serverul de hărți. Lista se vede și fără el, din catalogul aplicației. */
 function randHarti(stare: string) {
-  const ale = instalate(), scris = document.querySelector<HTMLInputElement>("#adresa")?.value ?? adresa.replace(/^http:\/\//, "");
+  const ale = instalate();
   const butoane = (m: Masiv) => {
     const v = `data-v="${esc(m.id)}"`, ia = (t: string) => `<button class="mic tare" data-f="descarca" ${v}>${t}</button>`, scoate = `<button class="mic rau" data-f="scoateMasiv" ${v}>Șterge</button>`;
     return !peTelefon(m.id) ? ia("Descarcă") : areVersiuneNoua(m) ? ia("Actualizează") + scoate : `<button class="mic" data-f="arataMasiv" ${v}>Arată</button>${scoate}`;
@@ -653,29 +654,16 @@ function randHarti(stare: string) {
   foaie(`<div class="cap"><h1>Hărți</h1><button class="mic" data-f="inapoi">Închide</button></div>
     <p>${ale.length ? `Pe telefon: ${mb(ale.reduce((s, m) => s + octeti(m), 0))}. Merg fără semnal.` : "Nu ai niciun masiv pe telefon. După ce îl descarci, merge fără semnal."}</p>
     <ul class="lista harti">${masive().map((m) => `<li><div><b>${esc(m.nume)}</b><small>${mb(octeti(m))}${peTelefon(m.id) ? ", pe telefon" : ""}</small></div>${butoane(m)}</li>`).join("")}</ul>
-    <h2>De unde se descarcă</h2><p>Pornește serverul de hărți pe calculator și scrie aici adresa pe care ți-o arată. Telefonul trebuie să fie pe același Wi-Fi.</p>
-    <div class="rand"><input id="adresa" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="192.168.1.5" aria-label="Adresa serverului de hărți" value="${esc(scris)}" /><button class="mic" data-f="leaga">Verifică</button></div>
     <p id="server" role="status">${esc(stare)}</p>
     <p class="nota">Traseele și evenimentele tale rămân și dacă ștergi harta.</p>`, true);
 }
 async function ecranHarti() {
-  randHarti(adresa ? "Caut serverul…" : "");
-  if (adresa) await leaga(adresa);
-}
-async function leaga(la: string) {
-  let stare = "Serverul de hărți răspunde.";
-  try { await iaCatalog(la); } catch (e) { stare = motiv(e); }
+  randHarti("Caut hărți noi…");
+  let stare = "";
+  try { await iaCatalog(); } catch (e) { stare = motiv(e); }
   if (mod !== "harti" || descarc) return;
-  const y = jos.scrollTop, scriu = document.activeElement?.id === "adresa";
-  // Cât scrii adresa nu refacem ecranul, ca tastatura să nu se închidă.
-  if (scriu) $("#server").textContent = stare; else { randHarti(stare); jos.scrollTop = y; }
+  const y = jos.scrollTop; randHarti(stare); jos.scrollTop = y;
 }
-fapte.leaga = async () => {
-  const c = $<HTMLInputElement>("#adresa");
-  if (!c.value.trim()) { c.focus(); return; }
-  c.blur(); $("#server").textContent = "Caut serverul…";
-  await leaga(adresaIntreaga(c.value));
-};
 const masivul = (id: string) => masive().find((m) => m.id === id)!;
 const cadruMasiv = (m: Masiv): Cadru => [(m.bbox[0] + m.bbox[2]) / 2, (m.bbox[1] + m.bbox[3]) / 2, 11];
 type Cadru = [lon: number, lat: number, zoom: number];
@@ -683,9 +671,7 @@ const tineCadrul = (c: Cadru) => localStorage.setItem("cadru", JSON.stringify(c)
 fapte.arataMasiv = (id) => { const [lon, lat, zoom] = cadruMasiv(masivul(id)); mergi("acasa"); h.jumpTo({ center: [lon, lat], zoom, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); };
 // Harta își deschide pachetele o singură dată, la pornire, deci după o schimbare o luăm de la capăt.
 fapte.descarca = async (id) => {
-  const m = masivul(id), c = $<HTMLInputElement>("#adresa");
-  if (c.value.trim() && adresaIntreaga(c.value) !== adresa) await iaCatalog(adresaIntreaga(c.value));
-  if (!adresa) { mesaj("Scrie întâi adresa serverului de hărți."); c.scrollIntoView({ block: "center" }); c.focus(); return; }
+  const m = masivul(id);
   if (descarc) return;
   descarc = true;
   foaie(`<h1>${esc(m.nume)}</h1><p id="stare" role="status">Pornesc descărcarea…</p><progress id="bara" max="100" value="0" aria-label="Cât s-a descărcat"></progress>
@@ -712,7 +698,7 @@ function ecranSetari() {
     <div style="margin-top:12px">${comuta("vibratii", "Vibrație")}${comuta("sunet", "Sunet")}${comuta("voce", "Voce în română, dacă telefonul o are")}</div>
     <h2>GPS</h2>${alegeri("interval", [[1000, "Precis, 1 s"], [3000, "Normal, 3 s"], [10000, "Economic, 10 s"]], setari.interval)}
     <div style="margin-top:12px">${comuta("sens", "Rotește harta în sensul de mers")}${comuta("aprins", "Ține ecranul aprins")}<label class="comuta">Ocolește șoselele<input type="checkbox" data-c="faraSosele" ${setari.pref.faraSosele ? "checked" : ""}/></label>${comuta("curbe", "Curbe de nivel")}</div>
-    <h2>Proba hărții</h2><pre id="rezultate">${esc(rezultate())}</pre>
+    ${ANDROID}<h2>Proba hărții</h2><pre id="rezultate">${esc(rezultate())}</pre>
     <div class="rand"><button data-f="tur">Pornește testul</button><button data-f="copiaza" data-v="#rezultate">Copiază rezultatele</button></div>
     <div class="rand"><button data-f="metoda">${setari.metoda === "punte" ? "Treci pe citire directă" : "Treci pe citire prin punte"}</button><button class="rau" data-f="stergeTot">Șterge toate hărțile</button></div>
     <p class="nota">© OpenStreetMap contributors (ODbL), prin Protomaps și Overture Maps Foundation. Relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>`, true);

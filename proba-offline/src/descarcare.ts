@@ -8,15 +8,6 @@ interface PluginDescarcare {
   addListener(e: "progres", f: (d: { nume: string; octeti: number }) => void): Promise<PluginListenerHandle>;
 }
 
-const PORT = 8137;
-/** „192.168.1.5” ajunge: restul îl punem noi. */
-export function adresaIntreaga(s: string): string {
-  const t = s.trim().replace(/\/+$/, "");
-  if (/^https?:\/\//i.test(t)) return t;
-  const [gazda, ...cale] = t.split("/");
-  return [`http://${gazda}${/:\d+$/.test(gazda!) ? "" : `:${PORT}`}`, ...cale].join("/");
-}
-
 export async function amprenta(b: ArrayBuffer) {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", b));
   return Array.from(h, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -29,7 +20,7 @@ class InBrowser implements PluginDescarcare {
   private asculta: ((d: { nume: string; octeti: number }) => void)[] = [];
   private stop: AbortController | null = null;
   private async cere(adresa: string, signal?: AbortSignal) {
-    const r = await fetch(adresa, { signal: signal ?? null, cache: "no-store" }).catch((e: unknown) => { throw signal?.aborted ? new Error("Descărcarea a fost oprită.") : new Error("Nu ajung la serverul de hărți. E pornit?", { cause: e }); });
+    const r = await fetch(adresa, { signal: signal ?? null, cache: "no-store" }).catch((e: unknown) => { throw signal?.aborted ? new Error("Descărcarea a fost oprită.") : new Error("Nu ajung la serverul de hărți. Ai internet?", { cause: e }); });
     if (!r.ok) throw new Error(`Serverul de hărți a răspuns cu ${r.status}.`);
     return r;
   }

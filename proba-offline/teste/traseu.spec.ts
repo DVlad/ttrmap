@@ -4,7 +4,6 @@ import { cumulat, metri, type Punct, umpleAltitudini } from "../src/geo";
 import { Graf, Retea, type Preferinte } from "../src/graf";
 import { eActiv, treceri, type Eveniment } from "../src/evenimente";
 import { Marcaje, numeSemn } from "../src/marcaje";
-import { adresaIntreaga } from "../src/descarcare";
 import { cauta, marcate } from "../src/marcate";
 import { raport } from "../src/raport";
 import { Urmarire } from "../src/urmarire";
@@ -120,11 +119,6 @@ describe("trasee marcate", () => {
     expect(g("capra balea")).toEqual([1]); expect(g("banda rosie")).toEqual([2]); expect(g("BRAN omu")).toEqual([2]);
     expect(g("nimic")).toEqual([]); expect(g("", "a")).toEqual([1]); expect(g("", "", "lungi")).toEqual([2, 1]);
   });
-});
-
-it("completează adresa serverului de hărți", () => {
-  expect(["192.168.1.5", " 192.168.1.5:9000/ ", "localhost:4190/harti", "https://harti.ro/x/"].map(adresaIntreaga))
-    .toEqual(["http://192.168.1.5:8137", "http://192.168.1.5:9000", "http://localhost:4190/harti", "https://harti.ro/x"]);
 });
 
 describe("evenimente", () => {

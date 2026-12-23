@@ -1,0 +1,21 @@
+# Site static, separat de TTR. Caddy-ul comun al serverului trimite aici harta.ttr.quest.
+name: ttrmap
+services:
+  site:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8091:8091"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/site:ro
+    read_only: true
+    tmpfs:
+      - /data
+      - /config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]   # binarul Caddy o cere la pornire, chiar și pe un port mare
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    logging:
+      options: { max-size: "5m", max-file: "2" }

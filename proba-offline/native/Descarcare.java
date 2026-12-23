@@ -37,12 +37,9 @@ final class Descarcare {
     static HttpURLConnection deschide(String adresa, long de) throws IOException {
         URL u = new URL(adresa);
         boolean sigur = "https".equals(u.getProtocol());
-        if (!sigur) {
-            // Fără criptare mergem doar în rețeaua de acasă, niciodată pe internet.
-            InetAddress a = InetAddress.getByName(u.getHost());
-            if (!"http".equals(u.getProtocol()) || !(a.isSiteLocalAddress() || a.isLoopbackAddress() || a.isLinkLocalAddress())) {
-                throw new IOException("Adresa trebuie să fie din rețeaua ta de acasă sau să înceapă cu https.");
-            }
+        // Fără criptare mergem doar către aparatul însuși, pentru probe.
+        if (!sigur && !("http".equals(u.getProtocol()) && InetAddress.getByName(u.getHost()).isLoopbackAddress())) {
+            throw new IOException("Hărțile se descarcă doar prin https.");
         }
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
         c.setConnectTimeout(8000);
