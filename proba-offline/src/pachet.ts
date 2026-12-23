@@ -92,7 +92,8 @@ async function punBaza(f: Fisier): Promise<boolean> {
     await Filesystem.deleteFile({ path: part, directory: Directory.Data }).catch(() => {});
     throw new Error("Nu am putut scrie harta. Mai e loc pe telefon?");
   }
-  await arunca(f.nume);
+  // Doar harta veche: `arunca` ar șterge și `.part`-ul abia scris.
+  if ((await marime(cale)) >= 0) await Filesystem.deleteFile({ path: cale, directory: Directory.Data });
   await Filesystem.rename({ from: part, to: cale, directory: Directory.Data, toDirectory: Directory.Data });
   scrise[f.nume] = f.sha256; tineMinte();
   return true;
