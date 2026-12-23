@@ -87,6 +87,12 @@ async function citeste(metoda: Metoda, nume: string, de: number, cat: number): P
   return r.arrayBuffer();
 }
 
+/** Un fișier întreg din pachet, de exemplu rețeaua de poteci. */
+export async function citesteTot(nume: string): Promise<ArrayBuffer> {
+  if (!nativ) return inBrowser.get(nume)!.arrayBuffer();
+  return dinBase64((await Filesystem.readFile({ path: `${DOSAR}/${nume}`, directory: Directory.Data })).data as string);
+}
+
 export function sursa(metoda: Metoda, nume: string): Source {
   return {
     getKey: () => nume,

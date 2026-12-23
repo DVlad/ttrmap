@@ -1,15 +1,63 @@
 :root { color-scheme: dark; font-family: Inter, Roboto, system-ui, sans-serif; color: #edebe6; background: #0d0f12; }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 body { margin: 0; height: 100dvh; overflow: hidden; }
 #harta { position: absolute; inset: 0; }
-#sus { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
-#sus span { background: #0d0f12e6; border-radius: 14px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
-#jos { position: absolute; left: 0; right: 0; bottom: 0; background: #15181c; border-radius: 18px 18px 0 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px); max-height: 65dvh; overflow: auto; }
-#stare { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
-.rand { display: flex; gap: 10px; margin-top: 10px; }
-button { flex: 1; min-height: 48px; border: 0; border-radius: 14px; background: #262b31; color: inherit; font: 600 14px/1.2 inherit; font-family: inherit; padding: 0 10px; }
+#sus { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; pointer-events: none; }
+#sus > * { pointer-events: auto; }
+#lateral { position: absolute; right: 12px; bottom: calc(var(--jos, 200px) + 12px); }
+#lateral button { width: 48px; padding: 0; background: #15181c; box-shadow: 0 4px 14px #0005; }
+#lateral svg { width: 24px; margin: auto; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#jos { position: absolute; left: 0; right: 0; bottom: 0; background: #15181c; border-radius: 18px 18px 0 0; padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px); max-height: 62dvh; overflow: auto; overscroll-behavior: contain; }
+#jos.plin { top: 0; max-height: none; border-radius: 0; padding-top: calc(env(safe-area-inset-top) + 14px); }
+#mesaj { position: absolute; left: 12px; right: 12px; bottom: calc(var(--jos, 200px) + 72px); margin: 0 auto; width: fit-content; max-width: calc(100% - 24px); background: #0d0f12; border-radius: 14px; padding: 12px 16px; font-size: 14px; box-shadow: 0 4px 18px #0008; }
+h1 { font: 600 20px/1.25 "Space Grotesk", Inter, Roboto, sans-serif; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
+p { margin: 6px 0; font-size: 14px; line-height: 1.45; color: #c9c5bc; }
+.cap { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.rand { display: flex; gap: 10px; margin-top: 12px; }
+.rand > * { flex: 1; }
+button, .buton { min-height: 48px; border: 0; border-radius: 14px; background: #262b31; color: inherit; font: 600 14px/1.2 Inter, Roboto, sans-serif; padding: 0 12px; }
 button.tare { background: #c98a3e; color: #15181c; }
-button:disabled { opacity: .5; }
-summary { padding: 14px 0 4px; font-size: 14px; }
+button.rau { color: #ff9aa2; }
+button.mic { flex: none; padding: 0 14px; }
+button:disabled { opacity: .45; }
+.alege { display: flex; gap: 8px; margin-top: 10px; }
+.alege button { flex: 1; min-height: 44px; font-size: 13px; padding: 0 6px; }
+[aria-pressed="true"] { background: #edebe6; color: #15181c; }
+.cifre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.cifre div { min-width: 0; }
+.cifre span { display: block; font-size: 12px; color: #a9a69f; }
+.cifre b { font: 600 18px/1.4 "Space Grotesk", Inter, Roboto, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cifre.mari { grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.cifre.mari b { font-size: 28px; line-height: 1.2; }
+.profil { display: block; width: 100%; height: 112px; margin-top: 12px; touch-action: none; }
+.profil text { fill: #a9a69f; font-size: 11px; }
+.citit { font-size: 13px; min-height: 19px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.bara { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.legenda { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
+.lista { list-style: none; margin: 12px 0 0; padding: 0; }
+.lista li { border-top: 1px solid #262b31; }
+.lista button { width: 100%; background: none; text-align: left; padding: 12px 0; border-radius: 0; }
+.lista small { display: block; font-weight: 400; font-size: 13px; color: #a9a69f; margin-top: 4px; }
+label.comuta { display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-size: 14px; border-top: 1px solid #262b31; }
+label.comuta input { width: 22px; height: 22px; accent-color: #c98a3e; }
+input[type="text"] { width: 100%; min-height: 48px; border: 1px solid #475c67; border-radius: 14px; background: #0d0f12; color: inherit; font: 500 16px Inter, Roboto, sans-serif; padding: 0 14px; }
+.alarma { background: #b33b47; border-radius: 14px; padding: 14px 16px; font-weight: 600; }
+.alarma p { color: #fff; font-weight: 400; margin: 4px 0 0; }
+.pastila { display: inline-block; background: #0d0f12e6; border-radius: 14px; padding: 10px 14px; font-size: 13px; font-weight: 600; }
 pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; user-select: text; }
 .nota { font-size: 11px; line-height: 1.4; color: #a9a69f; }
+.reper { width: 44px; height: 44px; display: grid; place-items: center; }
+.reper span { width: 26px; height: 26px; border-radius: 50%; background: #15181c; border: 3px solid #fff; color: #fff; font: 700 11px/20px Inter, Roboto, sans-serif; text-align: center; box-shadow: 0 1px 5px #0008; }
+.reper.ales span { background: #c98a3e; color: #15181c; }
+.eu { width: 22px; height: 22px; border-radius: 50%; background: #1a6fd6; border: 3px solid #fff; box-shadow: 0 0 0 7px #1a6fd640; }
+.eu.sens::before { content: ""; position: absolute; left: 50%; top: -15px; margin-left: -6px; border: 6px solid transparent; border-bottom: 9px solid #1a6fd6; border-top: 0; }
+#jos.scund { max-height: 47dvh; }
+#jos.scund > .cifre:first-child { margin-top: 0; }
+.unelte { display: flex; gap: 6px; align-items: center; }
+.unelte button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; font-size: 12.5px; white-space: nowrap; background: #15181c; box-shadow: 0 3px 10px #0004; }
+.unelte button:disabled { opacity: 1; color: #7b7871; }
+.unelte .pastila { margin-right: auto; }
+.unelte .x { flex: 0 0 44px; font-size: 16px; }

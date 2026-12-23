@@ -5,4 +5,4 @@ import { defineConfig } from "vite";
 mkdirSync("public/maplibre", { recursive: true });
 copyFileSync("node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs", "public/maplibre/maplibre-gl-worker.mjs");
 
-export default defineConfig({ base: "./", build: { target: "es2022", chunkSizeWarningLimit: 2000 } });
+export default defineConfig({ base: "./", build: { target: "es2022", chunkSizeWarningLimit: 2000, rolldownOptions: { output: { codeSplitting: false } } } });

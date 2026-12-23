@@ -1,0 +1,181 @@
+import { intre, metri, peSegment, type Punct } from "./geo";
+
+/** Felul drumului, în ordinea din date/graf.py. `LIBER` e linia dreaptă trasă de om, în afara rețelei. */
+export const FEL = ["Potecă", "Drum forestier", "Drum", "Șosea", "Linie dreaptă"] as const;
+export const LIBER = 4;
+
+export interface Preferinte { mod: "poteci" | "usor" | "scurt"; faraSosele: boolean }
+/** `fel[i]` e felul bucății dintre punctele i și i+1. */
+export interface Segment { puncte: Punct[]; fel: number[] }
+/** Un loc de pe rețea: muchia, bucata dintre punctele i și i+1, și cât din ea. */
+export interface Loc { muchie: number; i: number; t: number; punct: Punct; distanta: number }
+
+const CELULA = 0.003;
+// Cât „costă” un minut pe fiecare fel de drum, față de un minut pe potecă.
+const PENALIZARE = { poteci: [1, 1.35, 2, 4], usor: [1, 1.05, 1.2, 1.8], scurt: [1, 1, 1, 1] } as const;
+
+export class Graf {
+  private a: Uint32Array; private b: Uint32Array; private start: Uint32Array;
+  private lon: Int32Array; private lat: Int32Array; private ele: Int16Array; private fel: Uint8Array;
+  private lung: Float32Array;
+  /** Vecinii nodului n: `vecini[capat[n]..capat[n+1]]`, fiecare muchie*2 + (1 dacă o parcurgem invers). */
+  private capat: Uint32Array; private vecini: Uint32Array;
+  private grila = new Map<number, number[]>();
+  private costuri = new Map<string, { dus: Float32Array; intors: Float32Array; minim: number }>();
+  private nodLoc: Uint32Array;
+
+  constructor(date: ArrayBuffer) {
+    const semn = new TextDecoder().decode(new Uint8Array(date, 0, 128));
+    if (!semn.startsWith("TTRG")) throw new Error("Rețeaua de poteci e stricată.");
+    const cap = JSON.parse(semn.slice(4)) as { noduri: number; muchii: number; puncte: number };
+    let o = 128;
+    const ia = <T>(C: new (b: ArrayBuffer, o: number, n: number) => T, n: number, oct: number) => { const r = new C(date, o, n); o += n * oct; return r; };
+    this.a = ia(Uint32Array, cap.muchii, 4); this.b = ia(Uint32Array, cap.muchii, 4); this.start = ia(Uint32Array, cap.muchii + 1, 4);
+    this.lon = ia(Int32Array, cap.puncte, 4); this.lat = ia(Int32Array, cap.puncte, 4); this.ele = ia(Int16Array, cap.puncte, 2);
+    this.fel = ia(Uint8Array, cap.muchii, 1);
+
+    this.lung = new Float32Array(cap.muchii);
+    this.nodLoc = new Uint32Array(cap.noduri);
+    this.capat = new Uint32Array(cap.noduri + 1);
+    for (let m = 0; m < cap.muchii; m++) {
+      const s = this.start[m]!, f = this.start[m + 1]! - 1;
+      for (let i = s; i <= f; i++) {
+        if (i < f) this.lung[m]! += this.pas(i);
+        const c = this.celula(this.lon[i]! / 1e6, this.lat[i]! / 1e6);
+        const l = this.grila.get(c);
+        // Bucata i..i+1 are cel mult 30 m, deci ajunge să o ținem în celula primului ei punct.
+        if (i < f) { if (l) l.push(m, i); else this.grila.set(c, [m, i]); }
+      }
+      this.nodLoc[this.a[m]!] = s; this.nodLoc[this.b[m]!] = f;
+      this.capat[this.a[m]! + 1]!++; this.capat[this.b[m]! + 1]!++;
+    }
+    for (let n = 0; n < cap.noduri; n++) this.capat[n + 1]! += this.capat[n]!;
+    this.vecini = new Uint32Array(cap.muchii * 2);
+    const loc = this.capat.slice();
+    for (let m = 0; m < cap.muchii; m++) { this.vecini[loc[this.a[m]!]!++] = m * 2; this.vecini[loc[this.b[m]!]!++] = m * 2 + 1; }
+  }
+
+  private celula(lon: number, lat: number) { return Math.floor(lon / CELULA) * 100000 + Math.floor(lat / CELULA); }
+  private p(i: number): Punct { return { lon: this.lon[i]! / 1e6, lat: this.lat[i]! / 1e6, ele: this.ele[i]! / 10 }; }
+  private pas(i: number) { return metri(this.lon[i]! / 1e6, this.lat[i]! / 1e6, this.lon[i + 1]! / 1e6, this.lat[i + 1]! / 1e6); }
+
+  /** Cel mai apropiat loc de pe rețea, la cel mult `maxim` metri. */
+  prinde(lon: number, lat: number, maxim = 250): Loc | null {
+    let bun: Loc | null = null;
+    const r = Math.ceil((maxim + 30) / 230);
+    for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) {
+      const l = this.grila.get(this.celula(lon + x * CELULA, lat + y * CELULA));
+      if (!l) continue;
+      for (let k = 0; k < l.length; k += 2) {
+        const i = l[k + 1]!, A = this.p(i), B = this.p(i + 1), { t, d } = peSegment(lon, lat, A, B);
+        if (d <= maxim && (!bun || d < bun.distanta)) bun = { muchie: l[k]!, i, t, punct: intre(A, B, t), distanta: d };
+      }
+    }
+    return bun;
+  }
+
+  felul(l: Loc): number { return this.fel[l.muchie]!; }
+
+  private cost(pref: Preferinte) {
+    const cheie = `${pref.mod}${pref.faraSosele}`;
+    const gata = this.costuri.get(cheie);
+    if (gata) return gata;
+    const n = this.a.length, dus = new Float32Array(n), intors = new Float32Array(n);
+    let minim = Infinity;
+    for (let m = 0; m < n; m++) {
+      let sus = 0, jos = 0;
+      for (let i = this.start[m]!; i < this.start[m + 1]! - 1; i++) { const d = (this.ele[i + 1]! - this.ele[i]!) / 10; if (d > 0) sus += d; else jos -= d; }
+      const l = this.lung[m]!, f = this.fel[m]!;
+      let k: number = PENALIZARE[pref.mod][f]!;
+      if (pref.faraSosele && f === 3) k *= 12;
+      // Secunde de mers: 4,2 km/h pe plat, plus urcarea și coborârea. „Ușor” plătește urcarea de trei ori.
+      const urc = pref.mod === "scurt" ? 0 : pref.mod === "usor" ? 30 : 10, cob = pref.mod === "scurt" ? 0 : pref.mod === "usor" ? 6 : 3;
+      dus[m] = (l / 1.167 + sus * urc + jos * cob) * k;
+      intors[m] = (l / 1.167 + jos * urc + sus * cob) * k;
+      if (l > 0) minim = Math.min(minim, dus[m]! / l, intors[m]! / l);
+    }
+    const c = { dus, intors, minim: minim * 0.999 };
+    this.costuri.set(cheie, c);
+    return c;
+  }
+
+  /** Ce fracție din muchie e între începutul ei și loc. */
+  private fractie(l: Loc) {
+    let d = 0;
+    for (let i = this.start[l.muchie]!; i < l.i; i++) d += this.pas(i);
+    return this.lung[l.muchie] ? Math.min(1, (d + this.pas(l.i) * l.t) / this.lung[l.muchie]!) : 0;
+  }
+
+  /** Punctele muchiei între două locuri de pe ea (null = capătul), în sensul de mers. */
+  private bucata(m: number, de: Loc | null, pana: Loc | null, invers: boolean, afara: Segment) {
+    const s = this.start[m]!, f = this.start[m + 1]! - 1, pune = (p: Punct) => {
+      const u = afara.puncte[afara.puncte.length - 1];
+      if (u && metri(u.lon, u.lat, p.lon, p.lat) < 0.05) return;
+      if (u) afara.fel.push(this.fel[m]!);
+      afara.puncte.push(p);
+    };
+    if (de) pune(de.punct);
+    if (!invers) for (let i = de ? de.i + 1 : s; i <= (pana ? pana.i : f); i++) pune(this.p(i));
+    else for (let i = de ? de.i : f; i >= (pana ? pana.i + 1 : s); i--) pune(this.p(i));
+    if (pana) pune(pana.punct);
+  }
+
+  /** Drumul cel mai bun între două locuri, după preferințe. Null dacă rețeaua nu le leagă. */
+  ruta(de: Loc, la: Loc, pref: Preferinte): Segment | null {
+    const { dus, intors, minim } = this.cost(pref);
+    const fd = this.fractie(de), fl = this.fractie(la);
+    const r: Segment = { puncte: [], fel: [] };
+    const n = this.nodLoc.length, g = new Float64Array(n).fill(Infinity), venit = new Int32Array(n).fill(-1);
+    const h = (nod: number) => { const i = this.nodLoc[nod]!; return metri(this.lon[i]! / 1e6, this.lat[i]! / 1e6, la.punct.lon, la.punct.lat) * minim; };
+    const coada = new Coada();
+    const incearca = (nod: number, c: number, prin: number) => { if (c < g[nod]!) { g[nod] = c; venit[nod] = prin; coada.pune(c + h(nod), nod); } };
+    const A = this.a[de.muchie]!, B = this.b[de.muchie]!, C = this.a[la.muchie]!, D = this.b[la.muchie]!;
+    incearca(A, intors[de.muchie]! * fd, -2); incearca(B, dus[de.muchie]! * (1 - fd), -3);
+    let bun = Infinity, capat = -1, prinInceput = true;
+    if (de.muchie === la.muchie) bun = fl >= fd ? dus[de.muchie]! * (fl - fd) : intors[de.muchie]! * (fd - fl);
+    const inchis = new Uint8Array(n);
+    for (;;) {
+      const v = coada.scoate();
+      if (!v || v.c >= bun) break;
+      const nod = v.nod;
+      if (inchis[nod]) continue;
+      inchis[nod] = 1;
+      if (nod === C && g[nod]! + dus[la.muchie]! * fl < bun) { bun = g[nod]! + dus[la.muchie]! * fl; capat = nod; prinInceput = true; }
+      if (nod === D && g[nod]! + intors[la.muchie]! * (1 - fl) < bun) { bun = g[nod]! + intors[la.muchie]! * (1 - fl); capat = nod; prinInceput = false; }
+      for (let k = this.capat[nod]!; k < this.capat[nod + 1]!; k++) {
+        const e = this.vecini[k]!, m = e >> 1;
+        if (e & 1) incearca(this.a[m]!, g[nod]! + intors[m]!, e); else incearca(this.b[m]!, g[nod]! + dus[m]!, e);
+      }
+    }
+    if (bun === Infinity) return null;
+    if (capat < 0) { this.bucata(de.muchie, de, la, fl < fd, r); return r; }
+    const drum: number[] = [];
+    let nod = capat;
+    while (venit[nod]! >= 0) { const e = venit[nod]!; drum.push(e); nod = e & 1 ? this.b[e >> 1]! : this.a[e >> 1]!; }
+    this.bucata(de.muchie, de, null, venit[nod] === -2, r);
+    for (const e of drum.reverse()) this.bucata(e >> 1, null, null, (e & 1) === 1, r);
+    this.bucata(la.muchie, null, la, !prinInceput, r);
+    return r;
+  }
+}
+
+/** Coadă cu priorități, pe un heap binar. */
+class Coada {
+  private c: number[] = []; private n: number[] = [];
+  pune(c: number, nod: number) {
+    let i = this.c.length;
+    this.c.push(c); this.n.push(nod);
+    while (i > 0) { const p = (i - 1) >> 1; if (this.c[p]! <= c) break; this.c[i] = this.c[p]!; this.n[i] = this.n[p]!; i = p; }
+    this.c[i] = c; this.n[i] = nod;
+  }
+  scoate(): { c: number; nod: number } | null {
+    if (!this.c.length) return null;
+    const r = { c: this.c[0]!, nod: this.n[0]! }, c = this.c.pop()!, nod = this.n.pop()!, l = this.c.length;
+    if (l) {
+      let i = 0;
+      for (;;) { let f = i * 2 + 1; if (f >= l) break; if (f + 1 < l && this.c[f + 1]! < this.c[f]!) f++; if (this.c[f]! >= c) break; this.c[i] = this.c[f]!; this.n[i] = this.n[f]!; i = f; }
+      this.c[i] = c; this.n[i] = nod;
+    }
+    return r;
+  }
+}
