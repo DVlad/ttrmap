@@ -4,6 +4,7 @@ import contour from "maplibre-contour";
 import { PMTiles } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { imagine, type Marcaje } from "./marcaje";
+import { desenPuncte, FELURI, imaginePunct, type Fel, type PunctMunte } from "./puncte";
 import { instalate, masive, peTelefon, sursa, type Metoda } from "./pachet";
 
 /** Harta țării, la zoom mic. Peste ea vin masivele de pe telefon. */
@@ -17,7 +18,8 @@ maplibregl.setWorkerUrl(new URL("./maplibre/maplibre-gl-worker.mjs", document.ba
 const drum: ExpressionSpecification = ["match", ["get", "kind"], ["highway", "major_road", "minor_road"], true, false];
 const mare: ExpressionSpecification = ["match", ["get", "kind"], ["highway", "major_road"], true, false];
 const poteca: ExpressionSpecification = ["match", ["get", "kind_detail"], ["path", "footway", "steps", "bridleway"], true, false];
-const reper: ExpressionSpecification = ["match", ["get", "kind"], ["peak", "alpine_hut", "wilderness_hut", "shelter", "chalet"], true, false];
+/** Hărțile descărcate înainte de fișierele cu puncte au cabanele doar în tile-uri. */
+const reper = (cuCabane: boolean): ExpressionSpecification => ["match", ["get", "kind"], ["peak", ...(cuCabane ? ["alpine_hut", "wilderness_hut", "shelter", "chalet"] : [])], true, false];
 
 const GOL: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 const linieGroasa: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 9, 3, 14, 6];
@@ -30,7 +32,7 @@ const contururi = (): GeoJSON.FeatureCollection => ({
   })),
 });
 
-function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection): StyleSpecification {
+function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection, puncte: GeoJSON.FeatureCollection, cuCabane: boolean): StyleSpecification {
   const h = { source: "harta" } as const;
   const font = { "text-font": ["Roboto", "Noto Sans", "sans-serif"] };
   const halo = { "text-halo-color": "#fbf8ee", "text-halo-width": 1.4 };
@@ -40,6 +42,7 @@ function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection): Styl
     sources: {
       harta: { type: "vector", tiles: ["harta://{z}/{x}/{y}"], maxzoom: 14, sparse: true },
       marcaje: { type: "geojson", data: marcaje, tolerance: 0.2 },
+      puncte: { type: "geojson", data: puncte },
       masive: { type: "geojson", data: contururi() },
       traseu: { type: "geojson", data: GOL }, urma: { type: "geojson", data: GOL }, cursor: { type: "geojson", data: GOL },
       relief: { type: "raster-dem", tiles: ["relief://{z}/{x}/{y}"], encoding: "terrarium", tileSize: 512, minzoom: 8, maxzoom: 11 },
@@ -67,9 +70,14 @@ function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection): Styl
       { id: "urma", type: "line", source: "urma", layout: { "line-join": "round" }, paint: { "line-color": "#6a2fb5", "line-width": 3 } },
       { id: "semne", type: "symbol", source: "marcaje", filter: ["has", "semne"], minzoom: 12, layout: { "symbol-placement": "line", "symbol-spacing": 170, "icon-image": ["get", "semne"], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport", "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.75, 15, 1] } },
       { id: "nume-apa", type: "symbol", ...h, "source-layer": "water", filter: ["all", ["has", "name"], ["==", ["geometry-type"], "Point"]], layout: { ...font, "text-field": ["get", "name"], "text-size": 11 }, paint: { "text-color": "#1f5c88", ...halo } },
-      { id: "reper-punct", type: "circle", ...h, "source-layer": "pois", filter: reper, paint: { "circle-radius": ["match", ["get", "kind"], "peak", 3, 5], "circle-color": ["match", ["get", "kind"], "peak", "#3a3428", "#b3471f"], "circle-stroke-color": "#fffdf5", "circle-stroke-width": 1.5 } },
-      { id: "reper", type: "symbol", ...h, "source-layer": "pois", filter: reper, layout: { ...font, "text-field": ["case", ["has", "elevation"], ["concat", ["coalesce", ["get", "name"], ""], "\n", ["to-string", ["get", "elevation"]], " m"], ["coalesce", ["get", "name"], ""]], "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 0.6], "symbol-sort-key": ["-", 0, ["coalesce", ["get", "elevation"], 0]] }, paint: { "text-color": "#2a261e", ...halo } },
-      { id: "cursor", type: "circle", source: "cursor", paint: { "circle-radius": 7, "circle-color": "#15181c", "circle-stroke-color": "#fff", "circle-stroke-width": 3 } },
+      { id: "reper-punct", type: "circle", ...h, "source-layer": "pois", filter: reper(cuCabane), paint: { "circle-radius": ["match", ["get", "kind"], "peak", 3, 5], "circle-color": ["match", ["get", "kind"], "peak", "#3a3428", "#b3471f"], "circle-stroke-color": "#fffdf5", "circle-stroke-width": 1.5 } },
+      { id: "reper", type: "symbol", ...h, "source-layer": "pois", filter: reper(cuCabane), layout: { ...font, "text-field": ["case", ["has", "elevation"], ["concat", ["coalesce", ["get", "name"], ""], "\n", ["to-string", ["get", "elevation"]], " m"], ["coalesce", ["get", "name"], ""]], "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 0.6], "symbol-sort-key": ["-", 0, ["coalesce", ["get", "elevation"], 0]] }, paint: { "text-color": "#2a261e", ...halo } },
+      ...(["izvoare", "puncte"] as const).map((id) => ({
+        id, type: "symbol" as const, source: "puncte", minzoom: id === "puncte" ? 10.5 : 12.5, filter: [id === "puncte" ? "!=" : "==", ["get", "fel"], "izvor"] as ExpressionSpecification,
+        layout: { ...font, "icon-image": ["get", "semn"] as ExpressionSpecification, "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 14, 1] as ExpressionSpecification, "icon-allow-overlap": true, "text-field": ["step", ["zoom"], "", id === "puncte" ? 12 : 14, ["get", "scris"]] as ExpressionSpecification, "text-size": 11.5, "text-anchor": "top" as const, "text-offset": [0, 1.1] as [number, number], "text-optional": true, "symbol-sort-key": ["get", "rang"] as ExpressionSpecification },
+        paint: { "text-color": id === "puncte" ? "#2a261e" : "#1f5c88", ...halo },
+      })),
+      { id: "cursor", type: "circle", source: "cursor", paint: { "circle-radius": ["case", ["has", "inel"], 17, 7], "circle-opacity": ["case", ["has", "inel"], 0, 1], "circle-color": "#15181c", "circle-stroke-color": ["case", ["has", "inel"], "#15181c", "#fff"], "circle-stroke-width": 3 } },
       { id: "localitate", type: "symbol", ...h, "source-layer": "places", filter: ["==", ["get", "kind"], "locality"], layout: { ...font, "text-field": ["get", "name"], "text-size": 13 }, paint: { "text-color": "#2a261e", ...halo } },
       { id: "masive-nume", type: "symbol", source: "masive", maxzoom: 9.5, layout: { ...font, "text-field": ["get", "nume"], "text-size": 14, "text-allow-overlap": true }, paint: { "text-color": ["case", ["get", "are"], "#1f5229", "#5f5b50"], ...halo, "text-halo-width": 2 } },
     ],
@@ -83,7 +91,7 @@ const lonTile = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
 const latTile = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
 
 /** Toată harta stă aici: primește un element, întoarce harta. Nu știe nimic despre restul aplicației. */
-export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; curbe: boolean; centru: [number, number]; zoom: number }): maplibregl.Map {
+export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; puncte: readonly PunctMunte[]; /** Cabanele se iau din tile-uri: un masiv de pe telefon nu are încă fișierul cu puncte. */ cuCabane: boolean; curbe: boolean; centru: [number, number]; zoom: number }): maplibregl.Map {
   const baza = new PMTiles(sursa(opt.metoda, BAZA));
   const pachete = instalate().map((m) => ({
     bbox: m.bbox, harta: new PMTiles(sursa(opt.metoda, `${m.id}-harta.pmtiles`)), relief: new PMTiles(sursa(opt.metoda, `${m.id}-relief.pmtiles`)),
@@ -132,11 +140,14 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaj
 
   const desen = opt.marcaje.desen();
   const h = new maplibregl.Map({
-    container: el, style: stil(curbeUrl, desen.linii), center: opt.centru, zoom: opt.zoom, minZoom: 5.5, maxZoom: 17,
+    container: el, style: stil(curbeUrl, desen.linii, desenPuncte(opt.puncte), opt.cuCabane), center: opt.centru, zoom: opt.zoom, minZoom: 5.5, maxZoom: 17,
     maxBounds: [[19.2, 42.8], [30.8, 49]],
     attributionControl: false, dragRotate: true, fadeDuration: 100, clickTolerance: 8,
   });
-  h.once("style.load", () => { for (const s of desen.semne) h.addImage(s, imagine(s.split("+")), { pixelRatio: 2 }); });
+  h.once("style.load", () => {
+    for (const s of desen.semne) h.addImage(s, imagine(s.split("+")), { pixelRatio: 2 });
+    for (const f of Object.keys(FELURI) as Fel[]) for (const stricat of [false, true]) h.addImage(`${f}${stricat ? "-stricat" : ""}`, imaginePunct(f, stricat), { pixelRatio: 2 });
+  });
   return h;
 }
 

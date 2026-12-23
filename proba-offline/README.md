@@ -13,10 +13,11 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/descarcare.ts`, `native/Descarcare.java`, `server/harti.mjs` | descărcarea masivelor și serverul de unde vin |
 | `src/marcaje.ts`, `date/marcaje.py` | marcajele turistice, din relațiile OSM: pe hartă, în raport și în navigare |
 | `src/marcate.ts`, `date/linie.py`, `date/sens.py` | traseele marcate gata de mers: bucățile legate, sensul după nume, căutarea |
+| `src/puncte.ts`, `date/puncte.py` | cabane, refugii, stâne și izvoare: pe hartă, în căutare și „Pe drum” în raport |
 | `src/main.ts` | ecranele |
 
 Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele se descarcă din „Hărți”, câte unul (7-19 MB): bază, relief,
-rețeaua de poteci, marcaje și trasee. Descărcarea o face codul nativ, direct pe disc: continuă de unde a rămas, verifică amprenta
+rețeaua de poteci, marcaje, trasee și puncte (cabane, izvoare). Descărcarea o face codul nativ, direct pe disc: continuă de unde a rămas, verifică amprenta
 și abia apoi pune fișierul la locul lui. Un masiv nou înseamnă un rând în `date/masive.json` și o rulare `date/fa.sh`.
 „Pornește testul”, din Setări, plimbă harta prin cinci locuri din Făgăraș și măsoară cadrele, citirile și așteptarea.
 
@@ -34,7 +35,7 @@ Caddy-ul comun al serverului pune https în față. Pe server, în `/opt/ttrmap`
 | În `/opt/ttrmap` | Ce e |
 | --- | --- |
 | `docker-compose.yml`, `Caddyfile`, `site/`, `api/`, `SHA256SUMS*` | vin din pachet și se înlocuiesc la fiecare punere |
-| `site/harti/`, `site/pachete/` | hărțile; nu sunt în pachet, se copiază separat când se schimbă |
+| `site/harti/`, `site/pachete/` | hărțile; în pachet vin doar fișierele mici (`manifest.json`, `*-puncte.json`), peste cele de acolo. Restul se copiază separat când se schimbă |
 | `date-rapoarte/` | baza de date și copiile ei; **nu se înlocuiește și nu se șterge niciodată** |
 
 Pachetul se face aici, după `npm run build`, APK și `dotnet publish -c Release -r linux-x64 -o publicat` în `rapoarte/`:
@@ -51,6 +52,7 @@ uname -m                                       # trebuie x86_64
 ip route | grep 10.231.91.                     # prima dată: trebuie gol (altfel vezi docker-compose.yml, `fata`)
 b=backup-$(date +%F-%H%M); mkdir $b
 cp -a docker-compose.yml Caddyfile SHA256SUMS site/index.html site/assets site/maplibre site/apk $b/
+cp -a site/harti/manifest.json $b/harti-manifest.json; cp -a site/pachete/manifest.json $b/pachete-manifest.json
 [ ! -d api ] || cp -a api $b/
 
 unzip -o /root/ttrmap-fara-harti.zip -d /opt
@@ -64,7 +66,7 @@ sleep 3; curl -s https://harta.ttr.quest/api/sanatate   # ok
 ```
 
 Înapoi la ce era, cu `b` de mai sus: `docker compose rm -sf api`, apoi `cp -a $b/docker-compose.yml $b/Caddyfile $b/SHA256SUMS .`,
-`cp -a $b/index.html $b/assets $b/maplibre $b/apk site/` și `docker compose up -d --force-recreate site`. Dacă în `$b` e și `api/`:
+`cp -a $b/index.html $b/assets $b/maplibre $b/apk site/`, cele două `manifest.json` la locul lor și `docker compose up -d --force-recreate site`. Dacă în `$b` e și `api/`:
 `cp -a $b/api .` înainte de ultima comandă, care devine `docker compose up -d --force-recreate`. `date-rapoarte/` rămâne pe loc.
 
 ## Rapoartele comune

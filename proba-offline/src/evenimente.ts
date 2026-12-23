@@ -1,5 +1,5 @@
 import { depozit } from "./depozit";
-import { peSegment, type Punct } from "./geo";
+import { trecePe, type Punct } from "./geo";
 
 const ZI = 86400000;
 /** `zile`: după cât dispare dacă nu o mai confirmă nimeni. 0 = rămâne până spune cineva că nu mai e. */
@@ -190,17 +190,6 @@ export const PE_TRASEU = 60;
 /** O trecere a traseului pe lângă un eveniment, la `la` metri de start. Pe dus-întors, același eveniment apare de două ori. */
 export interface Trecere { cheie: string; e: Eveniment; la: number }
 
-/** Aceeași regulă ca în native/Apropiere.java. */
 export function treceri(puncte: readonly Punct[], dist: readonly number[], l: readonly Eveniment[]): Trecere[] {
-  const r: Trecere[] = [];
-  for (const e of l) {
-    let min = Infinity, la = 0, k = 0;
-    const inchide = () => { if (min < Infinity) r.push({ cheie: `${e.id}#${k++}`, e, la }); min = Infinity; };
-    for (let i = 0; i < puncte.length - 1; i++) {
-      const { t, d } = peSegment(e.lon, e.lat, puncte[i]!, puncte[i + 1]!);
-      if (d > PE_TRASEU) inchide(); else if (d < min) { min = d; la = dist[i]! + (dist[i + 1]! - dist[i]!) * t; }
-    }
-    inchide();
-  }
-  return r.sort((a, b) => a.la - b.la);
+  return l.flatMap((e) => trecePe(puncte, dist, e.lon, e.lat, PE_TRASEU).map(({ la }, k) => ({ cheie: `${e.id}#${k}`, e, la }))).sort((a, b) => a.la - b.la);
 }

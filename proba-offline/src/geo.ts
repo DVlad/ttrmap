@@ -19,6 +19,22 @@ export function peSegment(lon: number, lat: number, a: Punct, b: Punct): { t: nu
   return { t, d: Math.hypot(px - bx * t, py - by * t) * RAD * R };
 }
 
+/**
+ * De câte ori trece traseul la cel mult `prag` metri de un loc: la ce distanță de start e cel mai aproape și cât de aproape.
+ * Pe dus-întors, același loc apare de două ori. Aceeași regulă ca în native/Apropiere.java.
+ */
+export function trecePe(puncte: readonly Punct[], dist: readonly number[], lon: number, lat: number, prag: number): { la: number; d: number }[] {
+  const r: { la: number; d: number }[] = [];
+  let min = Infinity, la = 0;
+  const inchide = () => { if (min < Infinity) r.push({ la, d: min }); min = Infinity; };
+  for (let i = 0; i < puncte.length - 1; i++) {
+    const { t, d } = peSegment(lon, lat, puncte[i]!, puncte[i + 1]!);
+    if (d > prag) inchide(); else if (d < min) { min = d; la = dist[i]! + (dist[i + 1]! - dist[i]!) * t; }
+  }
+  inchide();
+  return r;
+}
+
 export const intre = (a: Punct, b: Punct, t: number): Punct => ({ lon: a.lon + (b.lon - a.lon) * t, lat: a.lat + (b.lat - a.lat) * t, ele: a.ele + (b.ele - a.ele) * t });
 
 export function azimut(a: Punct, b: Punct): number {

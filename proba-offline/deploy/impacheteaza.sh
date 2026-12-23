@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Face pachetul pentru /opt/ttrmap: tot ce ajunge pe server, fără hărțile din site/harti și site/pachete, care sunt deja acolo.
+# Face pachetul pentru /opt/ttrmap: tot ce ajunge pe server, fără hărțile mari din site/harti și site/pachete, care sunt deja acolo.
+# Manifestele și fișierele cu puncte sunt mici, deci vin cu el.
 #   deploy/impacheteaza.sh DOSAR      -> DOSAR/ttrmap/ și DOSAR/ttrmap-fara-harti.zip
 # Înainte: `npm run build`, APK-ul de release (README, „Aplicația de Android”) și `dotnet publish` în rapoarte/publicat/.
 set -euo pipefail
@@ -29,11 +30,14 @@ cp "$apk" "$p/site/apk/harta.apk"
 install -m 755 "$api/Rapoarte" "$p/api/Rapoarte"
 find "$api" -maxdepth 1 -name '*.so' -exec install -m 755 -t "$p/api" {} +
 
-rau=$(find "$p" \( -name '*.db*' -o -name '*.sqlite*' -o -name 'date*' -o -name copii -o -name harti -o -name pachete \) -print)
+rau=$(find "$p" \( -name '*.db*' -o -name '*.sqlite*' -o -name 'date*' -o -name copii \) -print)
 [ -z "$rau" ] || stop "nu au ce căuta în pachet: $rau"
 
 (cd "$p" && find . -type f ! -name 'SHA256SUMS*' -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum > SHA256SUMS)
-# Hărțile nu sunt în pachet, dar lista lor arată dacă cele de pe server sunt cele cu care s-a făcut aplicația.
+mkdir -p "$p/site/harti" "$p/site/pachete"
+cp "$rad"/harti/manifest.json "$rad"/harti/*-puncte.json "$p/site/harti/"
+cp "$rad/public/pachete/manifest.json" "$p/site/pachete/"
+# Hărțile mari nu sunt în pachet, dar lista lor arată dacă cele de pe server sunt cele cu care s-a făcut aplicația.
 if [ -f "$rad/harti/manifest.json" ] && [ -f "$rad/public/pachete/manifest.json" ]; then
 	{ (cd "$rad" && sha256sum harti/*) ; (cd "$rad/public" && sha256sum pachete/*); } | sed 's|  |  site/|' > "$p/SHA256SUMS.harti"
 fi
