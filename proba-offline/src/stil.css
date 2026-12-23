@@ -78,3 +78,8 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 .lista.harti li div { flex: 1; min-width: 0; }
 .lista.harti button { width: auto; flex: none; padding: 0 14px; border-radius: 10px; background: #2a3037; }
 .lista.harti button.tare { background: #c98a3e; }
+.semn { width: 20px; height: 20px; flex: none; vertical-align: -5px; }
+.pastila .semn { margin-left: 8px; }
+.lista.marcaje li { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
+.lista.marcaje .semn { width: 28px; height: 28px; }
+#mesaj { white-space: pre-line; }

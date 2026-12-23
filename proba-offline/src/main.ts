@@ -7,6 +7,7 @@ import { azimut, metri, peSegment, umpleAltitudini, type Punct } from "./geo";
 import { active, acum, adauga, scoate, TIPURI, treceri, voteaza, type Eveniment, type Tip, type Trecere } from "./evenimente";
 import { citesteGpx, scrieGpx } from "./gpx";
 import { FEL, Graf, LIBER, Retea, type Preferinte, type Segment } from "./graf";
+import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje";
 import { navigatie, type Pozitie } from "./navigatie";
 import { areHarta, citesteTot, inMasiv, instalate, instaleaza, masive, octeti, peTelefon, puneMasiv, scoateMasiv, stergePachet, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
@@ -34,7 +35,7 @@ try { Object.assign(setari, JSON.parse(localStorage.getItem("setari") ?? "{}"));
 const tineMinte = () => localStorage.setItem("setari", JSON.stringify(setari));
 
 // ---------- stare ----------
-let h: Harta, graf: Retea;
+let h: Harta, graf: Retea, marcaje: Marcaje;
 let mod: Mod = "acasa";
 let repere: Reper[] = [], istoric: string[] = [], ales = -1, idEditat: string | null = null, numeEditat = "";
 let segment: Segment = { puncte: [], fel: [] }, picioare: Segment[] = [], R: Raport | null = null;
@@ -249,12 +250,16 @@ fapte.salveazaTraseu = async () => {
 fapte.pornesteCiorna = () => alegePornirea({ nume: numeEditat || "Traseu nou", segment });
 
 // ---------- raportul ----------
+function marcajeleDe(r: Raport): string {
+  const { semne, fara } = marcaje.peTraseu(r.puncte), kmLa = (v: number) => (v / 1000).toFixed(1).replace(".", ",");
+  return semne.length ? `<h2>Ce marcaje urmezi</h2><ul class="lista marcaje">${semne.map((s) => `<li>${semnSvg(s.semn)}<div>${numeSemn(s.semn)}, ${km(s.lungime)}<small>De la km ${kmLa(s.de)} la km ${kmLa(s.pana)}${s.nume.length ? `. ${esc(s.nume.slice(0, 2).join("; "))}` : ""}</small></div></li>`).join("")}</ul>${fara > 100 ? `<p>Fără marcaj: ${km(fara)}.</p>` : ""}` : "<h2>Ce marcaje urmezi</h2><p>Traseul nu trece pe nicio potecă marcată.</p>";
+}
 function detalii(r: Raport): string {
   const bara = (v: number[], c: (i: number) => string) => `<div class="bara">${v.map((x, i) => (x / r.lungime > 0.005 ? `<i style="flex:${x};background:${c(i)}"></i>` : "")).join("")}</div>`;
   const leg = (v: number[], n: (i: number) => string, c: (i: number) => string) => `<ul class="legenda">${v.map((x, i) => (x > 20 ? `<li><i style="background:${c(i)}"></i>${n(i)}, ${km(x)}</li>` : "")).join("")}</ul>`;
   const CF = ["#dca55c", "#8b7650", "#a9a69f", "#475c67", "#8a7fd0"];
   const pn = (i: number) => PANTE[i]!.nume, pc = (i: number) => PANTE[i]!.culoare, fn = (i: number) => FEL[i]!, fc = (i: number) => CF[i]!;
-  return `<h2>Cât de abrupt e</h2>${bara(r.pePanta, pc)}${leg(r.pePanta, pn, pc)}<h2>Pe ce mergi</h2>${bara(r.peFel, fc)}${leg(r.peFel, fn, fc)}
+  return `${marcajeleDe(r)}<h2>Cât de abrupt e</h2>${bara(r.pePanta, pc)}${leg(r.pePanta, pn, pc)}<h2>Pe ce mergi</h2>${bara(r.peFel, fc)}${leg(r.peFel, fn, fc)}
     <p>Între ${m(r.minim)} și ${m(r.maxim)}.${r.celMaiAbrupt ? ` Cel mai abrupt: ${Math.abs(Math.round(r.celMaiAbrupt.panta))}% ${r.celMaiAbrupt.panta < 0 ? "la coborâre" : "la urcare"}, la km ${(r.celMaiAbrupt.de / 1000).toFixed(1).replace(".", ",")}.` : ""}</p>
     <p class="nota">Altitudinile vin din relieful cu ochiuri de 30 m, deci pereții și crestele înguste ies mai domoale decât sunt. Timpul e pentru mers fără pauze.</p>`;
 }
@@ -398,6 +403,7 @@ function valoare(c: Camp): string {
     case "panta": return `${Math.round(r.panta[s.i]!)}%`;
   }
 }
+const semneleDe = (lon: number, lat: number, precizie: number) => [...new Set(marcaje.la(lon, lat, Math.min(35, Math.max(15, precizie))).map(cheia))].map(semnSvg).join("");
 function nav() {
   const n = N!, p = n.urma[n.urma.length - 1], s = n.s;
   if (p) void altitudine(p[0], p[1]).then((a) => { altAici = a || 0; });
@@ -406,7 +412,7 @@ function nav() {
     ? `<div class="alarma" role="alert">Ești în afara traseului<p>La ${m(s.abatere)} de el. Linia albastră arată pe unde continuă.</p></div>`
     : ap ? `<div class="alarma ev" role="alert">${esc(TIPURI[ap.e.tip].nume)} ${ap.d < 20 ? "aici" : `la ${Math.round(ap.d / 10) * 10} m`}<p>${esc(ap.e.nota || `Raportat ${acum(ap.e.confirmat)}.`)}</p><div class="rand"><button data-f="maiE" data-v="${esc(ap.cheie)}">Mai e</button><button data-f="nuMaiE" data-v="${esc(ap.cheie)}">Nu mai e</button></div></div>`
     : s?.ajuns ? `<div class="pastila">Ai ajuns la capătul traseului</div>`
-    : `<span class="pastila">${!p ? "Caut sateliți…" : n.simulare ? "Simulare" : `GPS ±${Math.round(p[2])} m`}</span>`;
+    : `<span class="pastila">${!p ? "Caut sateliți…" : n.simulare ? "Simulare" : `GPS ±${Math.round(p[2])} m`}${p && !s?.afara ? semneleDe(p[0], p[1], p[2]) : ""}</span>`;
   if (cap !== capVechi || !sus.innerHTML) { sus.innerHTML = cap; capVechi = cap; }
   const campuri = n.r ? setari.campuri : (["parcurs", "altitudine", "viteza"] as Camp[]);
   foaie(`${cifre(campuri.map((c) => [CAMPURI[c], valoare(c)]), true)}${n.r && s ? profil(n.r, s.parcurs, semneProfil(n.treceri)) : ""}
@@ -612,7 +618,7 @@ function ecranSetari() {
     <h2>Proba hărții</h2><pre id="rezultate">${esc(rezultate())}</pre>
     <div class="rand"><button data-f="tur">Pornește testul</button><button data-f="copiaza" data-v="#rezultate">Copiază rezultatele</button></div>
     <div class="rand"><button data-f="metoda">${setari.metoda === "punte" ? "Treci pe citire directă" : "Treci pe citire prin punte"}</button><button data-f="reinstaleaza">Reinstalează hărțile</button></div>
-    <p class="nota">© OpenStreetMap contributors (ODbL), prin Protomaps. Relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>`, true);
+    <p class="nota">© OpenStreetMap contributors (ODbL), prin Protomaps și Overture Maps Foundation. Relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>`, true);
 }
 const pastreazaLocul = (f: () => void) => { const y = jos.scrollTop; f(); tineMinte(); ecranSetari(); jos.scrollTop = y; };
 fapte.camp = (v) => {
@@ -659,10 +665,11 @@ async function porneste() {
   if (instalare) nota("Instalarea hărții", ms(instalare));
   let t = performance.now();
   graf = new Retea(await Promise.all(instalate().map(async (m) => new Graf(await citesteTot(`${m.id}-graf.bin`)))));
+  marcaje = new Marcaje(await Promise.all(instalate().map(async (m) => JSON.parse(new TextDecoder().decode(await citesteTot(`${m.id}-marcaje.json`))) as PachetMarcaje)));
   nota("Rețeaua de poteci", ms(performance.now() - t));
   t = performance.now();
   const [lon, lat, zoom] = cadrulVechi();
-  h = monteaza($("#harta"), { metoda: setari.metoda, curbe: setari.curbe, centru: [lon, lat], zoom });
+  h = monteaza($("#harta"), { marcaje, metoda: setari.metoda, curbe: setari.curbe, centru: [lon, lat], zoom });
   h.on("moveend", tineLocul);
   let erori = 0;
   h.on("error", (e) => { erori++; nota("Erori hartă", `${erori}, ultima: ${e.error?.message ?? "necunoscută"}`); });
@@ -671,6 +678,10 @@ async function porneste() {
   h.on("click", (e) => {
     if ((e.originalEvent.target as HTMLElement).closest(".reper, .ev-semn")) return;
     if (peste?.pas === "loc") { formular(peste.tip!, e.lngLat.lng, e.lngLat.lat); return; }
+    if (mod === "acasa" && !peste) {
+      const l = h.getZoom() < 11 ? [] : marcaje.la(e.lngLat.lng, e.lngLat.lat, (14 * 40075016 * Math.cos((e.lngLat.lat * Math.PI) / 180)) / (512 * 2 ** h.getZoom()));
+      if (l.length) mesaj(l.slice(0, 5).map((t) => `${numeSemn(cheia(t))}${t.nume ? `: ${t.nume}` : ""}`).join("\n"), 8000);
+    }
     if (mod !== "editor" || peste) return;
     const { x, y } = e.point;
     atingeHarta(e.lngLat.lng, e.lngLat.lat, h.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["traseu-contur"] }).length > 0);

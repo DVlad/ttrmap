@@ -3,6 +3,7 @@ import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import contour from "maplibre-contour";
 import { PMTiles } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { imagine, type Marcaje } from "./marcaje";
 import { instalate, masive, peTelefon, sursa, type Metoda } from "./pachet";
 
 /** Harta țării, la zoom mic. Peste ea vin masivele de pe telefon. */
@@ -29,7 +30,7 @@ const contururi = (): GeoJSON.FeatureCollection => ({
   })),
 });
 
-function stil(curbeUrl: string | null): StyleSpecification {
+function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection): StyleSpecification {
   const h = { source: "harta" } as const;
   const font = { "text-font": ["Roboto", "Noto Sans", "sans-serif"] };
   const halo = { "text-halo-color": "#fbf8ee", "text-halo-width": 1.4 };
@@ -38,6 +39,7 @@ function stil(curbeUrl: string | null): StyleSpecification {
     // Fără `glyphs`: textul se desenează cu fontul telefonului, deci nu livrăm fonturi.
     sources: {
       harta: { type: "vector", tiles: ["harta://{z}/{x}/{y}"], maxzoom: 14, sparse: true },
+      marcaje: { type: "geojson", data: marcaje, tolerance: 0.2 },
       masive: { type: "geojson", data: contururi() },
       traseu: { type: "geojson", data: GOL }, urma: { type: "geojson", data: GOL }, cursor: { type: "geojson", data: GOL },
       relief: { type: "raster-dem", tiles: ["relief://{z}/{x}/{y}"], encoding: "terrarium", tileSize: 512, minzoom: 8, maxzoom: 11 },
@@ -58,10 +60,12 @@ function stil(curbeUrl: string | null): StyleSpecification {
       { id: "forestier", type: "line", ...h, "source-layer": "roads", filter: ["==", ["get", "kind_detail"], "track"], paint: { "line-color": "#8b7650", "line-width": 1.2, "line-dasharray": [5, 2] } },
       { id: "poteca-contur", type: "line", ...h, "source-layer": "roads", filter: poteca, paint: { "line-color": "#fffdf5", "line-opacity": 0.8, "line-width": 4 } },
       { id: "poteca", type: "line", ...h, "source-layer": "roads", filter: poteca, paint: { "line-color": "#a8431f", "line-width": 1.8, "line-dasharray": [3, 1.2] } },
+      { id: "marcaje", type: "line", source: "marcaje", filter: ["has", "culoare"], minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": ["get", "culoare"], "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.2, 14, 2.6], "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "loc"], 1.2], 14, ["*", ["get", "loc"], 3]] } },
       { id: "masive", type: "line", source: "masive", maxzoom: 10.5, paint: { "line-color": ["case", ["get", "are"], "#2f6b3a", "#8a8577"], "line-width": 1.6, "line-dasharray": [3, 2] } },
       { id: "traseu-contur", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 5, 14, 10] } },
       { id: "traseu", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["coalesce", ["get", "culoare"], "#1a6fd6"], "line-width": linieGroasa } },
       { id: "urma", type: "line", source: "urma", layout: { "line-join": "round" }, paint: { "line-color": "#6a2fb5", "line-width": 3 } },
+      { id: "semne", type: "symbol", source: "marcaje", filter: ["has", "semne"], minzoom: 12, layout: { "symbol-placement": "line", "symbol-spacing": 170, "icon-image": ["get", "semne"], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport", "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.75, 15, 1] } },
       { id: "nume-apa", type: "symbol", ...h, "source-layer": "water", filter: ["all", ["has", "name"], ["==", ["geometry-type"], "Point"]], layout: { ...font, "text-field": ["get", "name"], "text-size": 11 }, paint: { "text-color": "#1f5c88", ...halo } },
       { id: "reper-punct", type: "circle", ...h, "source-layer": "pois", filter: reper, paint: { "circle-radius": ["match", ["get", "kind"], "peak", 3, 5], "circle-color": ["match", ["get", "kind"], "peak", "#3a3428", "#b3471f"], "circle-stroke-color": "#fffdf5", "circle-stroke-width": 1.5 } },
       { id: "reper", type: "symbol", ...h, "source-layer": "pois", filter: reper, layout: { ...font, "text-field": ["case", ["has", "elevation"], ["concat", ["coalesce", ["get", "name"], ""], "\n", ["to-string", ["get", "elevation"]], " m"], ["coalesce", ["get", "name"], ""]], "text-size": 11.5, "text-anchor": "top", "text-offset": [0, 0.6], "symbol-sort-key": ["-", 0, ["coalesce", ["get", "elevation"], 0]] }, paint: { "text-color": "#2a261e", ...halo } },
@@ -79,7 +83,7 @@ const lonTile = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
 const latTile = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
 
 /** Toată harta stă aici: primește un element, întoarce harta. Nu știe nimic despre restul aplicației. */
-export function monteaza(el: HTMLElement, opt: { metoda: Metoda; curbe: boolean; centru: [number, number]; zoom: number }): maplibregl.Map {
+export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; curbe: boolean; centru: [number, number]; zoom: number }): maplibregl.Map {
   const baza = new PMTiles(sursa(opt.metoda, BAZA));
   const pachete = instalate().map((m) => ({
     bbox: m.bbox, harta: new PMTiles(sursa(opt.metoda, `${m.id}-harta.pmtiles`)), relief: new PMTiles(sursa(opt.metoda, `${m.id}-relief.pmtiles`)),
@@ -126,11 +130,14 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; curbe: boolean;
     curbeUrl = "curbe://{z}/{x}/{y}";
   }
 
-  return new maplibregl.Map({
-    container: el, style: stil(curbeUrl), center: opt.centru, zoom: opt.zoom, minZoom: 5.5, maxZoom: 17,
+  const desen = opt.marcaje.desen();
+  const h = new maplibregl.Map({
+    container: el, style: stil(curbeUrl, desen.linii), center: opt.centru, zoom: opt.zoom, minZoom: 5.5, maxZoom: 17,
     maxBounds: [[19.2, 42.8], [30.8, 49]],
     attributionControl: false, dragRotate: true, fadeDuration: 100, clickTolerance: 8,
   });
+  h.once("style.load", () => { for (const s of desen.semne) h.addImage(s, imagine(s.split("+")), { pixelRatio: 2 }); });
+  return h;
 }
 
 export function deseneaza(h: maplibregl.Map, strat: "traseu" | "urma" | "cursor", f: GeoJSON.Feature[]) {

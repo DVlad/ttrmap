@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cumulat, metri, type Punct, umpleAltitudini } from "../src/geo";
 import { Graf, Retea, type Preferinte } from "../src/graf";
 import { eActiv, treceri, type Eveniment } from "../src/evenimente";
+import { Marcaje, numeSemn } from "../src/marcaje";
 import { raport } from "../src/raport";
 import { Urmarire } from "../src/urmarire";
 
@@ -90,6 +91,18 @@ describe("altitudini lipsă", () => {
     expect(p(NaN, 100, NaN, NaN, 400, NaN)).toEqual([100, 100, 200, 300, 400, 400]);
     expect(p(NaN, NaN)).toEqual([0, 0]);
   });
+});
+
+describe("marcaje", () => {
+  const p = linie(100, () => 1000), c = (de: number, pana: number, dLat = 0) => p.slice(de, pana).map((q): [number, number] => [q.lon, q.lat + dLat]);
+  const m = new Marcaje([{ trasee: [{ id: 1, nume: "Lung", forma: "banda", culoare: "red" }, { id: 2, nume: "Scurt", forma: "triunghi", culoare: "blue" }, { id: 3, nume: "Traversat", forma: "punct", culoare: "yellow" }],
+    linii: [{ t: [0], c: c(0, 60) }, { t: [1], c: c(40, 80, 0.00005) }, { t: [2], c: [[24.605, 45.59], [24.605, 45.61]] }] }]);
+  it("spune ce marcaje urmează traseul, fără cele doar traversate", () => {
+    const { semne, fara } = m.peTraseu(p);
+    expect(semne.map((s) => [s.semn, s.nume])).toEqual([["banda-red", ["Lung"]], ["triunghi-blue", ["Scurt"]]]);
+    expect(semne[0]!.lungime / cumulat(p).at(-1)!).toBeCloseTo(60 / 100, 1); expect(fara / cumulat(p).at(-1)!).toBeCloseTo(0.2, 1);
+  });
+  it("numește semnele în română", () => expect(["banda-red", "triunghi-red", "cruce-blue"].map(numeSemn)).toEqual(["Bandă roșie", "Triunghi roșu", "Cruce albastră"]));
 });
 
 describe("evenimente", () => {

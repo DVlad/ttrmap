@@ -10,9 +10,10 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/urmarire.ts` și `native/Urmarire.java` | unde ești pe traseu; **aceeași regulă în două limbi, se schimbă împreună** |
 | `native/NavigatieService.java` | GPS, urmă și alarmă cu ecranul stins |
 | `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
+| `src/marcaje.ts`, `date/marcaje.py` | marcajele turistice, din relațiile OSM: pe hartă, în raport și în navigare |
 | `src/main.ts` | ecranele |
 
-Aplicația conține harta țării la zoom mic (4,2 MB) și cinci masive, fiecare cu bază, relief și rețeaua de poteci (6-18 MB).
+Aplicația conține harta țării la zoom mic (4,2 MB) și cinci masive, fiecare cu bază, relief, rețeaua de poteci și marcaje (6-18 MB).
 Din „Hărți” alegi ce masive pui pe telefon; la început e doar Făgărașul. Fișierele se scriu în memoria permanentă a
 telefonului, se verifică, apoi se citesc doar de acolo. Un masiv nou înseamnă un rând în `date/masive.json` și o rulare
 `date/fa.sh`. „Pornește testul”, din Setări, plimbă harta prin cinci locuri din Făgăraș și măsoară cadrele, citirile și așteptarea.
@@ -38,7 +39,7 @@ npm test
 ## Hărțile
 
 ```sh
-date/fa.sh AAAALLZZ dosar-dem   # ce cere și ce face scrie la începutul lui
+date/fa.sh AAAALLZZ dosar-dem AALLZZ AAAA-LL-ZZ.N   # ce cere și ce face scrie la începutul lui
 ```
 
 ## Aplicația de Android
@@ -56,7 +57,5 @@ cd android && ./gradlew assembleRelease
 ## Ce lipsește
 
 - **Serverul pentru evenimente.** Raportările rămân pe telefon, marcate `trimis: false`.
-- **Marcajele turistice.** Baza Protomaps are potecile, dar nu și relațiile `osmc:symbol`. `date/Harta.java`
-  este profilul Planetiler care le scoate dintr-un extract OSM; e rulat doar pe date sintetice.
 - **Drumuri între masive.** Fiecare masiv are rețeaua lui; între ele traseul e linie dreaptă.
 - **iOS**, descărcarea reală de pe server și consumul de baterie.

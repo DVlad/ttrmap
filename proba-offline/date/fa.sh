@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Face toate pachetele din date/masive.json în public/pachete.
-#   date/fa.sh AAAALLZZ dosar-dem
+#   date/fa.sh AAAALLZZ dosar-dem AALLZZ AAAA-LL-ZZ.N
 # AAAALLZZ e ziua unui build Protomaps (se păstrează circa o săptămână). În dosar-dem stau tile-urile Copernicus
 # GLO-30, câte unul pe grad: tot ce atinge tile-urile de zoom 8 ale masivelor, adică N45-N46, E022-E026.
-# Cere pmtiles (go-pmtiles), jq și un Python cu rasterio, mercantile, pillow, pmtiles, shapely, mapbox-vector-tile.
+# Ultimele două sunt versiunile din care se iau marcajele: planeta OSM și Overture. Vezi date/marcaje.py.
+# Cere pmtiles (go-pmtiles), jq și un Python cu rasterio, mercantile, pillow, pmtiles, shapely, mapbox-vector-tile,
+# osmium, pyarrow, fsspec, aiohttp, requests.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 sursa="https://build.protomaps.com/$1.pmtiles"; dem=$2; py=${PYTHON:-python3}
@@ -15,4 +17,5 @@ jq -r '.[] | "\(.id) \(.bbox | join(","))"' date/masive.json | while read -r id 
   "$py" date/teren.py --bbox "$bbox" --out "public/pachete/$id-relief.pmtiles" "$dem"/*.tif
   "$py" date/graf.py --tiles "$lucru/$id.pmtiles" --out "public/pachete/$id-graf.bin" "$dem"/*.tif
 done
+"$py" date/marcaje.py --planeta "$3" --overture "$4"
 node date/manifest.mjs

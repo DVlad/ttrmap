@@ -8,6 +8,6 @@ const fisier = (nume) => {
   return { nume, octeti: date.length, sha256: createHash("sha256").update(date).digest("hex") };
 };
 const masive = JSON.parse(readFileSync(new URL("masive.json", import.meta.url), "utf8"))
-  .map((m) => ({ ...m, fisiere: [`${m.id}-harta.pmtiles`, `${m.id}-relief.pmtiles`, `${m.id}-graf.bin`].map(fisier) }));
+  .map((m) => ({ ...m, fisiere: [`${m.id}-harta.pmtiles`, `${m.id}-relief.pmtiles`, `${m.id}-graf.bin`, `${m.id}-marcaje.json`].map(fisier) }));
 writeFileSync(new URL("manifest.json", dosar), JSON.stringify({ baza: fisier("romania.pmtiles"), masive }, null, 1) + "\n");
 for (const m of masive) console.log(m.nume, (m.fisiere.reduce((s, f) => s + f.octeti, 0) / 1e6).toFixed(1), "MB");
