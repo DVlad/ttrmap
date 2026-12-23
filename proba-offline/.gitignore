@@ -5,3 +5,4 @@ public/maplibre
 public/pachete
 *.apk
 date/lucru
+__pycache__

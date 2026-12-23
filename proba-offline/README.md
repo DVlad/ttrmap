@@ -11,6 +11,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `native/NavigatieService.java` | GPS, urmă și alarmă cu ecranul stins |
 | `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
 | `src/marcaje.ts`, `date/marcaje.py` | marcajele turistice, din relațiile OSM: pe hartă, în raport și în navigare |
+| `src/marcate.ts`, `date/linie.py`, `date/sens.py` | traseele marcate gata de mers: bucățile legate, sensul după nume, căutarea |
 | `src/main.ts` | ecranele |
 
 Aplicația conține harta țării la zoom mic (4,2 MB) și cinci masive, fiecare cu bază, relief, rețeaua de poteci și marcaje (6-18 MB).
@@ -57,5 +58,6 @@ cd android && ./gradlew assembleRelease
 ## Ce lipsește
 
 - **Serverul pentru evenimente.** Raportările rămân pe telefon, marcate `trimis: false`.
+- **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive.** Fiecare masiv are rețeaua lui; între ele traseul e linie dreaptă.
 - **iOS**, descărcarea reală de pe server și consumul de baterie.

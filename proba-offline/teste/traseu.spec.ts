@@ -4,6 +4,7 @@ import { cumulat, metri, type Punct, umpleAltitudini } from "../src/geo";
 import { Graf, Retea, type Preferinte } from "../src/graf";
 import { eActiv, treceri, type Eveniment } from "../src/evenimente";
 import { Marcaje, numeSemn } from "../src/marcaje";
+import { cauta, marcate } from "../src/marcate";
 import { raport } from "../src/raport";
 import { Urmarire } from "../src/urmarire";
 
@@ -103,6 +104,21 @@ describe("marcaje", () => {
     expect(semne[0]!.lungime / cumulat(p).at(-1)!).toBeCloseTo(60 / 100, 1); expect(fara / cumulat(p).at(-1)!).toBeCloseTo(0.2, 1);
   });
   it("numește semnele în română", () => expect(["banda-red", "triunghi-red", "cruce-blue"].map(numeSemn)).toEqual(["Bandă roșie", "Triunghi roșu", "Cruce albastră"]));
+});
+
+describe("trasee marcate", () => {
+  const semne = { trasee: [{ id: 1, nume: "Lacul Bâlea - Șaua Capra", forma: "triunghi" as const, culoare: "blue" }, { id: 2, nume: "Bran - Cabana Omu", forma: "banda" as const, culoare: "red" }], linii: [] };
+  const q = (n: number) => [2460000, 4560000, 20000, ...Array.from({ length: n }, () => [30, 0, 50]).flat()];
+  const l = marcate([{ id: "a", nume: "Făgăraș", semne, linii: [{ id: 1, intreg: true, q: q(50) }, { id: 2, intreg: true, q: q(20) }] }, { id: "b", nume: "Bucegi", semne, linii: [{ id: 2, intreg: false, q: q(90) }] }], 1);
+  const g = (t: string, masiv = "", o: "aproape" | "scurte" | "lungi" = "scurte") => cauta(l, t, masiv, o, { lon: 24.6, lat: 45.6 }).map((t) => t.id);
+  it("desface liniile și ține o singură dată traseul din două masive", () => {
+    expect(l).toHaveLength(2); expect(l.find((t) => t.id === 2)!.masiv).toBe("Bucegi");
+    expect(l[0]!.puncte.at(-1)).toEqual({ lon: 24.615, lat: 45.6, ele: 2250 });
+  });
+  it("caută fără diacritice, în orice ordine, și după marcaj", () => {
+    expect(g("capra balea")).toEqual([1]); expect(g("banda rosie")).toEqual([2]); expect(g("BRAN omu")).toEqual([2]);
+    expect(g("nimic")).toEqual([]); expect(g("", "a")).toEqual([1]); expect(g("", "", "lungi")).toEqual([2, 1]);
+  });
 });
 
 describe("evenimente", () => {

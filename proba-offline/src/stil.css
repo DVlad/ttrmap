@@ -82,4 +82,8 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 .pastila .semn { margin-left: 8px; }
 .lista.marcaje li { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
 .lista.marcaje .semn { width: 28px; height: 28px; }
-#mesaj { white-space: pre-line; }
+.lista.marcate button { display: flex; gap: 12px; align-items: center; }
+.lista.marcate span { min-width: 0; }
+.lista.marcate .semn { width: 28px; height: 28px; }
+.masive .alege { overflow-x: auto; }
+.masive .alege button { flex: 0 0 auto; padding: 0 14px; }

@@ -17,5 +17,5 @@ jq -r '.[] | "\(.id) \(.bbox | join(","))"' date/masive.json | while read -r id 
   "$py" date/teren.py --bbox "$bbox" --out "public/pachete/$id-relief.pmtiles" "$dem"/*.tif
   "$py" date/graf.py --tiles "$lucru/$id.pmtiles" --out "public/pachete/$id-graf.bin" "$dem"/*.tif
 done
-"$py" date/marcaje.py --planeta "$3" --overture "$4"
+"$py" date/marcaje.py --planeta "$3" --overture "$4" "$dem"/*.tif
 node date/manifest.mjs
