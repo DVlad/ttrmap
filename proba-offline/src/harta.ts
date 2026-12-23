@@ -22,7 +22,10 @@ const poteca: ExpressionSpecification = ["match", ["get", "kind_detail"], ["path
 const reper = (cuCabane: boolean): ExpressionSpecification => ["match", ["get", "kind"], ["peak", ...(cuCabane ? ["alpine_hut", "wilderness_hut", "shelter", "chalet"] : [])], true, false];
 
 const GOL: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
-const linieGroasa: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 9, 3, 14, 6];
+const linieGroasa: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 9, 4, 14, 7];
+/** Traseul ales. Nicio potecă marcată nu are culoarea asta, deci nu se confundă cu banda albastră sau roșie de sub el. */
+const CULOARE_TRASEU = "#d6127c";
+const latime = (z9: number, z14: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 9, z9, 14, z14];
 
 /** Marginile masivelor, ca să se vadă de departe unde e harta detaliată și unde se poate aduce. */
 const contururi = (): GeoJSON.FeatureCollection => ({
@@ -65,9 +68,11 @@ function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection, punct
       { id: "poteca", type: "line", ...h, "source-layer": "roads", filter: poteca, paint: { "line-color": "#a8431f", "line-width": 1.8, "line-dasharray": [3, 1.2] } },
       { id: "marcaje", type: "line", source: "marcaje", filter: ["has", "culoare"], minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": ["get", "culoare"], "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.2, 14, 2.6], "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "loc"], 1.2], 14, ["*", ["get", "loc"], 3]] } },
       { id: "masive", type: "line", source: "masive", maxzoom: 10.5, paint: { "line-color": ["case", ["get", "are"], "#2f6b3a", "#8a8577"], "line-width": ["case", ["get", "are"], 1.8, 1], "line-opacity": ["case", ["get", "are"], 1, 0.6], "line-dasharray": [3, 2] } },
-      { id: "traseu-contur", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 5, 14, 10] } },
-      { id: "traseu", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["coalesce", ["get", "culoare"], "#1a6fd6"], "line-width": linieGroasa } },
-      { id: "urma", type: "line", source: "urma", layout: { "line-join": "round" }, paint: { "line-color": "#6a2fb5", "line-width": 3 } },
+      { id: "traseu-umbra", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#15181c", "line-opacity": 0.45, "line-blur": 2, "line-width": latime(9, 16) } },
+      { id: "traseu-contur", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": latime(7, 12) } },
+      { id: "traseu", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["coalesce", ["get", "culoare"], CULOARE_TRASEU], "line-width": linieGroasa } },
+      { id: "traseu-sens", type: "symbol", source: "traseu", filter: ["!", ["has", "culoare"]], minzoom: 11, layout: { "symbol-placement": "line", "symbol-spacing": 90, "icon-image": "sens", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-padding": 0 } },
+      { id: "urma", type: "line", source: "urma", layout: { "line-join": "round" }, paint: { "line-color": "#15181c", "line-width": 2.5 } },
       { id: "semne", type: "symbol", source: "marcaje", filter: ["has", "semne"], minzoom: 12, layout: { "symbol-placement": "line", "symbol-spacing": 170, "icon-image": ["get", "semne"], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport", "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.75, 15, 1] } },
       { id: "nume-apa", type: "symbol", ...h, "source-layer": "water", filter: ["all", ["has", "name"], ["==", ["geometry-type"], "Point"]], layout: { ...font, "text-field": ["get", "name"], "text-size": 11 }, paint: { "text-color": "#1f5c88", ...halo } },
       { id: "reper-punct", type: "circle", ...h, "source-layer": "pois", filter: reper(cuCabane), paint: { "circle-radius": ["match", ["get", "kind"], "peak", 3, 5], "circle-color": ["match", ["get", "kind"], "peak", "#3a3428", "#b3471f"], "circle-stroke-color": "#fffdf5", "circle-stroke-width": 1.5 } },
@@ -145,10 +150,25 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaj
     attributionControl: false, dragRotate: true, fadeDuration: 100, clickTolerance: 8,
   });
   h.once("style.load", () => {
+    h.addImage("sens", sageata(), { pixelRatio: 2 });
     for (const s of desen.semne) h.addImage(s, imagine(s.split("+")), { pixelRatio: 2 });
     for (const f of Object.keys(FELURI) as Fel[]) for (const stricat of [false, true]) h.addImage(`${f}${stricat ? "-stricat" : ""}`, imaginePunct(f, stricat), { pixelRatio: 2 });
   });
   return h;
+}
+
+/** Vârful de săgeată de pe traseu: arată încotro mergi. */
+function sageata(): ImageData {
+  const c = document.createElement("canvas"); c.width = c.height = 22;
+  const g = c.getContext("2d")!;
+  g.strokeStyle = "#fff"; g.lineWidth = 3.5; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D("M8 4.500l6.500 6.500L8 17.500"));
+  return g.getImageData(0, 0, 22, 22);
+}
+
+/** Cu un traseu ales, celelalte marcaje se estompează, ca să se vadă care e al tău. */
+export function estompeaza(h: maplibregl.Map, da: boolean) {
+  h.setPaintProperty("marcaje", "line-opacity", da ? 0.4 : 0.85);
+  h.setPaintProperty("semne", "icon-opacity", da ? 0.6 : 1);
 }
 
 export function deseneaza(h: maplibregl.Map, strat: "traseu" | "urma" | "cursor", f: GeoJSON.Feature[]) {

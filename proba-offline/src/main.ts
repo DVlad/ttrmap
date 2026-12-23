@@ -2,7 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import { Marker, LngLatBounds, type Map as Harta } from "maplibre-gl";
 import "./stil.css";
-import { altitudine, BALEA, deseneaza, monteaza } from "./harta";
+import { altitudine, BALEA, deseneaza, estompeaza, monteaza } from "./harta";
 import { azimut, metri, peSegment, umpleAltitudini, type Punct } from "./geo";
 import { active, acum, doarAici, eMeu, oraLui, raporteaza, sterge as stergeEveniment, TIPURI, treceri, trimiteLaToti, voteaza, type Eveniment, type Tip, type Trecere } from "./evenimente";
 import { laFisierPrimit, salveazaFisier, trimiteFisier } from "./fisiere";
@@ -16,7 +16,7 @@ import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, iaCatalog, inMasi
 import { desenata, ms, nota, rezultate, tur } from "./proba";
 import { cautaPuncte, FELURI, peDrum, puncte as facePuncte, type PunctBrut, type PunctMunte } from "./puncte";
 import { atingeProfil, durata, km, m, profil } from "./profil";
-import { PANTE, raport, treapta, type Raport } from "./raport";
+import { PANTE, raport, type Raport } from "./raport";
 import { sincronizeaza } from "./sincronizare";
 import { lista, salveaza, sterge, type Reper, type Traseu } from "./trasee";
 import { Urmarire, type Stare } from "./urmarire";
@@ -106,26 +106,29 @@ function arata() {
   if (mod === "acasa" || mod === "lista" || mod === "trasee" || mod === "harti" || mod === "setari") deseneaza(h, "traseu", []);
   if (mod === "cauta" && cautDin === "acasa") deseneaza(h, "traseu", []);
   semneEvenimente();
+  estompeaza(h, mod === "vezi" || mod === "nav");
+  if (mod === "vezi" || (mod === "nav" && N?.r)) capete(mod === "vezi" ? vazut!.segment.puncte : N!.r!.puncte);
   $("#b-cauta").hidden = mod !== "editor" && mod !== "vezi";
   ({ acasa, cauta: ecranCauta, editor, vezi, nav: () => nav(), gata, lista: () => void ecranLista(), trasee: () => void ecranTrasee(), harti: () => void ecranHarti(), setari: ecranSetari })[mod]();
 }
 
 const linie = (p: readonly Punct[], culoare?: string): GeoJSON.Feature => ({ type: "Feature", properties: culoare ? { culoare } : {}, geometry: { type: "LineString", coordinates: p.map((q) => [q.lon, q.lat]) } });
 const punct = (p: Punct): GeoJSON.Feature => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [p.lon, p.lat] } });
-function pePante(r: Raport): GeoJSON.Feature[] {
-  const f: GeoJSON.Feature[] = [];
-  for (let i = 0; i < r.puncte.length - 1; ) {
-    const t = treapta(r.panta[i]!); let e = i + 1;
-    while (e < r.puncte.length - 1 && treapta(r.panta[e]!) === t) e++;
-    f.push(linie(r.puncte.slice(i, e + 1), PANTE[t]!.culoare)); i = e;
+/** Pornirea și capătul traseului. La un dus-întors sunt în același loc, deci rămâne doar pornirea. */
+function capete(p: readonly Punct[]) {
+  const a = p[0], b = p[p.length - 1];
+  if (!a || !b) return;
+  for (const [q, t] of metri(a.lon, a.lat, b.lon, b.lat) < 40 ? [[a, "A"] as const] : [[b, "B"] as const, [a, "A"] as const]) {
+    const e = document.createElement("div");
+    e.className = "reper capat"; e.innerHTML = `<span>${t}</span>`;
+    semne.push(new Marker({ element: e }).setLngLat([q.lon, q.lat]).addTo(h));
   }
-  return f;
 }
 function incadreaza(p: readonly Punct[]) {
   if (!p.length) return;
   const b = new LngLatBounds();
   for (const q of p) b.extend([q.lon, q.lat]);
-  h.fitBounds(b, { padding: { top: 90, left: 40, right: 40, bottom: Math.min(jos.offsetHeight + 30, innerHeight * 0.65) }, maxZoom: 15, duration: 600, bearing: 0 });
+  h.fitBounds(b, { padding: { top: 90, left: 40, right: 84, bottom: Math.min(jos.offsetHeight + 30, innerHeight * 0.65) }, maxZoom: 15, duration: 600, bearing: 0 });
 }
 const cifre = (c: [string, string][], mari = false) => `<div class="cifre${mari ? " mari" : ""}">${c.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>`;
 const cifreTraseu = (r: Raport) => cifre([["Lungime", km(r.lungime)], ["Urcare", m(r.urcare)], ["Coborâre", m(r.coborare)], ["Timp", durata(r.minute)]]);
@@ -467,7 +470,7 @@ async function facTraseu(nume: string, fel: Traseu["fel"], puncte: Punct[]): Pro
 }
 function vezi() {
   const t = vazut!, r = raport(t.segment, setari.ritm), pe = treceri(r.puncte, r.dist, evenimente), nou = nesalvat();
-  deseneaza(h, "traseu", pePante(r));
+  deseneaza(h, "traseu", [linie(t.segment.puncte)]);
   foaie(`<div class="cap"><h1>${esc(t.nume)}</h1><button class="mic" data-f="inapoi">Înapoi</button></div>${cifreTraseu(r)}${profil(r, undefined, semneProfil(pe))}
     <div class="rand"><button class="tare" data-f="porneste">Pornește</button>${nou ? `<button data-f="salveazaMarcat">Salvează</button>` : t.repere.length ? `<button data-f="modifica">Modifică</button>` : ""}<button data-f="gpx">Exportă GPX</button></div>
     <div class="rand">${nou ? `<button data-f="intoarce">Din celălalt capăt</button>` : `<button data-f="redenumeste">Redenumește</button><button class="rau" data-f="sterge">Șterge</button>`}</div>
@@ -618,7 +621,7 @@ function nav() {
   if (p) void altitudine(p[0], p[1]).then((a) => { altAici = a || 0; });
   const ap = aproape();
   const cap = s?.afara
-    ? `<div class="alarma" role="alert">Ești în afara traseului<p>La ${m(s.abatere)} de el. Linia albastră arată pe unde continuă.</p></div>`
+    ? `<div class="alarma" role="alert">Ești în afara traseului<p>La ${m(s.abatere)} de el. Linia roz arată pe unde continuă.</p></div>`
     : ap ? `<div class="alarma ev" role="alert">${esc(TIPURI[ap.e.tip].nume)} ${ap.d < 20 ? "aici" : `la ${Math.round(ap.d / 10) * 10} m`}<p>${esc(ap.e.nota || `Raportat ${acum(ap.e.confirmat, oraLui(ap.e))}.`)}</p><div class="rand"><button data-f="maiE" data-v="${esc(ap.cheie)}">Mai e</button><button data-f="nuMaiE" data-v="${esc(ap.cheie)}">Nu mai e</button></div></div>`
     : s?.ajuns ? `<div class="pastila">Ai ajuns la capătul traseului</div>`
     : `<span class="pastila">${!p ? "Caut sateliți…" : n.simulare ? "Simulare" : `GPS ±${Math.round(p[2])} m`}${p && !s?.afara ? semneleDe(p[0], p[1], p[2]) : ""}</span>`;
