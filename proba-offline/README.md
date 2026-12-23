@@ -8,7 +8,8 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/graf.ts` | calculează traseul pe telefon (A* pe rețeaua din `date/graf.py`) |
 | `src/raport.ts`, `src/profil.ts` | urcare, coborâre, pante, timp (DIN 33466), profil |
 | `src/urmarire.ts` și `native/Urmarire.java` | unde ești pe traseu; **aceeași regulă în două limbi, se schimbă împreună** |
-| `native/NavigatieService.java` | GPS, urmă și alarmă cu ecranul stins |
+| `native/NavigatieService.java` | GPS, urmă, alarmă și jurnal cu ecranul stins |
+| `native/Paza.java` | observă când dispare GPS-ul și când stai pe loc |
 | `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
 | `src/descarcare.ts`, `native/Descarcare.java`, `server/harti.mjs` | descărcarea masivelor și serverul de unde vin |
 | `src/marcaje.ts`, `date/marcaje.py` | marcajele turistice, din relațiile OSM: pe hartă, în raport și în navigare |
@@ -109,6 +110,9 @@ npm test
 ```
 
 În browser merg toate ecranele. Navigarea o încerci cu „Simulează”; serviciul nativ, cu ecranul stins, există doar pe telefon.
+
+Proba pe telefon: din Setări, „Probează alarma” și stingi ecranul. Pe teren, la sfârșitul turei, „Copiază datele” ia și jurnalul:
+când s-a stins ecranul, câte poziții au venit, pauzele, alertele, bateria și repornirile. Jurnalul nu conține locuri.
 
 ## Hărțile
 

@@ -6,13 +6,20 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+import android.hardware.TriggerEvent;
+import android.hardware.TriggerEventListener;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.BatteryManager;
@@ -23,20 +30,25 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -56,11 +68,15 @@ public class NavigatieService extends Service implements LocationListener {
     }
 
     private static final String CANAL_MERS = "mers";
-    private static final String CANAL_ALERTE = "alerte";
+    static final String CANAL_ALERTE = "alerte";
     private static final String OPRESTE = "opreste";
+    static final String CONTINUA = "continua";
+    static final String PROBA = "proba";
     private static final int ID_MERS = 1;
     private static final int ID_ALERTA = 2;
     private static final int ID_EVENIMENT = 3;
+    private static final int ID_GPS = 4;
+    private static final long O_ORA = 60 * 60 * 1000L;
 
     static volatile Ascultator ascultator;
     static volatile boolean activ;
@@ -69,6 +85,11 @@ public class NavigatieService extends Service implements LocationListener {
     static volatile JSONArray evenimenteNoi;
     /** Fiecare poziție: lon, lat, precizie, viteză (m/s, -1 = lipsă), azimut (-1 = lipsă), ora (ms). */
     static final List<double[]> urma = new ArrayList<>();
+    /** Cât a stat ecranul stins în tura asta, câte poziții au venit atunci și cea mai lungă pauză din mers. */
+    static volatile long stinsMs;
+    static volatile int stinsPozitii;
+    static volatile long stinsPauza;
+    static volatile int alarmeDate;
 
     private final Handler ceas = new Handler(Looper.getMainLooper());
     private LocationManager gps;
@@ -85,11 +106,58 @@ public class NavigatieService extends Service implements LocationListener {
     private long ultimaAlarma;
     private int alarme;
     private long ultimaNotificare;
+    private Paza paza;
+    private BufferedWriter fisier;
+    private boolean ecran = true;
+    private long stinsLa;
+    private int stinsAici;
+    private long pauzaAici;
+    private boolean gpsOprit;
+    private long ultimaBaterie;
+    private BroadcastReceiver stari;
+    private boolean astept;
 
     static File dosar(Context c) {
         File d = new File(c.getFilesDir(), "navigatie");
         d.mkdirs();
         return d;
+    }
+
+    /** Există cât timp o tură e în curs. Dacă rămâne fără serviciu, tura a fost întreruptă de telefon. */
+    static File semn(Context c) {
+        return new File(dosar(c), "in-curs");
+    }
+
+    static File jurnal(Context c) {
+        return new File(dosar(c), "jurnal.txt");
+    }
+
+    private void noteaza(String text) {
+        File f = jurnal(this);
+        if (f.length() > 200_000) return;
+        try (FileWriter w = new FileWriter(f, true)) {
+            w.write(new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date()) + " " + text + "\n");
+        } catch (IOException e) {
+            // Jurnalul ajută la probă; navigarea merge și fără el.
+        }
+    }
+
+    /** Economisirea bateriei poate opri sau rări GPS-ul când se stinge ecranul, chiar și pentru un serviciu pornit de tine. */
+    static boolean economisireaOpresteGps(Context c) {
+        PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        if (Build.VERSION.SDK_INT < 28 || !pm.isPowerSaveMode()) return false;
+        int m = pm.getLocationPowerSaveMode();
+        return m == PowerManager.LOCATION_MODE_GPS_DISABLED_WHEN_SCREEN_OFF
+            || m == PowerManager.LOCATION_MODE_ALL_DISABLED_WHEN_SCREEN_OFF
+            || m == PowerManager.LOCATION_MODE_THROTTLE_REQUESTS_WHEN_SCREEN_OFF;
+    }
+
+    static boolean faraRestrictii(Context c) {
+        return ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isIgnoringBatteryOptimizations(c.getPackageName());
+    }
+
+    static int volumAlarma(Context c) {
+        return ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).getStreamVolume(AudioManager.STREAM_ALARM);
     }
 
     static int baterie(Context c) {
@@ -108,21 +176,25 @@ public class NavigatieService extends Service implements LocationListener {
             opreste("notificare");
             return START_NOT_STICKY;
         }
-        boolean reluat = intent == null;
+        if (intent != null && PROBA.equals(intent.getAction())) return proba(intent);
+        boolean reluat = intent == null || CONTINUA.equals(intent.getAction());
+        if (reluat && activ) return START_STICKY;
+        if (intent == null && !semn(this).exists()) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         try {
             citesteTraseul();
             canale();
-            boolean areGps = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-            if (!areGps) throw new SecurityException("fără acces la locație");
-            ServiceCompat.startForeground(
-                this, ID_MERS, notificare("Caut sateliți"),
-                Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0
-            );
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) throw new SecurityException("fără acces la locație");
+            inFata("Caut sateliți");
         } catch (IOException | JSONException | RuntimeException e) {
-            opreste(String.valueOf(e.getMessage()));
+            if (reluat && semn(this).exists()) intrerupt(e);
+            else opreste(String.valueOf(e.getMessage()));
             return START_NOT_STICKY;
         }
-        if (activ && !reluat) curata();
+        curata();
+        manager().cancel(ID_GPS);
         synchronized (urma) {
             urma.clear();
             if (reluat) citesteUrma();
@@ -137,28 +209,214 @@ public class NavigatieService extends Service implements LocationListener {
         }
         if (!reluat || baterieInceput < 0) baterieInceput = baterie(this);
         activ = true;
-        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        treaz = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ttrharta:navigatie");
-        treaz.acquire(16 * 60 * 60 * 1000L);
-        if (optiuni.optBoolean("voce")) {
-            voce = new TextToSpeech(this, (stare) -> {
-                if (stare != TextToSpeech.SUCCESS || voce == null) return;
-                int r = voce.setLanguage(new Locale("ro", "RO"));
-                voceGata = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
-            });
+        long acum = SystemClock.elapsedRealtime();
+        try {
+            if (!reluat) {
+                jurnal(this).delete();
+                stinsMs = stinsPauza = 0;
+                stinsPozitii = alarmeDate = 0;
+            }
+            semn(this).createNewFile();
+            fisier = new BufferedWriter(new FileWriter(new File(dosar(this), "urma.csv"), true));
+        } catch (IOException e) {
+            // Discul plin nu trebuie să oprească alarma; urma rămâne în memorie.
         }
+        paza = new Paza(optiuni.optLong("interval", 3000), acum);
+        ultimaBaterie = acum;
+        gpsOprit = false;
+        noteaza((reluat ? "Reluat după ce telefonul a oprit serviciul" : "Pornit") + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+            + ", baterie " + baterie(this) + "%, " + (faraRestrictii(this) ? "fără restricții de baterie" : "cu restricții de baterie")
+            + (((PowerManager) getSystemService(Context.POWER_SERVICE)).isPowerSaveMode() ? ", economisire pornită" : ""));
+        treaz();
+        pornesteVocea();
+        asculta();
         if (simulare > 0 && traseu.areTraseu()) {
             ceas.post(pas);
         } else {
             gps = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-            try {
-                gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, optiuni.optLong("interval", 3000), 0f, this, Looper.getMainLooper());
-            } catch (SecurityException | IllegalArgumentException e) {
+            if (!cereGps()) {
                 opreste("GPS-ul nu e disponibil");
                 return START_NOT_STICKY;
             }
+            ceas.postDelayed(straja, 15000);
         }
         return START_STICKY;
+    }
+
+    private void inFata(String text) {
+        ServiceCompat.startForeground(this, ID_MERS, notificare(text), Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0);
+    }
+
+    /** Sună alarma peste zece secunde, ca să apuci să stingi ecranul. */
+    private int proba(Intent i) {
+        if (activ) return START_STICKY;
+        curata();
+        try {
+            optiuni = new JSONObject().put("nume", "Probă de alarmă");
+            for (String k : new String[] { "vibratii", "sunet", "voce" }) optiuni.put(k, i.getBooleanExtra(k, k.equals("vibratii")));
+            canale();
+            inFata("Stinge ecranul. Alarma sună în 10 secunde.");
+        } catch (JSONException | RuntimeException e) {
+            opreste(String.valueOf(e.getMessage()));
+            return START_NOT_STICKY;
+        }
+        treaz();
+        pornesteVocea();
+        ceas.postDelayed(() -> alerta("Așa sună alarma", "O auzi și când ieși de pe traseu.", true), 10000);
+        ceas.postDelayed(() -> opreste("notificare"), 18000);
+        return START_NOT_STICKY;
+    }
+
+    /** Android nu lasă mereu un serviciu cu GPS să repornească singur. O apăsare pe notificare îi dă voie. */
+    private void intrerupt(Exception e) {
+        noteaza("Telefonul a oprit serviciul și nu îl lasă să repornească: " + e.getMessage());
+        Intent i = new Intent(this, NavigatieService.class).setAction(CONTINUA);
+        PendingIntent p = Build.VERSION.SDK_INT >= 26 ? PendingIntent.getForegroundService(this, 2, i, PendingIntent.FLAG_IMMUTABLE) : PendingIntent.getService(this, 2, i, PendingIntent.FLAG_IMMUTABLE);
+        canale();
+        alerta("Navigarea s-a întrerupt", "Apasă aici ca să continui tura.", ID_GPS, true, p);
+        stopSelf();
+    }
+
+    private void treaz() {
+        if (treaz == null) {
+            treaz = ((PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ttrharta:navigatie");
+            treaz.setReferenceCounted(false);
+        }
+        // Se prelungește cât merge tura. Dacă serviciul se blochează, telefonul poate dormi după o oră.
+        treaz.acquire(O_ORA);
+    }
+
+    private static AudioAttributes caAlarma(int continut) {
+        return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(continut).build();
+    }
+
+    private void pornesteVocea() {
+        if (!optiuni.optBoolean("voce")) return;
+        voce = new TextToSpeech(this, (stare) -> {
+            if (voce == null) return;
+            if (stare != TextToSpeech.SUCCESS) {
+                noteaza("Vocea nu pornește");
+                return;
+            }
+            int r = voce.setLanguage(new Locale("ro", "RO"));
+            voceGata = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+            if (!voceGata) noteaza("Telefonul nu are voce în română");
+            voce.setAudioAttributes(caAlarma(AudioAttributes.CONTENT_TYPE_SPEECH));
+            voce.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) {}
+                @Override public void onDone(String id) {}
+                @Override public void onError(String id) { ceas.post(() -> noteaza("Vocea a dat eroare")); }
+            });
+        });
+    }
+
+    private boolean cereGps() {
+        try {
+            gps.removeUpdates(this);
+            gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, paza.interval(), 0f, this, Looper.getMainLooper());
+            return true;
+        } catch (SecurityException | IllegalArgumentException e) {
+            noteaza("Cererea GPS a eșuat: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** Fără poziții nu se poate hotărî nicio alarmă, deci cineva trebuie să observe că lipsesc. */
+    private final Runnable straja = new Runnable() {
+        @Override
+        public void run() {
+            if (!activ) return;
+            ceas.postDelayed(this, 15000);
+            treaz();
+            long acum = SystemClock.elapsedRealtime();
+            if (acum - ultimaBaterie >= O_ORA / 2) {
+                ultimaBaterie = acum;
+                noteaza("Baterie " + baterie(NavigatieService.this) + "%");
+            }
+            if (gpsOprit) return;
+            Paza.Semn s = paza.verifica(acum);
+            if (s == Paza.Semn.CERE_DIN_NOU) {
+                noteaza("Nicio poziție bună de " + paza.tacere(acum) / 1000 + " s, cer GPS-ul din nou");
+                cereGps();
+            } else if (s == Paza.Semn.PIERDUT) {
+                long min = paza.tacere(acum) / 60000;
+                manager().notify(ID_MERS, notificare("Fără semnal GPS"));
+                alerta(paza.areGps ? "Am pierdut GPS-ul" : "Încă nu am semnal GPS", "De " + min + " min nu știu unde ești, deci nu te pot anunța dacă ieși de pe traseu.", ID_GPS, true, deschide());
+            }
+        }
+    };
+
+    private void asculta() {
+        stari = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) ecranStins();
+                else if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) ecranAprins();
+                else if (PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED.equals(i.getAction())) noteaza(pm.isDeviceIdleMode() ? "Telefonul a intrat în somn adânc" : "Telefonul a ieșit din somnul adânc");
+                else if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(i.getAction())) {
+                    noteaza(pm.isPowerSaveMode() ? "Economisire pornită" : "Economisire oprită");
+                    avertizeazaEconomisirea();
+                }
+            }
+        };
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED);
+        f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        ContextCompat.registerReceiver(this, stari, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+        ecran = true;
+        if (!((PowerManager) getSystemService(Context.POWER_SERVICE)).isInteractive()) ecranStins();
+        avertizeazaEconomisirea();
+    }
+
+    private void avertizeazaEconomisirea() {
+        if (simulare <= 0 && economisireaOpresteGps(this)) alerta("Economisirea bateriei oprește GPS-ul", "Cu ea pornită nu te pot urmări cu ecranul stins. Oprește-o cât ești în tură.", ID_GPS, true, deschide());
+    }
+
+    private void ecranStins() {
+        if (!ecran) return;
+        ecran = false;
+        stinsLa = SystemClock.elapsedRealtime();
+        stinsAici = 0;
+        pauzaAici = 0;
+        noteaza("Ecran stins");
+    }
+
+    private void ecranAprins() {
+        if (ecran) return;
+        ecran = true;
+        ultimaNotificare = 0;
+        inchideStins("Ecran aprins");
+    }
+
+    private void inchideStins(String ce) {
+        long cat = SystemClock.elapsedRealtime() - stinsLa;
+        stinsMs += cat;
+        noteaza(ce + " după " + cat / 1000 + " s: " + stinsAici + " poziții, cea mai lungă pauză din mers " + pauzaAici / 1000 + " s, baterie " + baterie(this) + "%");
+    }
+
+    /** Senzorul de mișcare merge aproape gratis și trezește GPS-ul când pleci iar. */
+    private final TriggerEventListener miscare = new TriggerEventListener() {
+        @Override
+        public void onTrigger(TriggerEvent e) {
+            astept = false;
+            if (!activ || paza == null || !paza.stai) return;
+            paza.miscare(SystemClock.elapsedRealtime());
+            noteaza("Te-ai mișcat, GPS des");
+            cereGps();
+        }
+    };
+
+    private void senzor(boolean porneste) {
+        SensorManager m = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        Sensor s = m == null ? null : m.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION);
+        if (s == null || porneste == astept) return;
+        if (porneste) astept = m.requestTriggerSensor(miscare, s);
+        else {
+            m.cancelTriggerSensor(miscare, s);
+            astept = false;
+        }
     }
 
     private final Runnable pas = new Runnable() {
@@ -226,21 +484,32 @@ public class NavigatieService extends Service implements LocationListener {
     }
 
     // Pe Android mai vechi de 11, lipsa acestor metode ar opri aplicația.
-    @Override public void onProviderEnabled(String provider) {}
+    @Override public void onProviderEnabled(String provider) {
+        if (!gpsOprit) return;
+        gpsOprit = false;
+        noteaza("Locația e pornită");
+        manager().cancel(ID_GPS);
+    }
     @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
     @Override public void onProviderDisabled(String provider) {
-        alerta("GPS-ul e oprit", "Pornește locația ca să continui navigarea.", true);
+        if (gpsOprit) return;
+        gpsOprit = true;
+        alerta("GPS-ul e oprit", "Pornește locația ca să continui navigarea.", ID_GPS, true, deschide());
     }
 
     private void primeste(double[] p) {
         synchronized (urma) {
             urma.add(p);
         }
-        try (FileWriter w = new FileWriter(new File(dosar(this), "urma.csv"), true)) {
-            w.write(String.format(Locale.ROOT, "%.6f,%.6f,%.1f,%.2f,%.1f,%.0f\n", p[0], p[1], p[2], p[3], p[4], p[5]));
+        try {
+            if (fisier != null) {
+                fisier.write(String.format(Locale.ROOT, "%.6f,%.6f,%.1f,%.2f,%.1f,%.0f\n", p[0], p[1], p[2], p[3], p[4], p[5]));
+                fisier.flush();
+            }
         } catch (IOException e) {
             // Discul plin nu trebuie să oprească alarma; urma rămâne în memorie.
         }
+        vegheaza(p);
         if (traseu.areTraseu()) {
             traseu.pozitie(p[0], p[1], p[2]);
             hotaraste();
@@ -252,8 +521,10 @@ public class NavigatieService extends Service implements LocationListener {
         }
         if (p[2] <= 60) {
             Apropiere.Anunt a = apropiere.verifica(traseu, p[0], p[1]);
-            if (a != null) alerta(a.metri < 20 ? a.e.nume + " aici" : a.e.nume + " la " + a.metri + " m", a.e.nota.isEmpty() ? "Raportat pe traseu." : a.e.nota, ID_EVENIMENT, true);
+            if (a != null) alerta(a.metri < 20 ? a.e.nume + " aici" : a.e.nume + " la " + a.metri + " m", a.e.nota.isEmpty() ? "Raportat pe traseu." : a.e.nota, ID_EVENIMENT, true, deschide());
         }
+        // Cu ecranul stins nu are cine citi: nici notificarea, nici pagina, care își ia pozițiile când revine.
+        if (!ecran) return;
         long acum = SystemClock.elapsedRealtime();
         if (acum - ultimaNotificare > 10000) {
             ultimaNotificare = acum;
@@ -264,6 +535,34 @@ public class NavigatieService extends Service implements LocationListener {
         }
         Ascultator asculta = ascultator;
         if (asculta != null) asculta.pozitie(p);
+    }
+
+    private void vegheaza(double[] p) {
+        long acum = SystemClock.elapsedRealtime();
+        boolean prima = !paza.areGps;
+        boolean statea = paza.stai;
+        long asteptat = paza.interval();
+        boolean revenit = paza.pozitie(acum, p[0], p[1], p[2]);
+        if (prima && paza.areGps) noteaza("Prima poziție, ±" + Math.round(p[2]) + " m");
+        if (p[2] <= Paza.PRECIZIE) {
+            if (!ecran) {
+                stinsAici++;
+                stinsPozitii++;
+                if (!statea) {
+                    pauzaAici = Math.max(pauzaAici, paza.pauza);
+                    stinsPauza = Math.max(stinsPauza, paza.pauza);
+                }
+            }
+            if (paza.pauza > Math.max(30000, 3 * asteptat)) noteaza("Fără poziție bună timp de " + paza.pauza / 1000 + " s");
+        }
+        if (revenit) {
+            manager().cancel(ID_GPS);
+            alerta("GPS-ul a revenit", null, false);
+        }
+        if (gps == null || paza.stai == statea) return;
+        noteaza(paza.stai ? "Stai pe loc, GPS rar" : "Mergi, GPS des");
+        senzor(paza.stai);
+        cereGps();
     }
 
     private void hotaraste() {
@@ -287,20 +586,26 @@ public class NavigatieService extends Service implements LocationListener {
     }
 
     private void alerta(String titlu, String text, boolean tare) {
-        alerta(titlu, text, ID_ALERTA, tare);
+        alerta(titlu, text, ID_ALERTA, tare, deschide());
     }
 
-    private void alerta(String titlu, String text, int id, boolean tare) {
+    private void alerta(String titlu, String text, int id, boolean tare, PendingIntent laApasare) {
+        alarmeDate++;
+        noteaza("Alertă: " + titlu + (text == null ? "" : ". " + text) + (ecran ? "" : " (ecran stins)") + (optiuni.optBoolean("sunet", true) && volumAlarma(this) == 0 ? " (volumul alarmei e zero)" : ""));
         if (text != null) {
             manager().notify(id, new NotificationCompat.Builder(this, CANAL_ALERTE)
                 .setSmallIcon(android.R.drawable.ic_dialog_map).setContentTitle(titlu).setContentText(text)
-                .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(deschide()).build());
+                .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_ALARM).setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(laApasare).build());
         }
         if (optiuni.optBoolean("vibratii", true)) {
             Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
             long[] ritm = tare ? new long[] { 0, 500, 200, 500, 200, 500 } : new long[] { 0, 200 };
-            if (v != null && Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(ritm, -1));
-            else if (v != null) v.vibrate(ritm, -1);
+            // Ca alarmă: altfel telefonul ignoră vibrația din fundal când economisește bateria sau e pe silențios.
+            if (v == null) noteaza("Telefonul nu vibrează");
+            else if (Build.VERSION.SDK_INT >= 33) v.vibrate(VibrationEffect.createWaveform(ritm, -1), VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM));
+            else if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(ritm, -1), caAlarma(AudioAttributes.CONTENT_TYPE_SONIFICATION));
+            else v.vibrate(ritm, -1, caAlarma(AudioAttributes.CONTENT_TYPE_SONIFICATION));
         }
         if (optiuni.optBoolean("sunet", true)) {
             try {
@@ -309,6 +614,7 @@ public class NavigatieService extends Service implements LocationListener {
                 ceas.postDelayed(t::release, 1500);
             } catch (RuntimeException e) {
                 // Unele telefoane refuză tonul când altă aplicație ține sunetul. Vibrația rămâne.
+                noteaza("Sunetul a dat eroare: " + e.getMessage());
             }
         }
         if (voceGata && voce != null) {
@@ -348,6 +654,15 @@ public class NavigatieService extends Service implements LocationListener {
         ceas.removeCallbacksAndMessages(null);
         if (gps != null) gps.removeUpdates(this);
         gps = null;
+        senzor(false);
+        if (stari != null) unregisterReceiver(stari);
+        stari = null;
+        try {
+            if (fisier != null) fisier.close();
+        } catch (IOException e) {
+            // Fiecare poziție a fost deja scrisă.
+        }
+        fisier = null;
         if (treaz != null && treaz.isHeld()) treaz.release();
         treaz = null;
         if (voce != null) voce.shutdown();
@@ -357,7 +672,9 @@ public class NavigatieService extends Service implements LocationListener {
 
     private void opreste(String motiv) {
         boolean era = activ;
+        if (era) incheie(motiv);
         activ = false;
+        semn(this).delete();
         curata();
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
@@ -365,17 +682,28 @@ public class NavigatieService extends Service implements LocationListener {
         if (a != null && (era || !"notificare".equals(motiv))) a.oprit(motiv);
     }
 
+    private void incheie(String motiv) {
+        if (!ecran) inchideStins("Oprit cu ecranul stins,");
+        ecran = true;
+        noteaza("Oprit (" + motiv + "), baterie " + baterie(this) + "%");
+    }
+
     @Override
     public void onDestroy() {
+        if (activ) incheie(semn(this).exists() ? "de telefon" : "din aplicație");
         activ = false;
         curata();
         super.onDestroy();
     }
 
     static String citeste(File f) throws IOException {
+        return citeste(f, "");
+    }
+
+    static String citeste(File f, String intreRanduri) throws IOException {
         StringBuilder s = new StringBuilder();
         try (BufferedReader r = new BufferedReader(new FileReader(f))) {
-            for (String l; (l = r.readLine()) != null; ) s.append(l);
+            for (String l; (l = r.readLine()) != null; ) s.append(l).append(intreRanduri);
         }
         return s.toString();
     }

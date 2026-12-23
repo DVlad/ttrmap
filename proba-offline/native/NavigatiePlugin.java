@@ -1,8 +1,17 @@
 package com.ttr.map.proba;
 
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.location.LocationManagerCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -27,9 +36,11 @@ import org.json.JSONException;
 )
 public class NavigatiePlugin extends Plugin {
 
+    private NavigatieService.Ascultator alMeu;
+
     @Override
     public void load() {
-        NavigatieService.ascultator = new NavigatieService.Ascultator() {
+        alMeu = new NavigatieService.Ascultator() {
             @Override
             public void pozitie(double[] p) {
                 JSObject o = new JSObject();
@@ -44,11 +55,19 @@ public class NavigatiePlugin extends Plugin {
                 notifyListeners("oprit", o);
             }
         };
+        NavigatieService.ascultator = alMeu;
     }
 
     @Override
     protected void handleOnDestroy() {
-        NavigatieService.ascultator = null;
+        // O pagină nouă poate porni înainte ca asta să se închidă.
+        if (NavigatieService.ascultator == alMeu) NavigatieService.ascultator = null;
+    }
+
+    /** Întrebarea despre baterie apare peste aplicație și pagina nu află singură că ai răspuns. */
+    @Override
+    protected void handleOnResume() {
+        notifyListeners("revenit", new JSObject());
     }
 
     private static JSArray vector(double[] p) {
@@ -114,8 +133,102 @@ public class NavigatiePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Reia tura pe care a întrerupt-o telefonul. Urma de până acum rămâne. */
+    @PluginMethod
+    public void continua(PluginCall call) {
+        if (!areLocatie()) {
+            call.reject("Am nevoie de locația exactă.");
+            return;
+        }
+        serviciu(call, new Intent(getContext(), NavigatieService.class).setAction(NavigatieService.CONTINUA));
+    }
+
+    @PluginMethod
+    public void probeaza(PluginCall call) {
+        if (!areLocatie()) {
+            call.reject("Alarma pornește odată cu GPS-ul. Permite întâi locația.");
+            return;
+        }
+        Intent i = new Intent(getContext(), NavigatieService.class).setAction(NavigatieService.PROBA);
+        for (String k : new String[] { "vibratii", "sunet", "voce" }) i.putExtra(k, call.getBoolean(k, false));
+        serviciu(call, i);
+    }
+
+    private void serviciu(PluginCall call, Intent i) {
+        try {
+            ContextCompat.startForegroundService(getContext(), i);
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("Nu pot porni: " + e.getMessage());
+        }
+    }
+
+    private boolean areLocatie() {
+        return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Ce poate opri GPS-ul sau alarma cu ecranul stins. */
+    @PluginMethod
+    public void verifica(PluginCall call) {
+        Context c = getContext();
+        LocationManager l = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+        boolean alerte = true;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel canal = ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).getNotificationChannel(NavigatieService.CANAL_ALERTE);
+            alerte = canal == null || canal.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        }
+        JSObject o = new JSObject();
+        o.put("locatie", l != null && LocationManagerCompat.isLocationEnabled(l));
+        o.put("notificari", NotificationManagerCompat.from(c).areNotificationsEnabled() && alerte);
+        o.put("baterie", NavigatieService.faraRestrictii(c));
+        o.put("economisire", !NavigatieService.economisireaOpresteGps(c));
+        o.put("volum", NavigatieService.volumAlarma(c) > 0);
+        call.resolve(o);
+    }
+
+    /** Deschide setarea telefonului pentru ce a găsit `verifica`. */
+    @PluginMethod
+    public void repara(PluginCall call) {
+        String pachet = getContext().getPackageName();
+        Uri u = Uri.parse("package:" + pachet);
+        Intent i;
+        switch (call.getString("ce", "")) {
+            case "locatie": i = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS); break;
+            // Google Play cere un motiv pentru întrebarea asta; navigarea cu ecranul stins e unul.
+            case "baterie": i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, u); break;
+            case "economisire": i = new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS); break;
+            case "volum": i = new Intent(Settings.ACTION_SOUND_SETTINGS); break;
+            case "notificari":
+                i = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pachet) : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, u);
+                break;
+            default: i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, u);
+        }
+        try {
+            getActivity().startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, u));
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void jurnal(PluginCall call) {
+        JSObject o = new JSObject();
+        try {
+            o.put("text", NavigatieService.citeste(NavigatieService.jurnal(getContext()), "\n"));
+        } catch (IOException e) {
+            o.put("text", "");
+        }
+        o.put("stins", NavigatieService.stinsMs);
+        o.put("stinsPozitii", NavigatieService.stinsPozitii);
+        o.put("stinsPauza", NavigatieService.stinsPauza);
+        o.put("alerte", NavigatieService.alarmeDate);
+        call.resolve(o);
+    }
+
     @PluginMethod
     public void opreste(PluginCall call) {
+        NavigatieService.semn(getContext()).delete();
         getContext().stopService(new Intent(getContext(), NavigatieService.class));
         call.resolve();
     }
@@ -132,6 +245,7 @@ public class NavigatiePlugin extends Plugin {
         }
         JSObject o = new JSObject();
         o.put("activ", NavigatieService.activ);
+        o.put("intrerupt", !NavigatieService.activ && NavigatieService.semn(getContext()).exists());
         o.put("total", total);
         o.put("pozitii", l);
         o.put("baterieInceput", NavigatieService.baterieInceput);

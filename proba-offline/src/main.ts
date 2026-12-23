@@ -9,7 +9,7 @@ import { citesteGpx, scrieGpx } from "./gpx";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
 import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje";
 import { cauta, marcate, simplu, type LinieMarcata, type Marcat, type Ordine } from "./marcate";
-import { navigatie, type Pozitie } from "./navigatie";
+import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
 import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, iaCatalog, inMasiv, instalate, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
 import { cautaPuncte, FELURI, peDrum, puncte as facePuncte, type PunctBrut, type PunctMunte } from "./puncte";
@@ -154,7 +154,7 @@ fapte.lista = () => mergi("lista");
 fapte.trasee = () => { caut.aici = null; mergi("trasee"); };
 fapte.setari = () => mergi("setari");
 fapte.harti = () => { cautHarti.aici = null; mergi("harti"); };
-fapte.inregistreaza = () => pornesteNav(null, 0);
+fapte.inregistreaza = async () => { if ((await lipsuri()).length) alegePornirea(null); else await pornesteNav(null, 0); };
 
 // ---------- crearea traseului ----------
 const memorie = new Map<string, Segment>();
@@ -382,10 +382,34 @@ let dePornit: DeMers | null = null;
 let N: { t: DeMers | null; r: Raport | null; u: Urmarire | null; s: Stare | null; urma: Pozitie[]; inceput: number; simulare: number; urmareste: boolean; opresc: number; treceri: Trecere[]; raspuns: Set<string> } | null = null;
 let eu: Marker | null = null, lacat: WakeLockSentinel | null = null;
 
-function alegePornirea(t: DeMers) {
+const PREGATIRE: Record<keyof Pregatire, { bun: string; rau: string; de: string; buton: string }> = {
+  locatie: { bun: "Locația e pornită", rau: "Locația e oprită", de: "Fără ea nu știu unde ești.", buton: "Pornește" },
+  baterie: { bun: "Fără restricții de baterie", rau: "Telefonul poate opri GPS-ul", de: "Permite aplicației să meargă fără restricții de baterie.", buton: "Permite" },
+  economisire: { bun: "Economisirea bateriei nu încurcă", rau: "Economisirea bateriei e pornită", de: "Oprește GPS-ul când se stinge ecranul.", buton: "Oprește" },
+  notificari: { bun: "Notificările sunt pornite", rau: "Notificările sunt oprite", de: "Alarma nu se vede pe ecranul blocat.", buton: "Pornește" },
+  volum: { bun: "Alarma are volum", rau: "Volumul alarmei e zero", de: "Simți doar vibrația.", buton: "Schimbă" },
+};
+/** Ce poate opri GPS-ul sau alarma cu ecranul stins. Volumul contează doar dacă vrei sunet sau voce. */
+async function lipsuri(): Promise<(keyof Pregatire)[]> {
+  const p = await navigatie.verifica();
+  return (Object.keys(PREGATIRE) as (keyof Pregatire)[]).filter((k) => !p[k] && (k !== "volum" || setari.sunet || setari.voce));
+}
+const randuriLipsa = (l: readonly (keyof Pregatire)[]) => l.map((k) => `<div class="lipsa"><p><b>${PREGATIRE[k].rau}</b><br>${PREGATIRE[k].de}</p><button data-f="repara" data-v="${k}">${PREGATIRE[k].buton}</button></div>`).join("");
+/** Umple locul din foaie și îl ține la zi când te întorci din setările telefonului. */
+async function arataPregatirea() {
+  const l = await lipsuri(), e = document.querySelector<HTMLElement>("#pregatire");
+  if (!e) return;
+  e.innerHTML = l.length ? randuriLipsa(l) : e.dataset.gol ?? "";
+}
+fapte.repara = async (v) => { await navigatie.repara({ ce: v as keyof Pregatire }); await arataPregatirea(); };
+fapte.probeaza = async () => { await navigatie.probeaza({ vibratii: setari.vibratii, sunet: setari.sunet, voce: setari.voce }); mesaj("Stinge ecranul acum. Alarma vine în 10 secunde.", 9000); };
+
+function alegePornirea(t: DeMers | null) {
   dePornit = t;
-  foaie(`<h1>${esc(t.nume)}</h1><p>Pornește când ești pe traseu. De acasă, simularea te plimbă repede pe el și te scoate o dată de pe potecă, ca să vezi alarma.</p>
-    <div class="rand"><button data-f="reia">Înapoi</button><button data-f="simuleaza">Simulează</button><button class="tare" data-f="cuGps">Cu GPS</button></div>`);
+  foaie(`<h1>${esc(t?.nume ?? "Înregistrează tura")}</h1><p>${t ? "Pornește când ești pe traseu. De acasă, simularea te plimbă repede pe el și te scoate o dată de pe potecă, ca să vezi alarma." : "Poți porni și așa, dar cu ecranul stins s-ar putea opri."}</p>
+    <div id="pregatire"></div>
+    <div class="rand"><button data-f="reia">Înapoi</button>${t ? `<button data-f="simuleaza">Simulează</button>` : ""}<button class="tare" data-f="cuGps">${t ? "Cu GPS" : "Pornește"}</button></div>`);
+  void arataPregatirea();
 }
 fapte.cuGps = () => pornesteNav(dePornit, 0);
 fapte.simuleaza = () => pornesteNav(dePornit, 20);
@@ -429,6 +453,10 @@ async function trage() {
       if (n !== N) return;
       for (const p of st.pozitii) { n.urma.push(p); if (n.u) n.s = n.u.pozitie(p[0], p[1], p[2]); }
       if (st.pozitii.length) pozitieNoua();
+      if (st.intrerupt) {
+        try { await navigatie.continua(); } catch { await terminaNav(); }
+        return;
+      }
       if (!st.activ && st.total > 0 && Capacitor.isNativePlatform()) { await terminaNav(); return; }
     } while (inca);
   } finally { trag = false; }
@@ -520,6 +548,7 @@ async function terminaNav() {
   N = null;
   const st = await navigatie.stare({ de: n.urma.length });
   await navigatie.opreste();
+  const j = await navigatie.jurnal();
   localStorage.removeItem("nav");
   void lacat?.release().catch(() => {}); lacat = null;
   eu?.remove();
@@ -527,7 +556,9 @@ async function terminaNav() {
   let gol = 0;
   for (let i = 1; i < n.urma.length; i++) gol = Math.max(gol, n.urma[i]![5] - n.urma[i - 1]![5]);
   const min = Math.round((Date.now() - n.inceput) / 60000);
-  const text = [`Durată: ${min} min`, `Poziții: ${n.urma.length}, cea mai lungă pauză ${Math.round(gol / 1000)} s`, st.baterie >= 0 ? `Baterie: ${st.baterieInceput}% la pornire, ${st.baterie}% acum` : "", n.simulare ? "Simulare, fără GPS" : `GPS la ${setari.interval / 1000} s`].filter(Boolean).join("\n");
+  const text = [`Durată: ${min} min`, `Poziții: ${n.urma.length}, cea mai lungă pauză ${Math.round(gol / 1000)} s`, st.baterie >= 0 ? `Baterie: ${st.baterieInceput}% la pornire, ${st.baterie}% acum` : "", n.simulare ? "Simulare, fără GPS" : `GPS la ${setari.interval / 1000} s, mai rar când stai pe loc`,
+    j.stins ? `Ecran stins: ${Math.round(j.stins / 60000)} min, ${j.stinsPozitii} poziții, cea mai lungă pauză din mers ${Math.round(j.stinsPauza / 1000)} s` : "",
+    Capacitor.isNativePlatform() ? `Alerte: ${j.alerte}` : "", j.text ? `\n${j.text.trim()}` : ""].filter(Boolean).join("\n");
   gataTura = { puncte, text, nume: `${n.simulare ? "Simulare" : "Tură"} ${new Date(n.inceput).toLocaleDateString("ro-RO", { day: "numeric", month: "long" })}${n.t ? `, ${n.t.nume}` : ""}`.slice(0, 80), r: puncte.length > 1 ? raport({ puncte, fel: puncte.slice(1).map(() => LIBER) }, setari.ritm) : null };
   confirmat = !gataTura.r;
   mergi("gata");
@@ -810,12 +841,15 @@ function ecranSetari() {
     <h2>Ritmul tău</h2>${alegeri("ritm", [[0.8, "Lejer"], [1, "Normal"], [1.3, "Rapid"]], setari.ritm)}
     <h2>Alarma sună când ieși de pe traseu cu</h2>${alegeri("prag", [[30, "30 m"], [50, "50 m"], [100, "100 m"]], setari.prag)}
     <div style="margin-top:12px">${comuta("vibratii", "Vibrație")}${comuta("sunet", "Sunet")}${comuta("voce", "Voce în română, dacă telefonul o are")}</div>
+    <h2>Cu ecranul stins</h2><div id="pregatire" data-gol="<p>Telefonul e pregătit: GPS-ul și alarma pot merge cu ecranul stins.</p>"></div>
+    <div class="rand"><button data-f="probeaza">Probează alarma</button></div>
     <h2>GPS</h2>${alegeri("interval", [[1000, "Precis, 1 s"], [3000, "Normal, 3 s"], [10000, "Economic, 10 s"]], setari.interval)}
     <div style="margin-top:12px">${comuta("sens", "Rotește harta în sensul de mers")}${comuta("aprins", "Ține ecranul aprins")}<label class="comuta">Ocolește șoselele<input type="checkbox" data-c="faraSosele" ${setari.pref.faraSosele ? "checked" : ""}/></label>${comuta("curbe", "Curbe de nivel")}</div>
     ${ANDROID}<h2>Proba hărții</h2><pre id="rezultate">${esc(rezultate())}</pre>
     <div class="rand"><button data-f="tur">Pornește testul</button><button data-f="copiaza" data-v="#rezultate">Copiază rezultatele</button></div>
     <div class="rand"><button data-f="metoda">${setari.metoda === "punte" ? "Treci pe citire directă" : "Treci pe citire prin punte"}</button><button class="rau" data-f="stergeTot">Șterge toate hărțile</button></div>
     <p class="nota">© OpenStreetMap contributors (ODbL), prin Protomaps și Overture Maps Foundation. Relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>`, true);
+  void arataPregatirea();
 }
 const pastreazaLocul = (f: () => void) => { const y = jos.scrollTop; f(); tineMinte(); ecranSetari(); jos.scrollTop = y; };
 fapte.camp = (v) => {
@@ -897,6 +931,7 @@ async function porneste() {
   h.on("dragstart", () => { if (N?.urmareste && mod === "nav") { N.urmareste = false; if (!peste) nav(); } });
   await navigatie.addListener("pozitie", () => void trage());
   await navigatie.addListener("oprit", ({ motiv: x }) => { if (x !== "notificare") mesaj(`Navigarea s-a oprit: ${x}`, 9000); void trage().then(terminaNav); });
+  await navigatie.addListener("revenit", () => void arataPregatirea());
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && N) { void trage().then(() => { if (N?.urma.length) pozitieNoua(); }); void aprinde(); } });
 
   const ramas = sessionStorage.getItem("mesaj");
@@ -905,7 +940,7 @@ async function porneste() {
   try { const c = JSON.parse(localStorage.getItem("ciorna") ?? "null") as { repere: Reper[]; idEditat: string | null; numeEditat: string } | null; if (c) ({ repere, idEditat, numeEditat } = c); } catch { /* ciornă stricată */ }
   // Dacă pagina a fost închisă în timpul navigării, serviciul a mers mai departe: intrăm înapoi în ea.
   const veche = localStorage.getItem("nav"), st = await navigatie.stare({ de: 0 });
-  if (veche && (st.activ || st.total)) { const v = JSON.parse(veche) as { t: DeMers | null; inceput: number; simulare: number; prag: number }; intraInNav(v.t, v.inceput, v.simulare, v.prag); await trage(); }
+  if (veche && (st.activ || st.total || st.intrerupt)) { const v = JSON.parse(veche) as { t: DeMers | null; inceput: number; simulare: number; prag: number }; intraInNav(v.t, v.inceput, v.simulare, v.prag); await trage(); }
   else { localStorage.removeItem("nav"); arata(); }
   if (!Capacitor.isNativePlatform()) Object.assign(window, { harta: h });
 

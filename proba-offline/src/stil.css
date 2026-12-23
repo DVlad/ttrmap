@@ -17,6 +17,8 @@ p { margin: 6px 0; font-size: 14px; line-height: 1.45; color: #c9c5bc; overflow-
 .cap { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
 .rand { display: flex; gap: 10px; margin-top: 12px; }
 .rand > * { flex: 1; }
+.lipsa { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #262b31; }
+.lipsa p { flex: 1; margin: 0; }
 button, .buton { min-height: 48px; border: 0; border-radius: 14px; background: #262b31; color: inherit; font: 600 14px/1.2 Inter, Roboto, sans-serif; padding: 0 12px; }
 button.tare { background: #c98a3e; color: #15181c; }
 button.rau { color: #ff9aa2; }
