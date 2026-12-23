@@ -6,8 +6,8 @@ import { laDistanta } from "./raport";
 export type Pozitie = [number, number, number, number, number, number];
 export interface Optiuni { nume: string; prag: number; interval: number; vibratii: boolean; sunet: boolean; voce: boolean; simulare: number }
 interface Stare { activ: boolean; total: number; pozitii: Pozitie[]; baterieInceput: number; baterie: number }
-/** Ce trebuie să știe telefonul ca să te avertizeze cu ecranul stins. */
-export interface DeAnuntat { id: string; lon: number; lat: number; nume: string; nota: string }
+/** Ce trebuie să știe telefonul ca să te avertizeze cu ecranul stins. `meu`: făcut de tine în tura asta, deci știi deja de el. */
+export interface DeAnuntat { id: string; lon: number; lat: number; nume: string; nota: string; meu: boolean }
 interface PluginNavigatie {
   evenimente(o: { lista: DeAnuntat[] }): Promise<void>;
   porneste(o: Optiuni & { puncte: number[]; evenimente: DeAnuntat[] }): Promise<void>;

@@ -131,6 +131,9 @@ public class NavigatieService extends Service implements LocationListener {
             double[] u = urma.get(urma.size() - 1);
             traseu.pozitie(u[0], u[1], u[2]);
             mers = traseu.parcurs;
+            // Abia acum știm unde ești: ce ai raportat aici înainte de repornire nu se anunță din nou.
+            apropiere = new Apropiere();
+            apropiere.pune(traseu, evenimente(optiuni.optJSONArray("evenimente")), true);
         }
         if (!reluat || baterieInceput < 0) baterieInceput = baterie(this);
         activ = true;
@@ -170,6 +173,8 @@ public class NavigatieService extends Service implements LocationListener {
     };
 
     private void citesteTraseul() throws IOException, JSONException {
+        // Înainte de citire: o listă venită de acum încolo e mai nouă decât fișierul.
+        evenimenteNoi = null;
         optiuni = new JSONObject(citeste(new File(dosar(this), "traseu.json")));
         JSONArray p = optiuni.getJSONArray("puncte");
         double[] lon = new double[p.length() / 2];
@@ -180,7 +185,6 @@ public class NavigatieService extends Service implements LocationListener {
         }
         traseu = new Urmarire(lon, lat, optiuni.optDouble("prag", 50));
         apropiere = new Apropiere();
-        evenimenteNoi = null;
         apropiere.pune(traseu, evenimente(optiuni.optJSONArray("evenimente")), false);
         simulare = optiuni.optDouble("simulare", 0);
         mers = 0;
@@ -194,7 +198,7 @@ public class NavigatieService extends Service implements LocationListener {
         List<Apropiere.Eveniment> l = new ArrayList<>();
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
-            if (o != null) l.add(new Apropiere.Eveniment(o.optString("id"), o.optDouble("lon"), o.optDouble("lat"), o.optString("nume"), o.optString("nota")));
+            if (o != null) l.add(new Apropiere.Eveniment(o.optString("id"), o.optDouble("lon"), o.optDouble("lat"), o.optString("nume"), o.optString("nota"), o.optBoolean("meu")));
         }
         return l;
     }
@@ -377,9 +381,12 @@ public class NavigatieService extends Service implements LocationListener {
     }
 
     static void scrie(File f, String text) throws IOException {
-        try (RandomAccessFile r = new RandomAccessFile(f, "rw")) {
+        // Dintr-o mișcare: serviciul poate citi fișierul chiar acum, iar o oprire la mijloc nu îl strică.
+        File nou = new File(f.getPath() + ".nou");
+        try (RandomAccessFile r = new RandomAccessFile(nou, "rw")) {
             r.setLength(0);
             r.write(text.getBytes(StandardCharsets.UTF_8));
         }
+        if (!nou.renameTo(f)) throw new IOException("Nu pot scrie " + f.getName());
     }
 }

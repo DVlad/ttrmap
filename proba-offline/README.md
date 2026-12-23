@@ -28,8 +28,73 @@ rețeaua de poteci, marcaje și trasee. Descărcarea o face codul nativ, direct 
 ## Pe VPS
 
 Site-ul stă la `https://harta.ttr.quest`: aplicația în browser la rădăcină, hărțile în `/harti/`, APK-ul în `/apk/harta.apk`.
-Un container Caddy mic (`deploy/`) dă fișierele pe `127.0.0.1:8091`, iar Caddy-ul comun al serverului pune https în față.
-Pe server e doar rezultatul, în `/opt/ttrmap`: `docker-compose.yml`, `Caddyfile` și `site/`. Nimic nu se construiește acolo.
+Un container Caddy mic (`site`) dă fișierele pe `127.0.0.1:8091` și trimite `/api/` la al doilea container (`api`, rapoartele comune);
+Caddy-ul comun al serverului pune https în față. Pe server, în `/opt/ttrmap`, e doar rezultatul: nimic nu se construiește acolo.
+
+| În `/opt/ttrmap` | Ce e |
+| --- | --- |
+| `docker-compose.yml`, `Caddyfile`, `site/`, `api/`, `SHA256SUMS*` | vin din pachet și se înlocuiesc la fiecare punere |
+| `site/harti/`, `site/pachete/` | hărțile; nu sunt în pachet, se copiază separat când se schimbă |
+| `date-rapoarte/` | baza de date și copiile ei; **nu se înlocuiește și nu se șterge niciodată** |
+
+Pachetul se face aici, după `npm run build`, APK și `dotnet publish -c Release -r linux-x64 -o publicat` în `rapoarte/`:
+
+```sh
+deploy/impacheteaza.sh /tmp/pachet     # -> /tmp/pachet/ttrmap-fara-harti.zip
+```
+
+Pe server, ca root, cu zip-ul copiat în `/root`:
+
+```sh
+cd /opt/ttrmap
+uname -m                                       # trebuie x86_64
+ip route | grep 10.231.91.                     # prima dată: trebuie gol (altfel vezi docker-compose.yml, `fata`)
+b=backup-$(date +%F-%H%M); mkdir $b
+cp -a docker-compose.yml Caddyfile SHA256SUMS site/index.html site/assets site/maplibre site/apk $b/
+[ ! -d api ] || cp -a api $b/
+
+unzip -o /root/ttrmap-fara-harti.zip -d /opt
+sha256sum -c --quiet SHA256SUMS && sha256sum -c --quiet SHA256SUMS.harti && echo bun
+chmod 755 api/Rapoarte
+install -d -o 1654 -g 1654 -m 700 date-rapoarte  # utilizatorul fără drepturi din container
+docker compose pull
+docker compose up -d --force-recreate --wait api # întâi API-ul; dacă nu pornește, site-ul vechi merge mai departe
+docker compose up -d --force-recreate site       # o secundă-două de pauză; fără asta rămâne Caddyfile-ul vechi
+sleep 3; curl -s https://harta.ttr.quest/api/sanatate   # ok
+```
+
+Înapoi la ce era, cu `b` de mai sus: `docker compose rm -sf api`, apoi `cp -a $b/docker-compose.yml $b/Caddyfile $b/SHA256SUMS .`,
+`cp -a $b/index.html $b/assets $b/maplibre $b/apk site/` și `docker compose up -d --force-recreate site`. Dacă în `$b` e și `api/`:
+`cp -a $b/api .` înainte de ultima comandă, care devine `docker compose up -d --force-recreate`. `date-rapoarte/` rămâne pe loc.
+
+## Rapoartele comune
+
+Un program mic (.NET compilat nativ, SQLite) ține rapoartele trimise de toți. Protocolul și regulile: `rapoarte/CONTRACT.md`.
+Dacă e oprit, `/api/` răspunde 502, telefoanele păstrează ce au de trimis, iar harta și descărcările merg.
+
+- **Limitele pe IP.** `PROXIURI=2`: Caddy-ul comun scrie în `X-Forwarded-For` adresa clientului (o aruncă pe cea trimisă de el), cel din `site`
+  adaugă adresa Caddy-ului comun, deci clientul e al doilea de la coadă. Dacă apare încă un proxy în față (Cloudflare, de exemplu),
+  numărul nu ajunge: întâi trebuie spus Caddy-ului comun în cine să aibă încredere. IP-urile nu se scriu în jurnalele din `deploy/`;
+  un `log` pus în Caddy-ul comun le-ar scrie.
+- **Memorie.** Limita e 128 MB; Caddy lasă cel mult 40 de cereri deodată spre API, restul primesc 503.
+- **Administrare**, din `/opt/ttrmap`: `docker compose exec api /app/Rapoarte lista 50`, la fel `sterge ID` și `blocheaza ID` (autorul raportului).
+
+### Copiile
+
+Una pe zi, în `/opt/ttrmap/date-rapoarte/copii/rapoarte-AAAA-LL-ZZ.db`, ultimele 7. **Sunt pe același disc cu baza:** ajută la o greșeală
+sau o bază stricată, nu dacă se pierde serverul. Pentru asta trebuie copiate din când în când în altă parte.
+
+Restaurarea pierde ce s-a trimis după copie:
+
+```sh
+cd /opt/ttrmap
+docker compose stop api
+v=rapoarte-inainte-$(date +%F-%H%M); mkdir -m 700 $v
+mv date-rapoarte/rapoarte.db* $v/                # și -wal, și -shm: rămase lângă copie, ar strica-o
+install -o 1654 -g 1654 -m 600 date-rapoarte/copii/rapoarte-AAAA-LL-ZZ.db date-rapoarte/rapoarte.db
+docker compose run --rm api baza-noua            # telefoanele află că lista s-a schimbat și o iau de la zero
+docker compose up -d --wait api
+```
 
 ## Pornire pe calculator
 
@@ -63,7 +128,6 @@ cd android && ./gradlew assembleRelease
 
 ## Ce lipsește
 
-- **Serverul pentru evenimente.** Raportările rămân pe telefon, marcate `trimis: false`.
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive.** Fiecare masiv are rețeaua lui; între ele traseul e linie dreaptă.
 - **iOS** și consumul de baterie.

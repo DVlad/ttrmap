@@ -90,3 +90,4 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 progress { width: 100%; height: 12px; margin-top: 12px; accent-color: #c98a3e; }
 #jos a { color: #e6bb63; }
 #osm { position: fixed; left: 6px; bottom: calc(var(--jos, 0px) + 4px); font-size: 11px; color: #3a3428; background: #fbf8eecc; border-radius: 4px; padding: 1px 5px; text-decoration: none; }
+#stareEv:empty { display: none; }

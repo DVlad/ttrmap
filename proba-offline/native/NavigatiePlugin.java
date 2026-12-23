@@ -94,11 +94,10 @@ public class NavigatiePlugin extends Plugin {
         }
     }
 
-    /** Lista de evenimente, după ce ai raportat sau ai votat în timpul turei. */
+    /** Lista de evenimente, după ce ai raportat sau ai votat în timpul turei ori au venit rapoarte de la alții. */
     @PluginMethod
     public void evenimente(PluginCall call) {
         JSArray l = call.getArray("lista", new JSArray());
-        NavigatieService.evenimenteNoi = l;
         try {
             // Și pe disc: dacă Android repornește serviciul, pornește cu lista nouă.
             File f = new File(NavigatieService.dosar(getContext()), "traseu.json");
@@ -108,8 +107,10 @@ public class NavigatiePlugin extends Plugin {
                 NavigatieService.scrie(f, o.toString());
             }
         } catch (IOException | JSONException e) {
-            // Lista din memorie e deja schimbată; copia de pe disc contează doar la repornire.
+            // Serviciul primește lista din memorie; copia de pe disc contează doar la repornire.
         }
+        // După fișier: dacă serviciul tocmai pornește și l-a citit pe cel vechi, o ia de aici.
+        NavigatieService.evenimenteNoi = l;
         call.resolve();
     }
 

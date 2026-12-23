@@ -14,4 +14,7 @@ const serverHarti: Plugin = {
   configurePreviewServer: (s) => { s.middlewares.use("/harti", harti); },
 };
 
-export default defineConfig({ plugins: [serverHarti], base: "./", build: { target: "es2022", chunkSizeWarningLimit: 2000, rolldownOptions: { output: { codeSplitting: false } } } });
+/** Serverul rapoartelor (rapoarte/), pornit separat. Pe site îl leagă Caddy. */
+const proxy = { "/api": "http://127.0.0.1:5190" };
+
+export default defineConfig({ plugins: [serverHarti], base: "./", server: { proxy }, preview: { proxy }, build: { target: "es2022", chunkSizeWarningLimit: 2000, rolldownOptions: { output: { codeSplitting: false } } } });

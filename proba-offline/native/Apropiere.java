@@ -18,13 +18,16 @@ final class Apropiere {
         final double lat;
         final String nume;
         final String nota;
+        /** Făcut de tine în tura asta: știi deja de el. */
+        final boolean meu;
 
-        Eveniment(String id, double lon, double lat, String nume, String nota) {
+        Eveniment(String id, double lon, double lat, String nume, String nota, boolean meu) {
             this.id = id;
             this.lon = lon;
             this.lat = lat;
             this.nume = nume;
             this.nota = nota;
+            this.meu = meu;
         }
     }
 
@@ -54,11 +57,14 @@ final class Apropiere {
     private final Set<String> stiute = new HashSet<>();
     private final List<Trecere> treceri = new ArrayList<>();
 
-    /** `dinMers`: lista s-a schimbat în timpul turei, deci ce e nou și aproape a fost raportat chiar de tine. */
+    /**
+     * `dinMers`: lista s-a schimbat în timpul turei. Ce ai raportat tu acum, aici, nu se mai anunță;
+     * ce au raportat alții se anunță oricât de aproape ar fi.
+     */
     void pune(Urmarire u, List<Eveniment> l, boolean dinMers) {
         treceri.clear();
         for (Eveniment e : l) {
-            boolean nou = dinMers && !stiute.contains(e.id);
+            boolean nou = dinMers && e.meu && !stiute.contains(e.id);
             stiute.add(e.id);
             if (!u.areTraseu()) {
                 treceri.add(new Trecere(e.id, e, 0));
