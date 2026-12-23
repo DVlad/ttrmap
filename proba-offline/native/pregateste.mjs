@@ -9,13 +9,15 @@ for (const n of ["Apropiere", "MainActivity", "NavigatiePlugin", "NavigatieServi
 function schimba(p, semn, de, cu) {
   const t = readFileSync(cale(p), "utf8");
   if (t.includes(semn)) return;
-  if (!t.includes(de)) throw new Error(`${p}: nu găsesc locul de schimbat`);
-  writeFileSync(cale(p), t.replace(de, cu));
+  const nou = t.replace(de, cu);
+  if (nou === t) throw new Error(`${p}: nu găsesc locul de schimbat`);
+  writeFileSync(cale(p), nou);
 }
 for (const n of ["ACCESS_NETWORK_STATE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS", "WAKE_LOCK", "VIBRATE"])
   schimba("android/app/src/main/AndroidManifest.xml", `permission.${n}"`, "</manifest>", `    <uses-permission android:name="android.permission.${n}" />\n</manifest>`);
 schimba("android/app/src/main/AndroidManifest.xml", "NavigatieService", "    </application>",
   `        <service android:name=".NavigatieService" android:exported="false" android:foregroundServiceType="location" />\n    </application>`);
-schimba("android/app/build.gradle", "versionCode 3", "versionCode 1", "versionCode 3");
+const VERSIUNE = "versionCode 4";
+schimba("android/app/build.gradle", VERSIUNE, /versionCode \d+/, VERSIUNE);
 // Build release, semnat cu cheia de debug: e doar o probă, nu ajunge în magazin.
 schimba("android/app/build.gradle", "signingConfig signingConfigs.debug", "        release {\n", "        release {\n            signingConfig signingConfigs.debug\n");

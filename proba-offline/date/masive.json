@@ -1,0 +1,7 @@
+[
+  { "id": "fagaras", "nume": "Făgăraș", "bbox": [24.2, 45.3, 25.0, 45.75] },
+  { "id": "bucegi", "nume": "Bucegi", "bbox": [25.35, 45.3, 25.65, 45.56] },
+  { "id": "craiului", "nume": "Piatra Craiului", "bbox": [25.1, 45.42, 25.36, 45.62] },
+  { "id": "retezat", "nume": "Retezat", "bbox": [22.62, 45.22, 23.1, 45.5] },
+  { "id": "parang", "nume": "Parâng", "bbox": [23.35, 45.22, 23.8, 45.47] }
+]

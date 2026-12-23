@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cumulat, metri, type Punct } from "../src/geo";
-import { Graf, type Preferinte } from "../src/graf";
+import { cumulat, metri, type Punct, umpleAltitudini } from "../src/geo";
+import { Graf, Retea, type Preferinte } from "../src/graf";
 import { eActiv, treceri, type Eveniment } from "../src/evenimente";
 import { raport } from "../src/raport";
 import { Urmarire } from "../src/urmarire";
@@ -66,6 +66,30 @@ describe.runIf(existsSync(fisier))("rețeaua reală din Făgăraș", () => {
     const s = g.ruta(balea, balea, pref)!; expect(s.puncte.length).toBeGreaterThanOrEqual(1);
   });
   it("departe de orice potecă nu prinde nimic", () => expect(g.prinde(20, 40)).toBeNull());
+});
+
+const vecine = ["craiului", "bucegi"].map((m) => `public/pachete/${m}-graf.bin`);
+describe.runIf(vecine.every((f) => existsSync(f)))("mai multe masive deodată", () => {
+  const r = new Retea(vecine.map((f) => { const b = readFileSync(f); return new Graf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }));
+  const pref: Preferinte = { mod: "poteci", faraSosele: false };
+  const babele = { lon: 25.4728, lat: 45.4061 }, omu = { lon: 25.4567, lat: 45.4458 }, curmatura = { lon: 25.2262, lat: 45.5445 };
+  it("găsește drumul în masivul care are ambele puncte", () => {
+    const s = r.ruta(babele, omu, 150, pref)!;
+    console.log("Babele-Omu", cumulat(s.puncte).at(-1));
+    expect(cumulat(s.puncte).at(-1)!).toBeGreaterThan(4000); expect(cumulat(s.puncte).at(-1)!).toBeLessThan(12000);
+  });
+  it("prinde poteci în fiecare, dar nu leagă masivele între ele", () => {
+    expect(r.prinde(curmatura.lon, curmatura.lat, 300)).not.toBeNull();
+    expect(r.ruta(curmatura, omu, 300, pref)).toBeNull();
+  });
+});
+
+describe("altitudini lipsă", () => {
+  const p = (...e: number[]) => umpleAltitudini(e.map((ele) => ({ lon: 0, lat: 0, ele }))).map((q) => q.ele);
+  it("umple golurile dintre vecini și capetele", () => {
+    expect(p(NaN, 100, NaN, NaN, 400, NaN)).toEqual([100, 100, 200, 300, 400, 400]);
+    expect(p(NaN, NaN)).toEqual([0, 0]);
+  });
 });
 
 describe("evenimente", () => {

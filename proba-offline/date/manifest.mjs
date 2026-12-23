@@ -1,12 +1,13 @@
-// Scrie public/pachete/manifest.json din fișierele de lângă el.
+// Scrie public/pachete/manifest.json: masivele din masive.json, cu fișierele lor, mărimile și amprentele.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const dosar = new URL("../public/pachete/", import.meta.url);
-const fisiere = readdirSync(dosar).filter((n) => /\.(pmtiles|bin)$/.test(n)).sort().map((nume) => {
+const fisier = (nume) => {
   const date = readFileSync(new URL(nume, dosar));
   return { nume, octeti: date.length, sha256: createHash("sha256").update(date).digest("hex") };
-});
-const versiune = createHash("sha256").update(fisiere.map((f) => f.sha256).join()).digest("hex").slice(0, 12);
-writeFileSync(new URL("manifest.json", dosar), JSON.stringify({ versiune, fisiere }, null, 2) + "\n");
-console.log(versiune, fisiere.map((f) => `${f.nume} ${(f.octeti / 1e6).toFixed(1)} MB`).join(", "));
+};
+const masive = JSON.parse(readFileSync(new URL("masive.json", import.meta.url), "utf8"))
+  .map((m) => ({ ...m, fisiere: [`${m.id}-harta.pmtiles`, `${m.id}-relief.pmtiles`, `${m.id}-graf.bin`].map(fisier) }));
+writeFileSync(new URL("manifest.json", dosar), JSON.stringify({ baza: fisier("romania.pmtiles"), masive }, null, 1) + "\n");
+for (const m of masive) console.log(m.nume, (m.fisiere.reduce((s, f) => s + f.octeti, 0) / 1e6).toFixed(1), "MB");

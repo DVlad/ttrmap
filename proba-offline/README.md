@@ -1,6 +1,6 @@
 # Probă offline
 
-O aplicație mică de Android pentru munte, complet fără rețea: harta unui masiv, crearea de trasee pe poteci,
+O aplicație mică de Android pentru munte, complet fără rețea: harta masivelor alese, crearea de trasee pe poteci,
 raport cu elevație și navigare pe traseu cu ecranul stins. E separată de aplicația de hartă.
 
 | Unde | Ce face |
@@ -12,31 +12,43 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
 | `src/main.ts` | ecranele |
 
-Aplicația conține Făgărașul (bază 9,2 MB, relief 5,7 MB, rețeaua de poteci 2,5 MB). La prima pornire îl scrie în memoria permanentă
-a telefonului, îl verifică și apoi citește doar de acolo. „Pornește testul”, din Setări, plimbă harta prin cinci locuri
-și măsoară cadrele, citirile și așteptarea.
+Aplicația conține harta țării la zoom mic (4,2 MB) și cinci masive, fiecare cu bază, relief și rețeaua de poteci (6-18 MB).
+Din „Hărți” alegi ce masive pui pe telefon; la început e doar Făgărașul. Fișierele se scriu în memoria permanentă a
+telefonului, se verifică, apoi se citesc doar de acolo. Un masiv nou înseamnă un rând în `date/masive.json` și o rulare
+`date/fa.sh`. „Pornește testul”, din Setări, plimbă harta prin cinci locuri din Făgăraș și măsoară cadrele, citirile și așteptarea.
 
 | Ce comparăm | Variante |
 | --- | --- |
 | Citirea fișierului | prin punte (`Filesystem.readFile`, base64) sau directă (`native/MainActivity.java`) |
 | Curbele de nivel | calculate pe telefon din relief, sau oprite |
 
-## Construire
+## Pornire pe calculator
 
-Cere Node 22, Java 21, Android SDK 36 și [`pmtiles`](https://github.com/protomaps/go-pmtiles).
+Cere doar Node 22. Hărțile nu sunt în repo: dezarhivează `pachete.zip` în `proba-offline/public`, ca să iasă
+`public/pachete/manifest.json`, sau fă-le din nou (mai jos).
 
 ```sh
 npm ci
-mkdir -p public/pachete
-pmtiles extract https://build.protomaps.com/AAAALLZZ.pmtiles public/pachete/fagaras-harta.pmtiles --bbox=24.2,45.3,25.0,45.75 --maxzoom=14
-# tile-urile Copernicus GLO-30 N45 E024 și E025; cere rasterio, mercantile, pillow, pmtiles
-python date/teren.py --bbox 24.2,45.3,25.0,45.75 --out public/pachete/fagaras-relief.pmtiles E024.tif E025.tif
-pmtiles extract https://build.protomaps.com/AAAALLZZ.pmtiles fagaras-z15.pmtiles --bbox=24.2,45.3,25.0,45.75 --maxzoom=15
-python date/graf.py --tiles fagaras-z15.pmtiles --out public/pachete/fagaras-graf.bin E024.tif E025.tif   # cere și shapely, mapbox-vector-tile
-node date/manifest.mjs
+npm run dev     # http://localhost:5173
 npm test
+```
+
+În browser merg toate ecranele. Navigarea o încerci cu „Simulează”; serviciul nativ, cu ecranul stins, există doar pe telefon.
+
+## Hărțile
+
+```sh
+date/fa.sh AAAALLZZ dosar-dem   # ce cere și ce face scrie la începutul lui
+```
+
+## Aplicația de Android
+
+Cere Java 21 și Android SDK 36.
+
+```sh
 npm run build
-npx cap add android
+npx cap add android             # doar prima dată
+npx cap sync android
 node native/pregateste.mjs
 cd android && ./gradlew assembleRelease
 ```
@@ -46,4 +58,5 @@ cd android && ./gradlew assembleRelease
 - **Serverul pentru evenimente.** Raportările rămân pe telefon, marcate `trimis: false`.
 - **Marcajele turistice.** Baza Protomaps are potecile, dar nu și relațiile `osmc:symbol`. `date/Harta.java`
   este profilul Planetiler care le scoate dintr-un extract OSM; e rulat doar pe date sintetice.
+- **Drumuri între masive.** Fiecare masiv are rețeaua lui; între ele traseul e linie dreaptă.
 - **iOS**, descărcarea reală de pe server și consumul de baterie.

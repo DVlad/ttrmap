@@ -30,3 +30,15 @@ export function cumulat(p: readonly Punct[]): number[] {
   for (let i = 1; i < p.length; i++) d.push(d[i - 1]! + metri(p[i - 1]!.lon, p[i - 1]!.lat, p[i]!.lon, p[i]!.lat));
   return d;
 }
+
+/** Pune altitudini acolo unde lipsesc (NaN), drept între vecinii care le au. Dacă nu are niciunul, rămâne 0. */
+export function umpleAltitudini<T extends Punct>(p: T[]): T[] {
+  let u = -1;
+  for (let i = 0; i <= p.length; i++) {
+    if (i < p.length && !Number.isFinite(p[i]!.ele)) continue;
+    const a = p[u]?.ele ?? p[i]?.ele ?? 0, b = p[i]?.ele ?? a;
+    for (let k = u + 1; k < i; k++) p[k]!.ele = a + ((b - a) * (k - u)) / (i - u);
+    u = i;
+  }
+  return p;
+}

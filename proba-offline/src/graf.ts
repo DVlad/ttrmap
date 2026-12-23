@@ -159,6 +159,23 @@ export class Graf {
   }
 }
 
+/** Rețelele masivelor de pe telefon, ca una singură. Un drum nu trece dintr-un masiv în altul. */
+export class Retea {
+  constructor(private grafuri: Graf[]) {}
+
+  private locuri(lon: number, lat: number, maxim: number) {
+    return this.grafuri.flatMap((graf) => { const l = graf.prinde(lon, lat, maxim); return l ? [{ graf, l }] : []; }).sort((x, y) => x.l.distanta - y.l.distanta);
+  }
+  prinde(lon: number, lat: number, maxim: number): Punct | null { return this.locuri(lon, lat, maxim)[0]?.l.punct ?? null; }
+  felul(lon: number, lat: number, maxim: number): number { const o = this.locuri(lon, lat, maxim)[0]; return o ? o.graf.felul(o.l) : LIBER; }
+  ruta(a: { lon: number; lat: number }, b: { lon: number; lat: number }, maxim: number, pref: Preferinte): Segment | null {
+    const la = this.locuri(b.lon, b.lat, maxim);
+    // Masivele vecine se suprapun la margine, deci un punct poate fi în două rețele: o luăm pe cea care le are pe amândouă.
+    for (const x of this.locuri(a.lon, a.lat, maxim)) for (const y of la) if (x.graf === y.graf) { const r = x.graf.ruta(x.l, y.l, pref); if (r) return r; }
+    return null;
+  }
+}
+
 /** Coadă cu priorități, pe un heap binar. */
 class Coada {
   private c: number[] = []; private n: number[] = [];
