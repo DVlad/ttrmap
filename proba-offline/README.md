@@ -26,6 +26,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `date/inchideri.py` | potecile închise, scrise de mână după anunțurile Salvamont, în `public/inchideri.json`; telefoanele iau singure lista nouă de pe site |
 | `src/main.ts` | ecranele |
 | `src/stil.css`, `src/tema.ts`, `src/ui.ts`, `src/fonturi/` | stilul TTR („Apus”): culorile temei închise și deschise, cerul din capul ecranelor, meniul, fonturile Manrope și Sora (OFL), doar cu literele de aici |
+| `src/iconita.svg`, `native/iconita/` | iconița, pentru browser și pentru Android; **același desen în două forme, se schimbă împreună** |
 | `src/an.ts` | „Anul tău pe munte”: turele înregistrate și ieșirile la care ai fost, desenate ca o creastă; profilele lor stau doar pe telefon, în `amprente.json` |
 | `src/varfuri.ts` | vârfurile atinse, din `public/nume.json`, la cel mult 75 m de drum; deocamdată doar din România |
 | `src/soare.ts` | răsăritul și apusul, calculate pe telefon, și cu cât ajungi înainte de întuneric |
