@@ -1,5 +1,5 @@
 // Rulează după `npx cap add android`: pune codul nativ, permisiunile și semnătura probei în proiectul generat.
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const rad = new URL("../", import.meta.url);
 const cale = (p) => new URL(p, rad);
@@ -31,7 +31,17 @@ schimba("android/app/src/main/AndroidManifest.xml", `android:host="cont"`, "    
 // Fără asta, de la Android 11 încolo aplicația nu vede vocea telefonului.
 schimba("android/app/src/main/AndroidManifest.xml", "TTS_SERVICE", "</manifest>",
   `    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>`);
-const VERSIUNE = "versionCode 25";
+const VERSIUNE = "versionCode 26";
 schimba("android/app/build.gradle", VERSIUNE, /versionCode \d+/, VERSIUNE);
 // Build release, semnat cu cheia de debug: e doar o probă, nu ajunge în magazin.
 schimba("android/app/build.gradle", "signingConfig signingConfigs.debug", "        release {\n", "        release {\n            signingConfig signingConfigs.debug\n");
+// Iconița: desenul Capacitor pleacă de tot. Android 8+ ia desenele vectoriale, cele mai vechi un singur PNG.
+const RES = "android/app/src/main/res/";
+for (const d of readdirSync(cale(RES))) for (const f of readdirSync(cale(RES + d))) if (/^(ic_launcher|splash)/.test(f)) rmSync(cale(`${RES}${d}/${f}`));
+for (const n of ["iconita_fundal", "iconita_loc", "iconita_semn"]) copyFileSync(cale(`native/iconita/${n}.xml`), cale(`${RES}drawable/${n}.xml`));
+for (const n of ["ic_launcher", "ic_launcher_round"]) {
+  copyFileSync(cale("native/iconita/ic_launcher.xml"), cale(`${RES}mipmap-anydpi-v26/${n}.xml`));
+  copyFileSync(cale("native/iconita/iconita.png"), cale(`${RES}mipmap-xxxhdpi/${n}.png`));
+}
+// Cât pornește se vede iconița pe fondul aplicației.
+schimba(`${RES}values/styles.xml`, "windowSplashScreenBackground", `<item name="android:background">@drawable/splash</item>`, `<item name="windowSplashScreenBackground">#0D0F12</item>\n        <item name="android:background">#0D0F12</item>`);
