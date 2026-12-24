@@ -5,7 +5,7 @@ import { cumulat, type Punct } from "./geo";
 import { BALEA, deseneaza, monteaza } from "./harta";
 import { cereLoc, desface, desfaLinia, eSecret, idLoc, type TraseuTrimis, type Viu } from "./loc";
 import { Marcaje } from "./marcaje";
-import type { Masiv } from "./pachet";
+import type { Masiv, Tara } from "./pachet";
 import { durata, km } from "./profil";
 import type { Raport } from "./raport";
 import { Urmarire, type Stare } from "./urmarire";
@@ -25,6 +25,8 @@ let drum: Punct[] = [], dist: number[] = [], om: Marker | null = null, incadrat 
 
 const arata = (html: string) => { const e = $("#jos"); if (e.innerHTML !== html) e.innerHTML = html; };
 const SALVAMONT = `<div class="rand"><a class="buton" href="tel:0725826668">Sună Salvamont</a><a class="buton" href="tel:112">Sună la 112</a></div>`;
+/** Numărul Salvamont e bun doar în România, cu aproximație. */
+const ajutor = (l: { lon: number; lat: number }) => (l.lon > 20.2 && l.lon < 29.8 && l.lat > 43.6 && l.lat < 48.3 ? SALVAMONT : `<div class="rand"><a class="buton" href="tel:112">Sună la 112</a></div>`);
 
 function ecran() {
   if (!viu) return;
@@ -47,7 +49,7 @@ function ecran() {
   arata(`<h1>${cap}</h1><p>${spus}${abatut}</p>
     <div class="cifre">${cifre.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     <p>${pe}${traseu ? `A pornit la ${ora(traseu.inceput)}.` : ""}${faraNet ? " Acum nu ai tu internet: reîncerc." : ""}</p>
-    ${v.gata ? "" : `<h2>Dacă te îngrijorează ceva</h2><p>Spune la telefon ultimul loc: <b>${v.lat.toFixed(5)}, ${v.lon.toFixed(5)}</b>, la ${ora(v.t)}.</p>${SALVAMONT}`}`);
+    ${v.gata ? "" : `<h2>Dacă te îngrijorează ceva</h2><p>Spune la telefon ultimul loc: <b>${v.lat.toFixed(5)}, ${v.lon.toFixed(5)}</b>, la ${ora(v.t)}.</p>${ajutor(v)}`}`);
 }
 
 function harta() {
@@ -105,10 +107,19 @@ async function tura() {
 async function porneste() {
   if (!eSecret(secret)) { arata("<h1>Linkul nu e întreg</h1><p>Cere-l din nou și deschide-l exact cum l-ai primit.</p>"); return; }
   id = await idLoc(secret);
-  const { masive } = (await (await fetch("./harti/manifest.json")).json().catch(() => ({ masive: [] }))) as { masive: Masiv[] };
+  const ia = async <T>(nume: string, altfel: T): Promise<T> => { try { const r = await fetch(`./harti/${nume}`); return r.ok ? ((await r.json()) as T) : altfel; } catch { return altfel; } };
+  const [{ masive }, { tari }] = await Promise.all([ia("manifest.json", { masive: [] as Masiv[] }), ia("lume.json", { tari: [] as Tara[] })]);
+  if (tari.length) {
+    // În altă țară, hărțile stau în lista ei: întâi aflăm unde e.
+    await intreaba().catch(() => {});
+    gata = false; // un link oprit se spune mai jos, când există și harta
+    const unde = [viu, ...drum].filter((x) => !!x);
+    const l = tari.filter(({ bbox: [v, s, e, n] }) => unde.some((q) => q.lon >= v && q.lon <= e && q.lat >= s && q.lat <= n));
+    masive.push(...(await Promise.all(l.map((t) => ia(`lume-${t.id}.json`, { masive: [] as Masiv[] })))).flatMap((x) => x.masive));
+  }
   h = monteaza($("#harta"), {
     metoda: "punte", marcaje: new Marcaje([]), puncte: [], cuCabane: true, curbe: true, centru: BALEA, zoom: 6,
-    din: { masive, fisier: (nume) => new URL(nume === "romania.pmtiles" ? `./pachete/${nume}` : `./harti/${nume}`, document.baseURI).href },
+    din: { masive, lume: tari.length > 0, fisier: (nume) => new URL(nume === "romania.pmtiles" ? `./pachete/${nume}` : `./harti/${nume}`, document.baseURI).href },
   });
   new ResizeObserver(() => document.documentElement.style.setProperty("--jos", `${$("#jos").offsetHeight}px`)).observe($("#jos"));
   $("#b-centru").addEventListener("click", () => { if (viu) h.easeTo({ center: [viu.lon, viu.lat], zoom: Math.max(h.getZoom(), 14), padding: { top: 0, left: 0, right: 0, bottom: $("#jos").offsetHeight } }); });

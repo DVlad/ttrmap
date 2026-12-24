@@ -96,7 +96,7 @@ sealed class Depozit : IDisposable
         var amanate = new HashSet<string>();
         foreach (var r in rapoarte)
         {
-            if (!Reguli.Uuid(r.Id, out var id) || r.Tip == null || !Reguli.Zile.ContainsKey(r.Tip) || !Reguli.InRomania(r.Lon, r.Lat) || !Reguli.Timp(r.Creat, out var brut)) { Refuza(r.Id, "gresit"); continue; }
+            if (!Reguli.Uuid(r.Id, out var id) || r.Tip == null || !Reguli.Zile.ContainsKey(r.Tip) || !Reguli.PePamant(r.Lon, r.Lat) || !Reguli.Timp(r.Creat, out var brut)) { Refuza(r.Id, "gresit"); continue; }
             var autor = Unul("SELECT autor FROM rapoarte WHERE id = $id", ("$id", id)) as byte[];
             if (autor != null)
             {

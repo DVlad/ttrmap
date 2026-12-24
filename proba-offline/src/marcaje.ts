@@ -1,7 +1,7 @@
 import { metri, peSegment, type Punct } from "./geo";
 
 export type Forma = "banda" | "triunghi" | "cruce" | "punct" | "cerc";
-export interface TraseuMarcat { id: number; nume: string; forma: Forma; culoare: string }
+export interface TraseuMarcat { id: number; nume: string; forma: Forma; culoare: string; /** Semnul adevărat nu îl avem: forma și culoarea sunt doar o presupunere și nu se arată ca marcaj. */ aprox?: 1 }
 /** Fișierul făcut de date/marcaje.py. `t` sunt pozițiile din `trasee` care trec pe linia asta. */
 export interface PachetMarcaje { trasee: TraseuMarcat[]; linii: { t: number[]; c: [number, number][] }[] }
 
@@ -15,15 +15,19 @@ const FORME: Record<Forma, [nume: string, desen: string]> = {
 };
 const FEMININ: Record<string, string> = { roșu: "roșie", albastru: "albastră", galben: "galbenă", alb: "albă", negru: "neagră", portocaliu: "portocalie", violet: "violetă" };
 
-type Semn = Pick<TraseuMarcat, "forma" | "culoare">;
-export const cheia = (s: Semn) => `${s.forma}-${s.culoare}`;
+type Semn = Pick<TraseuMarcat, "forma" | "culoare" | "aprox">;
+/** Un traseu marcat, dar cu un semn pe care nu îl știm. */
+export const NESTIUT = "traseu-nestiut";
+export const cheia = (s: Semn) => (s.aprox ? NESTIUT : `${s.forma}-${s.culoare}`);
 const dinCheie = (k: string): Semn => { const [forma, culoare] = k.split("-") as [Forma, string]; return { forma, culoare }; };
+const CULOARE_NESTIUT = "#7a4fa3";
 export const hex = (culoare: string) => NUANTE[culoare]![0];
 export function numeSemn(k: string): string {
+  if (k === NESTIUT) return "Traseu marcat";
   const { forma, culoare } = dinCheie(k), c = NUANTE[culoare]![1];
   return `${FORME[forma][0]} ${forma === "banda" || forma === "cruce" ? FEMININ[c] ?? c : c}`;
 }
-export const semnSvg = (k: string) => { const s = dinCheie(k); return `<svg class="semn" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#fff"/><path d="${FORME[s.forma][1]}" fill="${hex(s.culoare)}"/></svg>`; };
+export const semnSvg = (k: string) => { if (k === NESTIUT) return `<svg class="semn" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#fff"/><path d="M5 20c0-7 14-5 14-16" fill="none" stroke="${CULOARE_NESTIUT}" stroke-width="3" stroke-dasharray="4 2.500"/></svg>`; const s = dinCheie(k); return `<svg class="semn" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#fff"/><path d="${FORME[s.forma][1]}" fill="${hex(s.culoare)}"/></svg>`; };
 
 /** Semnele puse unul lângă altul, ca imagine pentru hartă. Dublă rezoluție, 17 px de semn pe ecran. */
 export function imagine(chei: string[]): ImageData {
@@ -106,10 +110,11 @@ export class Marcaje {
   desen(): { linii: GeoJSON.FeatureCollection; semne: string[] } {
     const f: GeoJSON.Feature[] = [], semne = new Set<string>();
     for (const l of this.linii) {
-      const chei = [...new Set(l.t.map((i) => cheia(this.trasee[i]!)))].sort(), culori = [...new Set(chei.map((k) => dinCheie(k).culoare))];
+      const chei = [...new Set(l.t.map((i) => cheia(this.trasee[i]!)))].sort(), culori = [...new Set(chei.map((k) => (k === NESTIUT ? CULOARE_NESTIUT : hex(dinCheie(k).culoare))))];
       const geometry: GeoJSON.LineString = { type: "LineString", coordinates: l.p.map((q) => [q.lon, q.lat]) };
-      culori.forEach((c, i) => f.push({ type: "Feature", properties: { culoare: hex(c), loc: i - (culori.length - 1) / 2 }, geometry }));
-      const id = chei.join("+");
+      culori.forEach((c, i) => f.push({ type: "Feature", properties: { culoare: c, loc: i - (culori.length - 1) / 2 }, geometry }));
+      const id = chei.filter((k) => k !== NESTIUT).join("+");
+      if (!id) continue;
       semne.add(id); f.push({ type: "Feature", properties: { semne: id }, geometry });
     }
     return { linii: { type: "FeatureCollection", features: f }, semne: [...semne] };

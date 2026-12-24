@@ -49,7 +49,7 @@ try {
     await p.reload(); await gata(); await du(...omu.c, 14); sigur(await p.evaluate(() => JSON.stringify(window.harta.getFilter("reper-punct")).includes("alpine_hut") && !window.harta.queryRenderedFeatures({ layers: ["puncte", "izvoare"] }).length), "harta veche nu mai arată cabanele din tile-uri");
     await p.screenshot({ path: join(capturi, "9-veche.png") });
     luate.length = 0; await p.locator(".leg").click(); await f("descarca", "bucegi").click(); await gata(); await p.waitForTimeout(500);
-    sigur(luate.filter((x) => x !== "manifest.json").join() === "bucegi-puncte.json", `a luat ${luate}`); sigur(!(await p.locator(".leg").count()), "încă cere actualizare"); await du(...omu.c, 13);
+    sigur(luate.filter((x) => x !== "manifest.json" && x !== "lume.json").join() === "bucegi-puncte.json", `a luat ${luate}`); sigur(!(await p.locator(".leg").count()), "încă cere actualizare"); await du(...omu.c, 13);
   });
   await pas("fără erori în pagină", async () => sigur(!erori.length, erori.join("; ")));
 } finally { await br.close(); web.httpServer.close(); }

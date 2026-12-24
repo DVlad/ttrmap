@@ -25,7 +25,7 @@ export const GREU = 4;
 export const GRADE = ["", "ușoară", "de munte", "de munte, cu porțiuni expuse", "alpină, cu locuri unde te ții cu mâinile", "alpină grea, expusă", "alpină foarte grea, foarte expusă"] as const;
 
 /** Lunile în care sus e zăpadă: noiembrie-mai. */
-export const eIarna = (zi: Date) => zi.getMonth() >= 10 || zi.getMonth() <= 4;
+export const eIarna = (zi: Date, lat = 45) => { const l = (zi.getMonth() + (lat < 0 ? 6 : 0)) % 12; return l >= 10 || l <= 4; };
 /** Azi e închis? O închidere de iarnă ține în lunile ei, în fiecare an. */
 export function inchisAcum(i: Inchidere, zi: Date): boolean {
   if (i.luni) return i.luni.includes(zi.getMonth() + 1);
@@ -141,9 +141,9 @@ export function* esantion(p: readonly Punct[], pas: number): Generator<{ lon: nu
 const CHEIE = "inchideri";
 const bune = (x: unknown): x is Inchideri => !!x && typeof (x as Inchideri).v === "string" && Array.isArray((x as Inchideri).linii) && (x as Inchideri).linii.every((l) => Array.isArray(l.q) && typeof l.nume === "string" && typeof l.adresa === "string");
 /** Ce e pe telefon: lista venită cu aplicația sau una mai nouă, luată de pe site. */
-export async function citesteGreu(): Promise<Greu> {
+export async function citesteGreu(deAfara: readonly LinieGrea[] = []): Promise<Greu> {
   const ia = async <T>(n: string) => { const r = await fetch(`./${n}.json`); if (!r.ok) throw new Error(`Nu pot citi ${n}.json.`); return (await r.json()) as T; };
-  const [d, i] = await Promise.all([ia<Dificil>("dificil"), ia<Inchideri>("inchideri")]);
+  const [ro, i] = await Promise.all([ia<Dificil>("dificil"), ia<Inchideri>("inchideri")]), d = { ...ro, linii: [...ro.linii, ...deAfara] };
   try { const n: unknown = JSON.parse(localStorage.getItem(CHEIE) ?? "null"); if (bune(n) && n.v > i.v) return new Greu(d, n); } catch { /* copie stricată: rămâne cea din aplicație */ }
   return new Greu(d, i);
 }

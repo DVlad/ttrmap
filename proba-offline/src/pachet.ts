@@ -8,7 +8,11 @@ export type Metoda = "punte" | "direct";
 
 interface Fisier { nume: string; octeti: number; sha256: string }
 type Dreptunghi = [vest: number, sud: number, est: number, nord: number];
-export interface Masiv { id: string; nume: string; /** Grupa din lista de hărți. */ zona?: string; bbox: Dreptunghi; fisiere: Fisier[] }
+export interface Masiv { id: string; nume: string; /** Grupa din lista de hărți. */ zona?: string; /** Codul țării, doar la bucățile din afara României. */ tara?: string; bbox: Dreptunghi; fisiere: Fisier[] }
+/** O țară din lume.json. Bucățile ei stau în lume-<id>.json și se cer abia când le vrea cineva: în toată lumea sunt mii. */
+export interface Tara { id: string; nume: string; bbox: Dreptunghi; bucati: number; octeti: number }
+/** `baza`: harta lumii la zoom mic, luată odată cu prima bucată din afara țării. */
+interface Lume { baza: Fisier; tari: Tara[] }
 interface Manifest { baza: Fisier; masive: Masiv[] }
 
 const DOSAR = "pachete";
@@ -49,10 +53,21 @@ let catalog: Manifest = { baza: { nume: "", octeti: 0, sha256: "" }, masive: [] 
 let puse = dinMemorie<Masiv[]>("puse", []);
 function tinePuse(l: Masiv[]) { puse = l; localStorage.setItem("puse", JSON.stringify(l)); }
 
+let lume = dinMemorie<Lume | null>("lume", null);
+const aduse = new Map<string, Masiv[]>();
+export const tari = (): readonly Tara[] => lume?.tari ?? [];
+/** Bucățile unei țări, dacă lista ei a venit deja. */
+export const dinTara = (id: string) => aduse.get(id);
+export const BAZA_LUMII = "lume-baza.pmtiles";
+export const areLumea = () => BAZA_LUMII in scrise;
+
 export const instalate = () => puse;
 export const peTelefon = (id: string) => puse.some((m) => m.id === id);
 /** Cele din catalog, plus cele de pe telefon pe care catalogul nu le mai are. */
-export const masive = () => [...catalog.masive, ...puse.filter((m) => !catalog.masive.some((x) => x.id === m.id))];
+export function masive(): Masiv[] {
+  const l = [...catalog.masive, ...[...aduse.values()].flat()], are = new Set(l.map((m) => m.id));
+  return [...l, ...puse.filter((m) => !are.has(m.id))];
+}
 export const octeti = (m: Masiv) => m.fisiere.reduce((s, f) => s + f.octeti, 0);
 export const inMasiv = (m: Masiv, lon: number, lat: number) => lon > m.bbox[0] && lon < m.bbox[2] && lat > m.bbox[1] && lat < m.bbox[3];
 export const areHarta = (lon: number, lat: number) => puse.some((m) => inMasiv(m, lon, lat));
@@ -62,18 +77,50 @@ export const areVersiuneNoua = (m: Masiv) => peTelefon(m.id) && deLuat(m).length
 // ---------- de unde se descarcă ----------
 /** Aplicația le ia de pe site; în browser, hărțile vin de pe același server ca pagina. */
 const ADRESA = nativ ? "https://harta.ttr.quest/harti" : new URL("./harti", document.baseURI).href;
+const bun = (f: Fisier) => /^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(f.nume) && f.octeti > 0 && /^[0-9a-f]{64}$/.test(f.sha256);
+const RASPUNS_GRESIT = "Serverul de hărți a trimis un răspuns greșit. Mai încearcă mai târziu.";
 function manifestBun(t: string): Manifest {
-  const bun = (f: Fisier) => /^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(f.nume) && f.octeti > 0 && /^[0-9a-f]{64}$/.test(f.sha256);
   try {
     const m = JSON.parse(t) as Manifest;
     if (m.masive.length && m.masive.every((x) => /^[a-z0-9-]+$/.test(x.id) && typeof x.nume === "string" && (x.zona === undefined || typeof x.zona === "string") && x.bbox.length === 4 && x.bbox.every(Number.isFinite) && x.fisiere.length && x.fisiere.every(bun))) return m;
   } catch { /* nu e manifestul nostru */ }
-  throw new Error("Serverul de hărți a trimis un răspuns greșit. Mai încearcă mai târziu.");
+  throw new Error(RASPUNS_GRESIT);
 }
 /** Ce hărți are serverul acum. */
 export async function iaCatalog() {
   const { text } = await descarcare.text({ adresa: `${ADRESA}/manifest.json` });
   catalog = { ...manifestBun(text), baza: catalog.baza };
+  await iaLumea();
+  // Hărțile din alte țări care sunt pe telefon pot avea și ele versiuni noi.
+  await Promise.all([...new Set(puse.flatMap((m) => m.tara ?? []))].map((t) => iaTara(t).catch(() => {})));
+}
+export function lumeBuna(t: string): Lume | null {
+  try {
+    const l = JSON.parse(t) as Lume;
+    if (bun(l.baza) && l.baza.nume === BAZA_LUMII && l.tari.every((x) => /^[a-z]{2}$/.test(x.id) && typeof x.nume === "string" && x.bbox.length === 4 && x.bbox.every(Number.isFinite) && x.bucati > 0 && x.octeti > 0)) return l;
+  } catch { /* nu e lista noastră */ }
+  return null;
+}
+/** Un server fără hărțile lumii răspunde cu 404: rămâne ce se știa, iar România merge oricum. */
+async function iaLumea() {
+  const l = await descarcare.text({ adresa: `${ADRESA}/lume.json` }).then((r) => lumeBuna(r.text), () => null);
+  if (l) { lume = l; localStorage.setItem("lume", JSON.stringify(l)); }
+}
+export async function iaTara(id: string): Promise<Masiv[]> {
+  const are = aduse.get(id);
+  if (are) return are;
+  if (!/^[a-z]{2}$/.test(id)) throw new Error(RASPUNS_GRESIT);
+  const l = manifestBun((await descarcare.text({ adresa: `${ADRESA}/lume-${id}.json` })).text).masive.map((m) => ({ ...m, tara: id }));
+  aduse.set(id, l);
+  return l;
+}
+/** Hărțile dintr-un loc, și dacă lista țării nu a venit încă. Fără semnal, cele știute. */
+export async function hartiLa(lon: number, lat: number): Promise<Masiv[]> {
+  const aici = () => masive().filter((m) => inMasiv(m, lon, lat));
+  if (aici().length) return aici();
+  const l = tari().filter(({ bbox: [v, s, e, n] }) => lon >= v && lon <= e && lat >= s && lat <= n);
+  await Promise.all(l.map((t) => iaTara(t.id).catch(() => {})));
+  return aici();
 }
 
 // ---------- pe telefon ----------
@@ -129,16 +176,18 @@ export async function pregateste(): Promise<number> {
     for (const m of puse) if ((await Promise.all(m.fisiere.map(async (f) => (nativ ? (await marime(`${DOSAR}/${f.nume}`)) === f.octeti : exista(f))))).every(Boolean)) bune.push(m);
     if (bune.length !== puse.length) tinePuse(bune);
   }
+  if (!nativ && lume && areLumea()) await exista(lume.baza);
   return lucrat ? performance.now() - start : 0;
 }
 
 /** Descarcă masivul, sau doar fișierele lui care s-au schimbat. `spune` primește cât la sută e gata. */
 export async function descarcaMasiv(id: string, spune: (procent: number) => void) {
   await iaCatalog();
-  const m = catalog.masive.find((x) => x.id === id);
+  const deAfara = puse.find((x) => x.id === id)?.tara ?? [...aduse].find(([, l]) => l.some((x) => x.id === id))?.[0];
+  const m = (deAfara ? await iaTara(deAfara) : catalog.masive).find((x) => x.id === id);
   if (!m) throw new Error("Serverul nu mai are harta asta.");
   const lipsa: Fisier[] = [];
-  for (const f of m.fisiere) if (!(await exista(f))) lipsa.push(f);
+  for (const f of [...(m.tara && lume ? [lume.baza] : []), ...m.fisiere]) if (!(await exista(f))) lipsa.push(f);
   const total = lipsa.reduce((s, f) => s + f.octeti, 0) || 1;
   let gata = 0;
   const l = await descarcare.addListener("progres", (p) => { if (p.nume === lipsa[0]?.nume) spune(Math.min(100, Math.round(((gata + p.octeti) / total) * 100))); });
@@ -157,6 +206,7 @@ export const opresteDescarcarea = () => descarcare.opreste();
 export async function scoateMasiv(m: Masiv) {
   tinePuse(puse.filter((x) => x.id !== m.id));
   for (const f of m.fisiere) await arunca(f.nume);
+  if (areLumea() && !puse.some((x) => x.tara)) await arunca(BAZA_LUMII);
 }
 export async function stergeTot() {
   localStorage.removeItem("scrise"); localStorage.setItem("puse", "[]");

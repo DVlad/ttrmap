@@ -82,10 +82,10 @@ public class Teste : IAsyncLifetime
     [Theory]
     [InlineData("tip", "\"balaur\"")]
     [InlineData("tip", "null")]
-    [InlineData("lon", "19.99")]
-    [InlineData("lon", "30.01")]
-    [InlineData("lat", "43.49")]
-    [InlineData("lat", "48.51")]
+    [InlineData("lon", "-180.01")]
+    [InlineData("lon", "180.01")]
+    [InlineData("lat", "-85.01")]
+    [InlineData("lat", "85.01")]
     [InlineData("lat", "null")]
     [InlineData("lon", "1e999")]
     [InlineData("creat", "null")]
@@ -112,7 +112,7 @@ public class Teste : IAsyncLifetime
     {
         var a = b.Telefon();
         JsonObject x = a.Raport(), y = a.Raport();
-        (x["lon"], x["lat"], y["lon"], y["lat"]) = (20, 43.5, 30, 48.5);
+        (x["lon"], x["lat"], y["lon"], y["lat"]) = (-180, -85, 180, 85);
         x["creat"] = b.Ceas.Acum - 10.4;
         Assert.Equal(2, (await a.Sinc([x, y])).Rapoarte.Count);
     }

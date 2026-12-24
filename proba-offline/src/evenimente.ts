@@ -123,7 +123,7 @@ export function citesteRaspuns(j: unknown): Raspuns | null {
     ora: nr(r.ora, 1, 1e15) ? r.ora : null, baza: r.baza, seq: r.seq as number, capat: r.capat === true, mai: r.mai === true,
     refuzate: (r.refuzate as (Raspuns["refuzate"][number] | null)[]).flatMap((x) => (typeof x?.id === "string" && ["limita", "gresit", "blocat"].includes(x.motiv) ? { id: x.id, motiv: x.motiv } : [])),
     rapoarte: (r.rapoarte as (Eveniment | null)[]).flatMap((x) => {
-      if (!x || typeof x.id !== "string" || !ID.test(x.id) || !eTip(x.tip) || !nr(x.lon, 20, 30) || !nr(x.lat, 43.5, 48.5) || typeof x.nota !== "string") return [];
+      if (!x || typeof x.id !== "string" || !ID.test(x.id) || !eTip(x.tip) || !nr(x.lon, -180, 180) || !nr(x.lat, -85, 85) || typeof x.nota !== "string") return [];
       if (![x.creat, x.confirmat, x.da, x.nu].every((v) => nr(v, 0, 1e15))) return [];
       return { id: x.id, tip: x.tip, lon: x.lon, lat: x.lat, nota: curat(x.nota), creat: x.creat, confirmat: x.confirmat, da: x.da, nu: x.nu, gata: x.gata === true, trimis: true, meu: x.meu === true };
     }),
