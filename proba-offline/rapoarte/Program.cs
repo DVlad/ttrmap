@@ -174,6 +174,13 @@ static class Program
             h.Response.StatusCode = c == null ? 400 : iesiri.Scoate(c);
         }));
 
+        app.MapPost("/api/iesire/chat", Cerere(async (h, ip) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.CereChat, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : iesiri.Chat(c, () => limite.Vot(ip), () => limite.Mesaj(ip));
+            await Raspunde(h, cod, r, Json.Scurt.VazutChat);
+        }));
+
         // Butonul „Intră cu TTR” apare abia când răspunsul e „da”.
         app.MapGet("/api/cont", (RequestDelegate)(h =>
         {

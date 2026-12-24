@@ -50,6 +50,8 @@ sealed record Raspuns(long Ora, string Baza, long Seq, bool Capat, bool Mai, IRe
 [JsonSerializable(typeof(RaspundeIesire))]
 [JsonSerializable(typeof(OraIesire))]
 [JsonSerializable(typeof(VazutIesire))]
+[JsonSerializable(typeof(CereChat))]
+[JsonSerializable(typeof(VazutChat))]
 [JsonSerializable(typeof(IntraCont))]
 [JsonSerializable(typeof(CereCont))]
 [JsonSerializable(typeof(Bilet))]

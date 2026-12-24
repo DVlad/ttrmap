@@ -8,7 +8,7 @@ static class Reguli
 {
     public const long Minut = 60_000, Zi = 86_400_000;
     public const int MaxElemente = 50, MaxOcteti = 64 * 1024, MaxNota = 160, Pagina = 500;
-    public const int RapoartePeTelefon = 30, VoturiPeTelefon = 200, RapoartePeIp = 300, VoturiPeIp = 1000, CereriPeIp = 60, LinkuriPeIp = 100;
+    public const int RapoartePeTelefon = 30, VoturiPeTelefon = 200, RapoartePeIp = 300, VoturiPeIp = 1000, CereriPeIp = 60, LinkuriPeIp = 100, MesajePeIp = 2000;
     public const int ZileTrecut = 30, ZilePastrate = 90, Copii = 7;
     /// Discul e comun cu alte site-uri, iar copiile înseamnă încă de șapte ori atât.
     public const long MaxBaza = 100 * 1024 * 1024;

@@ -29,7 +29,7 @@ sealed class Limite(TimeProvider timp, int maxAdrese = 20_000)
     sealed class Adresa
     {
         public readonly Fereastra Cereri = new(12, 5_000);
-        public Fereastra? Rapoarte, Voturi, Linkuri;
+        public Fereastra? Rapoarte, Voturi, Linkuri, Mesaje;
         public long Ultima, UltimaScriere = long.MinValue / 2;
     }
 
@@ -79,6 +79,17 @@ sealed class Limite(TimeProvider timp, int maxAdrese = 20_000)
             var a = Gaseste(ip, acum);
             a.UltimaScriere = acum;
             return (a.Linkuri ??= new(24, 3_600_000)).Ia(acum, Reguli.LinkuriPeIp);
+        }
+    }
+
+    public bool Mesaj(ulong ip)
+    {
+        lock (_lacat)
+        {
+            var acum = Acum;
+            var a = Gaseste(ip, acum);
+            a.UltimaScriere = acum;
+            return (a.Mesaje ??= new(24, 3_600_000)).Ia(acum, Reguli.MesajePeIp);
         }
     }
 
