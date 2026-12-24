@@ -19,6 +19,7 @@ for (const d of readdirSync(pachete).sort()) {
   if (!existsSync(g)) continue; // încă se lucrează la el
   const { id, nume: n, tara, bbox, fisiere } = JSON.parse(readFileSync(g, "utf8"));
   if (!/^[A-Z]{2}$/.test(tara ?? "")) { faraTara++; continue; }
+  if (tara === "RO") continue; // România are masivele ei, în manifest.json
   const t = tara.toLowerCase(), l = tari.get(t) ?? tari.set(t, []).get(t);
   l.push({ id, nume: n, bbox, fisiere });
   if (leaga) for (const f of fisiere) pune(join(pachete, d, f.nume), f.nume);
