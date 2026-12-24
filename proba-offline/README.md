@@ -21,6 +21,8 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/loc.ts`, `src/distribuie.ts`, `native/Distribuire.java` | locul tău văzut de cei de acasă, sigilat pe telefon; **regulile sunt în două limbi**, înțelegerea cu serverul în `rapoarte/LOCURI.md` |
 | `loc.html`, `src/acasa.ts` | pagina pe care o deschid ei din link |
 | `src/ruta.ts` | drumul de la un punct la altul: capetele prinse pe aceeași rețea, variantele, refacerea din mers (`traseuNou` în serviciul nativ) |
+| `src/greu.ts`, `date/dificil.py`, `date/greu.py` | lanțuri, scări, via ferrata și gradul potecii (SAC), din OpenStreetMap, în `public/dificil.json` |
+| `date/inchideri.py` | potecile închise, scrise de mână după anunțurile Salvamont, în `public/inchideri.json`; telefoanele iau singure lista nouă de pe site |
 | `src/main.ts` | ecranele |
 
 Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele (57, toți munții din România și câteva zone de deal) se descarcă din „Hărți” (5-22 MB fiecare, 750 MB toate): bază, relief,
@@ -142,6 +144,6 @@ cd android && ./gradlew assembleRelease
 
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
-- **Dificultatea.** Drumul găsit singur ține cont de lungime, pantă și felul potecii, nu de lanțuri, de închideri sau de zăpadă.
+- **Dificultatea.** Circa 2.800 km de poteci au un grad în OSM; pentru restul aplicația spune că nu știe. Închiderile sunt doar cele anunțate și trecute în `date/inchideri.py`: Prahova, Neamț și creasta Pietrei Craiului. Zăpada nu se știe.
 - **Indicații la intersecții.** Navigarea urmează linia și anunță abaterea, dar nu spune „la stânga”.
 - **iOS** și consumul de baterie.

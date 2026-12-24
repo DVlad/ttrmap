@@ -24,6 +24,11 @@ export -f unul
 # Câte trei deodată. Dacă unul nu iese, motivul e în date/lucru/<id>.log.
 xargs -P 3 -L 1 bash -euo pipefail -c 'unul "$@"' _ "$sursa" "$lucru" "$py" "$dem" < "$lucru/masive.txt"
 "$py" date/marcaje.py --planeta "$3" --overture "$4" "$dem"/*.tif
+# Potecile marcate rămân în rețea și dacă au access=no, deci rețeaua se face din nou, acum că știm marcajele.
+cut -d' ' -f1 "$lucru/masive.txt" | xargs -P 3 -I{} "$py" date/graf.py --tiles "$lucru/{}.pmtiles" --out "harti/{}-graf.bin" --marcate "harti/{}-marcaje.json" "$dem"/*.tif
+"$py" date/dificil.py --planeta "$3"
+"$py" date/greu.py --planeta "$3" --overture "$4"
+"$py" date/inchideri.py
 "$py" date/puncte.py --overture "$4" "$dem"/*.tif
 "$py" date/nume.py
 node date/manifest.mjs

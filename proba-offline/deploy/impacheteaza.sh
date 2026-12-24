@@ -24,7 +24,7 @@ file -b "$api/Rapoarte" | grep -q 'ELF 64-bit.*x86-64' || stop "rapoarte/publica
 umask 022
 mkdir -p "$p/site/apk" "$p/api"
 cp "$rad/deploy/docker-compose.yml" "$rad/deploy/Caddyfile" "$p/"
-cp "$rad/dist/index.html" "$rad/dist/loc.html" "$rad/dist/nume.json" "$p/site/"
+cp "$rad/dist/index.html" "$rad/dist/loc.html" "$rad/dist/nume.json" "$rad/dist/dificil.json" "$rad/dist/inchideri.json" "$p/site/"
 cp -r "$rad/dist/assets" "$rad/dist/maplibre" "$p/site/"
 cp "$apk" "$p/site/apk/harta.apk"
 install -m 755 "$api/Rapoarte" "$p/api/Rapoarte"
@@ -36,6 +36,8 @@ rau=$(find "$p" \( -name '*.db*' -o -name '*.sqlite*' -o -name 'date*' -o -name 
 (cd "$p" && find . -type f ! -name 'SHA256SUMS*' -printf '%P\n' | LC_ALL=C sort | xargs -d '\n' sha256sum > SHA256SUMS)
 mkdir -p "$p/site/harti" "$p/site/pachete"
 cp "$rad"/harti/manifest.json "$rad"/harti/*-puncte.json "$p/site/harti/"
+# Hărțile schimbate față de cele de pe site, dacă sunt: HARTI="fagaras-graf.bin bucegi-graf.bin".
+for f in ${HARTI:-}; do cp "$rad/harti/$f" "$p/site/harti/"; done
 cp "$rad/public/pachete/manifest.json" "$p/site/pachete/"
 # Hărțile mari nu sunt în pachet, dar lista lor arată dacă cele de pe server sunt cele cu care s-a făcut aplicația.
 if [ -f "$rad/harti/manifest.json" ] && [ -f "$rad/public/pachete/manifest.json" ]; then

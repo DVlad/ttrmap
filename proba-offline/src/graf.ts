@@ -1,4 +1,5 @@
-import { intre, metri, peSegment, type Punct } from "./geo";
+import { azimut, intre, metri, peSegment, type Punct } from "./geo";
+import { esantion } from "./greu";
 
 /** Felul drumului, în ordinea din date/graf.py. `LIBER` e linia dreaptă trasă de om, în afara rețelei. */
 export const FEL = ["Potecă", "Drum forestier", "Drum", "Șosea", "Linie dreaptă"] as const;
@@ -16,6 +17,15 @@ const PENALIZARE = { poteci: [1, 1.35, 2, 4], usor: [1, 1.05, 1.2, 1.8], scurt: 
 
 /** Latura celulelor în care căutăm aceeași intersecție în rețeaua vecină, în 1e-6 grade: peste 2 m. */
 const LEGATURA = 40;
+
+/** De câte ori mai scump e un drum închis azi: se ia doar dacă altul nu există. Și de câte ori, la „Mai ușor”, unul cu lanțuri sau expus. */
+const INCHIS = 25, GREA = 5;
+/** În orice fel de drum: gradul 5 se ia doar dacă scurtează mult, iar gradul 6 și via ferrata sunt mai rele decât o potecă închisă. */
+const EXPUSA = 4, EXTREMA = 60;
+/** Potecile fără marcaj pot fi văi de abrupt. Drumul găsit singur le ia doar dacă scurtează mult, iar iarna, sus, unde curg avalanșele, aproape deloc. */
+const NEMARCATA = 1.6, NEMARCATA_IARNA = 20, SUS = 1500;
+/** Porțiunile de ocolit, din greu.ts. */
+export interface DeOcolit { inchise: { puncte: Punct[] }[]; grele: { puncte: Punct[] }[]; expuse?: { puncte: Punct[] }[]; extreme?: { puncte: Punct[] }[]; marcata?: (lon: number, lat: number) => boolean; iarna?: boolean }
 
 /** Un fișier făcut de date/graf.py. */
 function citeste(date: ArrayBuffer) {
@@ -39,6 +49,8 @@ export class Graf {
   private grila = new Map<number, number[]>();
   private costuri = new Map<string, { dus: Float32Array; intors: Float32Array; minim: number }>();
   private nodLoc: Uint32Array;
+  /** Pe muchie: 1 = închisă azi, 2 = grea, 4 = potecă fără marcaj, 8 = la fel, sus și iarna, 16 = expusă, 32 = extremă. */
+  private semne: Uint8Array;
   /** Pentru fiecare nod, bucata de rețea din care face parte: între două bucăți nu e drum. */
   private insula: Uint32Array | null = null;
 
@@ -73,7 +85,7 @@ export class Graf {
       }
       m0 += p.a.length; p0 += p.lon.length;
     }
-    this.lung = new Float32Array(cap.muchii);
+    this.lung = new Float32Array(cap.muchii); this.semne = new Uint8Array(cap.muchii);
     this.nodLoc = new Uint32Array(cap.noduri);
     this.capat = new Uint32Array(cap.noduri + 1);
     for (let m = 0; m < cap.muchii; m++) {
@@ -105,9 +117,10 @@ export class Graf {
     return bun;
   }
   private injur(lon: number, lat: number, maxim: number, f: (l: Loc) => void) {
-    const r = Math.ceil((maxim + 30) / 230);
-    for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) {
-      const l = this.grila.get(this.celula(lon + x * CELULA, lat + y * CELULA));
+    // Bucățile stau în celula primului lor punct și au cel mult 30 m.
+    const dy = (maxim + 32) / 111000, dx = dy / Math.cos((lat * Math.PI) / 180), f0 = (v: number) => Math.floor(v / CELULA);
+    for (let x = f0(lon - dx); x <= f0(lon + dx); x++) for (let y = f0(lat - dy); y <= f0(lat + dy); y++) {
+      const l = this.grila.get(x * 100000 + y);
       if (!l) continue;
       for (let k = 0; k < l.length; k += 2) {
         const i = l[k + 1]!, A = this.p(i), B = this.p(i + 1), { t, d } = peSegment(lon, lat, A, B);
@@ -135,6 +148,29 @@ export class Graf {
   /** Felul drumului de lângă un loc, sau `LIBER` dacă nu e niciunul la `maxim` metri. */
   felul(lon: number, lat: number, maxim: number): number { const l = this.prinde(lon, lat, maxim); return l ? this.fel[l.muchie]! : LIBER; }
 
+  /** Pune pe rețea ce e de ocolit. O muchie e atinsă dacă jumătate din ea merge pe lângă linie, în aceeași direcție. */
+  noteaza(d: DeOcolit) {
+    this.semne.fill(0); this.costuri.clear();
+    for (const [semn, linii] of [[1, d.inchise], [2, d.grele], [16, d.expuse ?? []], [32, d.extreme ?? []]] as const) {
+      const pe = new Map<number, Set<number>>();
+      for (const l of linii) for (const q of esantion(l.puncte, 12)) this.injur(q.lon, q.lat, 12, (x) => {
+        // Străzile și șoselele nu se închid odată cu poteca.
+        if (this.fel[x.muchie]! >= 2) return;
+        const u = Math.abs(azimut(this.p(x.i), this.p(x.i + 1)) - q.sens) % 180;
+        if (Math.min(u, 180 - u) > 45) return;
+        let s = pe.get(x.muchie);
+        if (!s) pe.set(x.muchie, (s = new Set()));
+        s.add(x.i);
+      });
+      for (const [m, s] of pe) { let atins = 0; for (const i of s) atins += this.pas(i); if (atins > this.lung[m]! / 2) this.semne[m]! |= semn; }
+    }
+    if (d.marcata) for (let m = 0; m < this.a.length; m++) {
+      if (this.fel[m] !== 0) continue;
+      const i = (this.start[m]! + this.start[m + 1]! - 1) >> 1;
+      if (!d.marcata((this.lon[i]! + this.lon[i + 1]!) / 2e6, (this.lat[i]! + this.lat[i + 1]!) / 2e6)) this.semne[m]! |= d.iarna && this.ele[i]! / 10 > SUS ? 8 : 4;
+    }
+  }
+
   private cost(pref: Preferinte) {
     const cheie = `${pref.mod}${pref.faraSosele}`;
     const gata = this.costuri.get(cheie);
@@ -147,6 +183,11 @@ export class Graf {
       const l = this.lung[m]!, f = this.fel[m]!;
       let k: number = PENALIZARE[pref.mod][f]!;
       if (pref.faraSosele && f === 3) k *= 12;
+      if (this.semne[m]! & 1) k *= INCHIS;
+      if (this.semne[m]! & 32) k *= EXTREMA; else if (this.semne[m]! & 16) k *= EXPUSA;
+      if (this.semne[m]! & 4 && pref.mod !== "scurt") k *= NEMARCATA;
+      if (this.semne[m]! & 8) k *= NEMARCATA_IARNA;
+      if (this.semne[m]! & 2 && pref.mod === "usor") k *= GREA;
       // Secunde de mers: 4,2 km/h pe plat, plus urcarea și coborârea. „Ușor” plătește urcarea de trei ori.
       const urc = pref.mod === "scurt" ? 0 : pref.mod === "usor" ? 30 : 10, cob = pref.mod === "scurt" ? 0 : pref.mod === "usor" ? 6 : 3;
       dus[m] = (l / 1.167 + sus * urc + jos * cob) * k;
@@ -233,7 +274,10 @@ const CATE = 4;
 export class Retea {
   private care: number[] = [];
   private graf: Promise<Graf> = Promise.resolve(new Graf());
-  constructor(private surse: readonly SursaGraf[]) {}
+  /** `ocoleste` se cere din nou la fiecare rețea: ce e închis azi se poate schimba. */
+  constructor(private surse: readonly SursaGraf[], private ocoleste: () => DeOcolit | null = () => null) {}
+  /** Lista s-a schimbat: rețeaua deja citită o ia și ea. */
+  async noteaza() { const g = await this.graf, d = this.ocoleste(); if (d) g.noteaza(d); }
 
   /** Rețeaua din jurul punctelor. Cu `legate`, și cea dintre fiecare punct și următorul. */
   pentru(puncte: readonly LocHarta[], legate = false): Promise<Graf> {
@@ -250,7 +294,7 @@ export class Retea {
     if ([...vrute].every((i) => this.care.includes(i))) return this.graf;
     const care = [...vrute, ...this.care.filter((i) => !vrute.has(i))].slice(0, Math.max(CATE, vrute.size));
     this.care = care;
-    const g = Promise.all(care.map((i) => this.surse[i]!.ia())).then((l) => new Graf(...l));
+    const g = Promise.all(care.map((i) => this.surse[i]!.ia())).then((l) => { const r = new Graf(...l), d = this.ocoleste(); if (d) r.noteaza(d); return r; });
     g.catch(() => { if (this.graf === g) this.care = []; });
     return (this.graf = g);
   }

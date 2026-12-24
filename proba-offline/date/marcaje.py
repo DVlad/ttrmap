@@ -103,10 +103,10 @@ def relatii(zi: str) -> list[dict]:
 
 
 # ---------- geometria ----------
-def drumuri(versiune: str, masive: list[dict], vrute: set[int]) -> tuple[np.ndarray, np.ndarray]:
+def drumuri(versiune: str, masive: list[dict], vrute: set[int], nume: str = "drumuri") -> tuple[np.ndarray, np.ndarray]:
     """Way-urile din relații care ating masivele: id-ul și bucățile lor de linie. Citirea durează zece minute pentru toată țara, deci rămâne în date/lucru."""
     cadru = [f(m["bbox"][i] for m in masive) for i, f in enumerate((min, min, max, max))]
-    gata = LUCRU / f"drumuri-{versiune}.parquet"
+    gata = LUCRU / f"{nume}-{versiune}.parquet"
     if gata.exists():
         t = pq.read_table(gata)
         vechi = json.loads(t.schema.metadata[b"cadru"])

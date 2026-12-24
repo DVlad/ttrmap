@@ -75,6 +75,14 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 .capete svg { width: 24px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .variante small { display: block; font-weight: 400; font-size: 12px; margin-top: 3px; font-variant-numeric: tabular-nums; }
 .variante button { min-height: 52px; }
+.pericole { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pericole li { padding: 10px 14px; border-radius: 12px; background: #3a2f1c; line-height: 1.45; font-size: 14px; }
+.pericole li.inchis { background: #6d2129; }
+.pericole b { display: block; }
+.pericole small { display: block; margin-top: 4px; font-size: 12px; opacity: 0.85; }
+.pericole a { color: inherit; }
+.variante em { font-style: normal; color: #ff9da6; }
+.variante [aria-pressed="true"] em { color: #a31f2d; }
 .reper.capat { pointer-events: none; }
 .reper.ales span { background: #c98a3e; color: #15181c; }
 .eu { width: 22px; height: 22px; border-radius: 50%; background: #1a6fd6; border: 3px solid #fff; box-shadow: 0 0 0 7px #1a6fd640; }

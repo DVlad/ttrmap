@@ -18,6 +18,7 @@ p = argparse.ArgumentParser()
 p.add_argument("dem", nargs="+")
 p.add_argument("--tiles", required=True)
 p.add_argument("--out", required=True)
+p.add_argument("--marcate", help="fișierul -marcaje.json al masivului: o potecă marcată rămâne și dacă are access=no, fiindcă în OSM asta oprește adesea doar mașinile")
 a = p.parse_args()
 
 POTECA, FORESTIER, DRUM, SOSEA = range(4)
@@ -31,7 +32,9 @@ antet = Reader(MmapSource(f)).header()
 lat0 = (antet["min_lat_e7"] + antet["max_lat_e7"]) / 2e7
 K = math.cos(math.radians(lat0))  # metri adevărați din metri Mercator
 
-linii = collections.defaultdict(list)
+marcate = shapely.union_all([LineString([(math.radians(x) * 6378137 * K, math.log(math.tan(math.pi / 4 + math.radians(y) / 2)) * 6378137 * K) for x, y in l["c"]]) for l in json.load(open(a.marcate))["linii"]]).buffer(8) if a.marcate else box(0, 0, 0, 0)
+shapely.prepare(marcate)
+linii, salvate = collections.defaultdict(list), 0.0
 for (z, x, y), d in all_tiles(MmapSource(f)):
     if z != 15:
         continue
@@ -44,15 +47,23 @@ for (z, x, y), d in all_tiles(MmapSource(f)):
     margine = box(b.left * K, b.bottom * K, b.right * K, b.top * K)
     for o in strat["features"]:
         c = CLASA.get(o["properties"].get("kind_detail"))
-        if c is None or o["properties"].get("access") in ("private", "no"):
+        if c is None:
+            continue
+        interzis = o["properties"].get("access") in ("private", "no")
+        if interzis and (c == SOSEA or o["properties"].get("access") == "private"):
             continue
         g = o["geometry"]
         for l in g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]:
             if len(l) < 2:
                 continue
             t = LineString([((b.left + u * sx) * K, (b.top - v * sy) * K) for u, v in l]).intersection(margine)
+            if interzis:
+                if t.is_empty or t.intersection(marcate).length < 0.9 * t.length:
+                    continue
+                salvate += t.length
             linii[c] += [q for q in getattr(t, "geoms", [t]) if q.geom_type == "LineString" and q.length > 0.05]
 
+print(f"poteci marcate cu access=no, păstrate: {salvate / 1000:.1f} km")
 toate, clase = [], []
 for c, l in linii.items():
     u = shapely.set_precision(shapely.unary_union(l), 0.25)

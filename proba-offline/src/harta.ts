@@ -1,3 +1,4 @@
+import type { Punct } from "./geo";
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import contour from "maplibre-contour";
@@ -163,6 +164,16 @@ function sageata(): ImageData {
   const g = c.getContext("2d")!;
   g.strokeStyle = "#fff"; g.lineWidth = 3.5; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D("M8 4.500l6.500 6.500L8 17.500"));
   return g.getImageData(0, 0, 22, 22);
+}
+
+/** Potecile închise azi, peste marcaje și sub traseul ales. */
+export function arataInchise(h: maplibregl.Map, linii: readonly { puncte: readonly Punct[]; date: { nume: string } }[]) {
+  const date: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: linii.map((l) => ({ type: "Feature", properties: { nume: l.date.nume }, geometry: { type: "LineString", coordinates: l.puncte.map((p) => [p.lon, p.lat]) } })) };
+  const s = h.getSource("inchise") as maplibregl.GeoJSONSource | undefined;
+  if (s) { s.setData(date); return; }
+  h.addSource("inchise", { type: "geojson", data: date });
+  h.addLayer({ id: "inchise-contur", type: "line", source: "inchise", minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7, "line-opacity": 0.9 } }, "traseu-contur");
+  h.addLayer({ id: "inchise", type: "line", source: "inchise", minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": "#14171c", "line-width": 4, "line-dasharray": [1.2, 1.2] } }, "traseu-contur");
 }
 
 /** Cu un traseu ales, celelalte marcaje se estompează, ca să se vadă care e al tău. */
