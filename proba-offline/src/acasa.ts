@@ -81,7 +81,7 @@ async function intreaba() {
   decalaj = j.ora - Date.now();
   if (j.traseu) {
     traseu = await desface<TraseuTrimis>(secret, "traseu", j.traseu);
-    drum = desfaLinia(traseu.p); dist = cumulat(drum);
+    stare = null; drum = desfaLinia(traseu.p); dist = cumulat(drum);
   }
   if (j.viu) {
     viu = await desface<Viu>(secret, "viu", j.viu); nr = j.nr;

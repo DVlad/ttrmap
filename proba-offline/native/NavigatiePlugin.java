@@ -134,6 +134,21 @@ public class NavigatiePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Alt drum în aceeași tură, după ce te-ai abătut. Urma de până acum rămâne. */
+    @PluginMethod
+    public void traseuNou(PluginCall call) {
+        try {
+            File f = new File(NavigatieService.dosar(getContext()), "traseu.json");
+            org.json.JSONObject o = new org.json.JSONObject(NavigatieService.citeste(f));
+            for (String k : new String[] { "nume", "puncte", "evenimente" }) o.put(k, call.getData().get(k));
+            NavigatieService.scrie(f, o.toString());
+            NavigatieService.traseuSchimbat();
+            call.resolve();
+        } catch (IOException | JSONException e) {
+            call.reject("Nu pot schimba traseul: " + e.getMessage());
+        }
+    }
+
     /** Trimite locul, sigilat, cât merge tura. Linkul și sigilarea traseului se fac în pagină. */
     @PluginMethod
     public void distribuie(PluginCall call) {

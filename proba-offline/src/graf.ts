@@ -39,6 +39,8 @@ export class Graf {
   private grila = new Map<number, number[]>();
   private costuri = new Map<string, { dus: Float32Array; intors: Float32Array; minim: number }>();
   private nodLoc: Uint32Array;
+  /** Pentru fiecare nod, bucata de rețea din care face parte: între două bucăți nu e drum. */
+  private insula: Uint32Array | null = null;
 
   /** Mai multe fișiere devin o singură rețea: masivele vecine se suprapun, iar intersecțiile comune le leagă. */
   constructor(...date: ArrayBuffer[]) {
@@ -99,16 +101,35 @@ export class Graf {
   /** Cel mai apropiat loc de pe rețea, la cel mult `maxim` metri. */
   prinde(lon: number, lat: number, maxim = 250): Loc | null {
     let bun: Loc | null = null;
+    this.injur(lon, lat, maxim, (l) => { if (!bun || l.distanta < bun.distanta) bun = l; });
+    return bun;
+  }
+  private injur(lon: number, lat: number, maxim: number, f: (l: Loc) => void) {
     const r = Math.ceil((maxim + 30) / 230);
     for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) {
       const l = this.grila.get(this.celula(lon + x * CELULA, lat + y * CELULA));
       if (!l) continue;
       for (let k = 0; k < l.length; k += 2) {
         const i = l[k + 1]!, A = this.p(i), B = this.p(i + 1), { t, d } = peSegment(lon, lat, A, B);
-        if (d <= maxim && (!bun || d < bun.distanta)) bun = { muchie: l[k]!, i, t, punct: intre(A, B, t), distanta: d };
+        if (d <= maxim) f({ muchie: l[k]!, i, t, punct: intre(A, B, t), distanta: d });
       }
     }
-    return bun;
+  }
+
+  private insule(): Uint32Array {
+    if (this.insula) return this.insula;
+    const p = Uint32Array.from({ length: this.nodLoc.length }, (_, i) => i);
+    const cap = (n: number) => { while (p[n] !== n) { p[n] = p[p[n]!]!; n = p[n]!; } return n; };
+    for (let m = 0; m < this.a.length; m++) { const x = cap(this.a[m]!), y = cap(this.b[m]!); if (x !== y) p[x] = y; }
+    for (let n = 0; n < p.length; n++) p[n] = cap(n);
+    return (this.insula = p);
+  }
+
+  /** Ca `prinde`, dar câte un loc pentru fiecare bucată de rețea din jur. */
+  prindeToate(lon: number, lat: number, maxim: number): Map<number, Loc> {
+    const o = new Map<number, Loc>(), insula = this.insule();
+    this.injur(lon, lat, maxim, (l) => { const k = insula[this.a[l.muchie]!]!, v = o.get(k); if (!v || l.distanta < v.distanta) o.set(k, l); });
+    return o;
   }
 
   /** Felul drumului de lângă un loc, sau `LIBER` dacă nu e niciunul la `maxim` metri. */

@@ -20,6 +20,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/vreme.ts` | prognoza la pornire, sus și la capăt, direct de la Open-Meteo (gratuit doar necomercial, CC BY 4.0); ultima rămâne pe telefon |
 | `src/loc.ts`, `src/distribuie.ts`, `native/Distribuire.java` | locul tău văzut de cei de acasă, sigilat pe telefon; **regulile sunt în două limbi**, înțelegerea cu serverul în `rapoarte/LOCURI.md` |
 | `loc.html`, `src/acasa.ts` | pagina pe care o deschid ei din link |
+| `src/ruta.ts` | drumul de la un punct la altul: capetele prinse pe aceeași rețea, variantele, refacerea din mers (`traseuNou` în serviciul nativ) |
 | `src/main.ts` | ecranele |
 
 Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele (57, toți munții din România și câteva zone de deal) se descarcă din „Hărți” (5-22 MB fiecare, 750 MB toate): bază, relief,
@@ -141,4 +142,6 @@ cd android && ./gradlew assembleRelease
 
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
+- **Dificultatea.** Drumul găsit singur ține cont de lungime, pantă și felul potecii, nu de lanțuri, de închideri sau de zăpadă.
+- **Indicații la intersecții.** Navigarea urmează linia și anunță abaterea, dar nu spune „la stânga”.
 - **iOS** și consumul de baterie.

@@ -13,7 +13,7 @@ Totul stă în `locuri.db`, care nu intră în copiile zilnice. Toate cererile s
 | Cerere | Trimite | Răspuns |
 | --- | --- | --- |
 | `/api/loc/scrie` | `id`, `scriere`, `nr`, `ore`, `viu`, uneori `traseu` | `{ora, cere}`; `cere: true` = serverul nu are traseul, trimite-l data viitoare |
-| `/api/loc/vezi` | `id`, `dupa` (ultimul `nr` văzut, 0 la început) | `{ora, primit, nr, viu, traseu}`; `viu` lipsește dacă nu s-a schimbat, `traseu` vine doar la `dupa: 0` |
+| `/api/loc/vezi` | `id`, `dupa` (ultimul `nr` văzut, 0 la început) | `{ora, primit, nr, viu, traseu}`; `viu` lipsește dacă nu s-a schimbat, `traseu` vine la început și când s-a schimbat după `dupa` |
 | `/api/loc/opreste` | `id`, `scriere` | 200; ce se vedea e șters pe loc |
 
 `nr` = ora telefonului la trimitere, în milisecunde; unul mai mic decât cel păstrat e primit și ignorat. `ore` (1–48) = cât mai rămâne linkul după trimiterea asta; în total cel mult 14 zile.

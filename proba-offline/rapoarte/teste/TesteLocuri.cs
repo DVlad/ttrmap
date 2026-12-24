@@ -47,6 +47,18 @@ public class TesteLocuri : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Traseul_schimbat_in_timpul_turei_ajunge_si_la_cine_se_uita_deja()
+    {
+        await Bun("scrie", Loc(1, traseu: "dW51"));
+        await Bun("scrie", Loc(2));
+        Assert.Null((await Bun("vezi", Vezi(1)))["traseu"]);
+        await Bun("scrie", Loc(3, traseu: "ZG9p"));
+        await Bun("scrie", Loc(4));
+        Assert.Equal("ZG9p", (string?)(await Bun("vezi", Vezi(2)))["traseu"]);
+        Assert.Null((await Bun("vezi", Vezi(4)))["traseu"]);
+    }
+
+    [Fact]
     public async Task O_cerere_intarziata_nu_da_locul_inapoi()
     {
         await Bun("scrie", Loc(5, "bm91"));
@@ -163,6 +175,25 @@ public class TesteLocuri : IAsyncLifetime
         // Cele începute merg mai departe, iar altcineva poate porni.
         Assert.Equal(HttpStatusCode.OK, await Stare("scrie", Loc(2, id: $"{1:x32}")));
         Assert.Equal(HttpStatusCode.OK, await Stare("scrie", Loc(1, id: $"{999:x32}"), "10.2.2.2"));
+    }
+
+    [Fact]
+    public void Baza_de_la_v17_merge_mai_departe()
+    {
+        var d = Directory.CreateTempSubdirectory("locuri-").FullName;
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={d}/locuri.db;Pooling=False"))
+        {
+            c.Open();
+            using var k = c.CreateCommand();
+            k.CommandText = $"CREATE TABLE locuri (id TEXT PRIMARY KEY, scriere BLOB NOT NULL, creat INTEGER NOT NULL, primit INTEGER NOT NULL, pana INTEGER NOT NULL, nr INTEGER NOT NULL, viu TEXT, traseu TEXT, oprit INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID; INSERT INTO locuri VALUES ('{Id}', x'00', {b.Ceas.Acum}, {b.Ceas.Acum}, {b.Ceas.Acum + Ora}, 7, 'dml1', 'dHI=', 0)";
+            k.ExecuteNonQuery();
+        }
+        for (var i = 0; i < 2; i++)
+        {
+            using var l = new Locuri(d, b.Ceas);
+            Assert.Equal("dHI=", l.Vezi(new() { Id = Id }).R!.Traseu);
+        }
+        Directory.Delete(d, true);
     }
 
     [Fact]

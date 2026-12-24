@@ -21,6 +21,8 @@ interface PluginNavigatie {
   jurnal(): Promise<JurnalTura>;
   evenimente(o: { lista: DeAnuntat[] }): Promise<void>;
   porneste(o: Optiuni & { puncte: number[]; evenimente: DeAnuntat[] }): Promise<void>;
+  /** Alt drum în aceeași tură: urma și linkul rămân. */
+  traseuNou(o: { nume: string; puncte: number[]; evenimente: DeAnuntat[] }): Promise<void>;
   distribuie(o: Link & { traseu: string }): Promise<void>;
   nuMaiDistribui(): Promise<void>;
   opreste(): Promise<void>;
@@ -62,6 +64,7 @@ class InBrowser implements PluginNavigatie {
   async probeaza() { throw new Error("Alarma sună doar pe telefon."); }
   async continua() { /* în browser nu o întrerupe nimeni */ }
   async jurnal() { return { text: "", stins: 0, stinsPozitii: 0, stinsPauza: 0, alerte: 0 }; }
+  async traseuNou() { /* în browser pozițiile nu depind de traseu */ }
   async evenimente() { /* în browser avertizează doar ecranul */ }
   async distribuie(o: Link & { traseu: string }) { this.distribuire = new DistribuireInBrowser(o, this.urma); }
   async nuMaiDistribui() { this.distribuire = null; }

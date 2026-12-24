@@ -149,6 +149,33 @@ public class NavigatieService extends Service implements LocationListener {
         if (s != null) s.ceas.post(s::iaDistribuirea);
     }
 
+    /** Pagina a găsit alt drum. Simularea merge pe traseul ei, deci o ia de la început pe cel nou. */
+    static void traseuSchimbat() {
+        NavigatieService s = pornit;
+        if (s != null) s.ceas.post(s::iaTraseul);
+    }
+
+    private void iaTraseul() {
+        if (!activ) return;
+        try {
+            citesteTraseul();
+            manager().cancel(ID_ALERTA);
+            // Cele de lângă tine se știu deja: nu le anunța din nou.
+            double[] u = null;
+            synchronized (urma) {
+                if (!urma.isEmpty()) u = urma.get(urma.size() - 1);
+            }
+            if (u != null) {
+                traseu.pozitie(u[0], u[1], u[2]);
+                apropiere = new Apropiere();
+                apropiere.pune(traseu, evenimente(optiuni.optJSONArray("evenimente")), true);
+            }
+            noteaza("Traseu nou, " + Math.round(traseu.lungime) + " m");
+        } catch (IOException | JSONException e) {
+            noteaza("Nu pot citi traseul nou: " + e.getMessage());
+        }
+    }
+
     private void iaDistribuirea() {
         Distribuire vechi = distribuire;
         distribuire = null;

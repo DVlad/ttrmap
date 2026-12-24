@@ -17,9 +17,10 @@ function citeste<T>(k: string): T | null { try { return JSON.parse(localStorage.
 export const linkul = () => citeste<Link>("loc");
 export const adresaLink = (l: Link) => `${RADACINA}/loc.html#${l.secret}`;
 
+export const sigileazaTraseul = (l: Link, om: string, nume: string, inceput: number, r: Raport | null) => sigileaza(l.secret, "traseu", deTrimis(om, nume, inceput, r));
 export async function linkNou(om: string, nume: string, inceput: number, r: Raport | null): Promise<Link & { traseu: string }> {
   const l: Link = { secret: secretNou(), scriere: secretNou() + secretNou() };
-  const traseu = await sigileaza(l.secret, "traseu", deTrimis(om, nume, inceput, r));
+  const traseu = await sigileazaTraseul(l, om, nume, inceput, r);
   localStorage.setItem("loc", JSON.stringify(l));
   return { ...l, traseu };
 }

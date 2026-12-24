@@ -45,6 +45,8 @@ sealed class Locuri : IDisposable
         // NORMAL ajunge: dacă pică curentul, telefonul trimite din nou peste un minut.
         Fa("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA secure_delete = ON");
         Fa("CREATE TABLE IF NOT EXISTS locuri (id TEXT PRIMARY KEY, scriere BLOB NOT NULL, creat INTEGER NOT NULL, primit INTEGER NOT NULL, pana INTEGER NOT NULL, nr INTEGER NOT NULL, viu TEXT, traseu TEXT, oprit INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID");
+        // A venit cu v18; linkurile pornite înainte rămân bune.
+        if (Numar("SELECT count(*) FROM pragma_table_info('locuri') WHERE name = 'traseu_nr'") == 0) Fa("ALTER TABLE locuri ADD COLUMN traseu_nr INTEGER NOT NULL DEFAULT 0");
     }
 
     long Acum => _timp.GetUtcNow().ToUnixTimeMilliseconds();
@@ -66,14 +68,14 @@ sealed class Locuri : IDisposable
             if (r == null)
             {
                 if (Numar("SELECT count(*) FROM locuri") >= _maxLinkuri || !linkNou()) return (429, null);
-                Fa("INSERT OR REPLACE INTO locuri VALUES ($id, $s, $a, $a, $p, $nr, $v, $t, 0)", ("$id", c.Id), ("$s", Amprenta(c.Scriere)), ("$a", acum), ("$p", acum + c.Ore * 3_600_000L), ("$nr", c.Nr), ("$v", c.Viu), ("$t", c.Traseu));
+                Fa("INSERT OR REPLACE INTO locuri (id, scriere, creat, primit, pana, nr, viu, traseu, traseu_nr, oprit) VALUES ($id, $s, $a, $a, $p, $nr, $v, $t, $nr, 0)", ("$id", c.Id), ("$s", Amprenta(c.Scriere)), ("$a", acum), ("$p", acum + c.Ore * 3_600_000L), ("$nr", c.Nr), ("$v", c.Viu), ("$t", c.Traseu));
                 return (200, new(acum, c.Traseu == null));
             }
             if (!CryptographicOperations.FixedTimeEquals(r.Scriere, Amprenta(c.Scriere))) return (403, null);
             if (r.Oprit) return (410, null);
             // O cerere întârziată nu are voie să pună un loc vechi peste unul nou.
             if (c.Nr > r.Nr)
-                Fa("UPDATE locuri SET primit = $a, pana = min($p, creat + $max), nr = $nr, viu = $v, traseu = coalesce($t, traseu) WHERE id = $id",
+                Fa("UPDATE locuri SET primit = $a, pana = min($p, creat + $max), nr = $nr, viu = $v, traseu = coalesce($t, traseu), traseu_nr = iif($t IS NULL, traseu_nr, $nr) WHERE id = $id",
                     ("$id", c.Id), ("$a", acum), ("$p", acum + c.Ore * 3_600_000L), ("$max", MaxZile * Reguli.Zi), ("$nr", c.Nr), ("$v", c.Viu), ("$t", c.Traseu));
             return (200, new(acum, c.Traseu == null && r.Traseu == null));
         }
@@ -88,7 +90,7 @@ sealed class Locuri : IDisposable
             var r = Rand(c.Id, acum);
             if (r == null) return (404, null);
             if (r.Oprit) return (410, null);
-            return (200, new(acum, r.Primit, r.Nr, r.Nr == c.Dupa ? null : r.Viu, c.Dupa == 0 ? r.Traseu : null));
+            return (200, new(acum, r.Primit, r.Nr, r.Nr == c.Dupa ? null : r.Viu, c.Dupa == 0 || c.Dupa < r.TraseuNr ? r.Traseu : null));
         }
     }
 
@@ -102,7 +104,7 @@ sealed class Locuri : IDisposable
             var r = Rand(c.Id, acum);
             if (r != null && !CryptographicOperations.FixedTimeEquals(r.Scriere, Amprenta(c.Scriere))) return 403;
             if (r == null && (Numar("SELECT count(*) FROM locuri") >= _maxLinkuri || !linkNou())) return 429;
-            Fa("INSERT INTO locuri VALUES ($id, $s, $a, $a, $p, 0, NULL, NULL, 1) ON CONFLICT (id) DO UPDATE SET viu = NULL, traseu = NULL, oprit = 1, pana = $p",
+            Fa("INSERT INTO locuri (id, scriere, creat, primit, pana, nr, viu, traseu, traseu_nr, oprit) VALUES ($id, $s, $a, $a, $p, 0, NULL, NULL, 0, 1) ON CONFLICT (id) DO UPDATE SET viu = NULL, traseu = NULL, oprit = 1, pana = $p",
                 ("$id", c.Id), ("$s", Amprenta(c.Scriere)), ("$a", acum), ("$p", acum + MaxOre * 3_600_000L));
             Fa("PRAGMA wal_checkpoint(TRUNCATE)");
             return 200;
@@ -119,14 +121,14 @@ sealed class Locuri : IDisposable
         }
     }
 
-    sealed record Linie(byte[] Scriere, long Primit, long Nr, string? Viu, string? Traseu, bool Oprit);
+    sealed record Linie(byte[] Scriere, long Primit, long Nr, string? Viu, string? Traseu, bool Oprit, long TraseuNr);
 
     /// Null și când a expirat: curățenia trece abia din oră în oră.
     Linie? Rand(string id, long acum)
     {
-        using var k = Comanda("SELECT scriere, primit, nr, viu, traseu, oprit FROM locuri WHERE id = $id AND pana > $a", ("$id", id), ("$a", acum));
+        using var k = Comanda("SELECT scriere, primit, nr, viu, traseu, oprit, traseu_nr FROM locuri WHERE id = $id AND pana > $a", ("$id", id), ("$a", acum));
         using var r = k.ExecuteReader();
-        return r.Read() ? new((byte[])r.GetValue(0), r.GetInt64(1), r.GetInt64(2), r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4), r.GetBoolean(5)) : null;
+        return r.Read() ? new((byte[])r.GetValue(0), r.GetInt64(1), r.GetInt64(2), r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4), r.GetBoolean(5), r.GetInt64(6)) : null;
     }
 
     SqliteCommand Comanda(string sql, params (string, object?)[] p)

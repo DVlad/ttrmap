@@ -66,6 +66,15 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 .zile { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px; scrollbar-width: none; }
 .zile button { flex: none; min-height: 44px; font-size: 13px; }
 #lateral button.pornit { background: #2f6b3a; }
+.capete { display: flex; gap: 8px; }
+.capete > div { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.capete > div button { text-align: left; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 14px; min-height: 52px; }
+.capete small { display: block; font-weight: 400; font-size: 12px; color: #a9a69f; margin-bottom: 2px; }
+.capete i { font-style: normal; font-weight: 500; color: #e6bb63; }
+.capete > button { flex: 0 0 44px; padding: 0; background: none; font-size: 16px; }
+.capete svg { width: 24px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.variante small { display: block; font-weight: 400; font-size: 12px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.variante button { min-height: 52px; }
 .reper.capat { pointer-events: none; }
 .reper.ales span { background: #c98a3e; color: #15181c; }
 .eu { width: 22px; height: 22px; border-radius: 50%; background: #1a6fd6; border: 3px solid #fff; box-shadow: 0 0 0 7px #1a6fd640; }
