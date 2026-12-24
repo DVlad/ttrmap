@@ -8,7 +8,7 @@ import { active, acum, doarAici, eMeu, oraLui, raporteaza, sterge as stergeEveni
 import { duRamase, gataTuraLaLink, linkNou, linkul, opresteLinkul, sigileazaTraseul, trimiteLinkul } from "./distribuie";
 import { laFisierPrimit, salveazaFisier, trimiteFisier } from "./fisiere";
 import { citesteGpx, scrieGpx, type TraseuGpx } from "./gpx";
-import { GRADE, citesteGreu, eIarna, inchideriNoi, type Bucata, type Greu } from "./greu";
+import { GRADE, citesteGreu, eIarna, inchideriNoi, type Bucata, type Greu, type Inchidere } from "./greu";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
 import { deSpus, indicatii, langa, urmatoarea, type Indicatie } from "./indicatii";
 import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje";
@@ -500,10 +500,12 @@ const ziua = (s: string) => new Date(s).toLocaleDateString("ro-RO", { day: "nume
 /** Ce e închis, cu lanțuri sau expus pe drum. Spune și cât din drum nu e descris: tăcerea nu înseamnă că e ușor. */
 function pericole(r: Raport): string {
   const p = greu.peTraseu(r.puncte, r.dist), o: string[] = [];
+  const dinSursa = (ce: Inchidere) => `<small>${/^https:\/\//.test(ce.adresa) ? `<a href="${esc(ce.adresa)}" target="_blank" rel="noopener">${esc(ce.sursa)}</a>` : esc(ce.sursa)}, verificat pe ${ziua(ce.verificat)}</small>`;
   for (const { ce, acum: azi, bucati } of p.inchise) {
     const cap = azi ? (ce.deobicei ? "De obicei închis iarna" : "Închis acum") : ce.luni ? "Se închide iarna" : "Se va închide";
-    o.push(`<li class="${azi ? "inchis" : ""}"><b>${cap}: ${esc(ce.nume)}</b> ${esc(ce.text)} Pe drumul tău: ${kmPe(bucati)}.<small>${/^https:\/\//.test(ce.adresa) ? `<a href="${esc(ce.adresa)}" target="_blank" rel="noopener">${esc(ce.sursa)}</a>` : esc(ce.sursa)}, verificat pe ${ziua(ce.verificat)}</small></li>`);
+    o.push(`<li class="${azi ? "inchis" : ""}"><b>${cap}: ${esc(ce.nume)}</b> ${esc(ce.text)} Pe drumul tău: ${kmPe(bucati)}.${dinSursa(ce)}</li>`);
   }
+  for (const { ce, bucati } of p.atentii) o.push(`<li><b>${esc(ce.nume)}</b> ${esc(ce.text)} Pe drumul tău: ${kmPe(bucati)}.${dinSursa(ce)}</li>`);
   if (p.ferate.length) o.push(`<li><b>Via ferrata</b> ${kmPe(p.ferate)}. Cere cască, ham și set de via ferrata.</li>`);
   if (p.lanturi.length) o.push(`<li><b>Lanțuri sau cabluri</b> ${kmPe(p.lanturi)}.</li>`);
   if (p.scari.length) o.push(`<li><b>Scări sau trepte de metal</b> ${kmPe(p.scari)}.</li>`);

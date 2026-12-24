@@ -16,7 +16,8 @@ export interface Inchidere {
   text: string; sursa: string; adresa: string; verificat: string; q: number[];
 }
 export interface Dificil { v: string; linii: LinieGrea[] }
-export interface Inchideri { v: string; linii: Inchidere[] }
+/** `atentii`: de spus pe traseu, dar nu închise sigur, deci nu se ocolesc. Fișierele mai vechi nu le au. */
+export interface Inchideri { v: string; linii: Inchidere[]; atentii?: Inchidere[] }
 
 export const LANT = 1, SCARA = 2, FERATA = 4;
 /** De la gradul acesta te ajuți de mâini, iar o alunecare e periculoasă. */
@@ -75,6 +76,7 @@ class Grila<T extends LinieGrea | Inchidere> {
 export interface Bucata { de: number; pana: number }
 export interface Pericole {
   inchise: { ce: Inchidere; acum: boolean; bucati: Bucata[] }[];
+  atentii: { ce: Inchidere; bucati: Bucata[] }[];
   lanturi: Bucata[]; scari: Bucata[]; ferate: Bucata[];
   /** Metri pe fiecare grad SAC; 0 = nu se știe. */
   peGrad: number[]; celMaiGreu: { grad: number; bucati: Bucata[] } | null;
@@ -82,8 +84,8 @@ export interface Pericole {
 const lung = (b: readonly Bucata[]) => b.reduce((s, x) => s + x.pana - x.de, 0);
 
 export class Greu {
-  private dificil: Grila<LinieGrea>; private inchideri: Grila<Inchidere>;
-  constructor(d: Dificil, readonly i: Inchideri, private zi = () => new Date()) { this.dificil = new Grila(d.linii); this.inchideri = new Grila(i.linii); }
+  private dificil: Grila<LinieGrea>; private inchideri: Grila<Inchidere>; private atentii: Grila<Inchidere>;
+  constructor(d: Dificil, readonly i: Inchideri, private zi = () => new Date()) { this.dificil = new Grila(d.linii); this.inchideri = new Grila(i.linii); this.atentii = new Grila(i.atentii ?? []); }
 
   /** Liniile închise azi, pentru desenul de pe hartă. */
   inchise(): Linie<Inchidere>[] { return this.inchideri.linii.filter((l) => inchisAcum(l.date, this.zi())); }
@@ -94,15 +96,16 @@ export class Greu {
   }
 
   peTraseu(puncte: readonly Punct[], dist: readonly number[]): Pericole {
-    const inchise = new Map<string, { ce: Inchidere; b: Bucata[] }>(), lanturi: Bucata[] = [], scari: Bucata[] = [], ferate: Bucata[] = [], grade: Bucata[][] = Array.from({ length: 7 }, () => []);
+    type Gasite = Map<string, { ce: Inchidere; b: Bucata[] }>;
+    const inchise: Gasite = new Map(), atentii: Gasite = new Map(), lanturi: Bucata[] = [], scari: Bucata[] = [], ferate: Bucata[] = [], grade: Bucata[][] = Array.from({ length: 7 }, () => []);
     const pune = (l: Bucata[], de: number, pana: number) => { const u = l[l.length - 1]; if (u && de - u.pana < 40) u.pana = pana; else l.push({ de, pana }); };
     for (let i = 0; i < puncte.length - 1; i++) {
       const a = puncte[i]!, b = puncte[i + 1]!, de = dist[i]!, pana = dist[i + 1]!;
       if (pana <= de) continue;
-      for (const k of this.inchideri.peste(a, b)) {
-        const ce = this.inchideri.linii[k]!.date;
-        let l = inchise.get(ce.nume);
-        if (!l) inchise.set(ce.nume, (l = { ce, b: [] }));
+      for (const [grila, o] of [[this.inchideri, inchise], [this.atentii, atentii]] as const) for (const k of grila.peste(a, b)) {
+        const ce = grila.linii[k]!.date;
+        let l = o.get(ce.nume);
+        if (!l) o.set(ce.nume, (l = { ce, b: [] }));
         if (l.b[l.b.length - 1]?.pana !== pana) pune(l.b, de, pana);
       }
       let g = 0, aj = 0;
@@ -116,9 +119,11 @@ export class Greu {
     const zi = this.zi();
     let grad = 6;
     while (grad && lung(grade[grad]!) <= 20) grad--;
+    // Câțiva metri înseamnă doar că traseul atinge capătul unei porțiuni închise.
+    const lungi = (g: Gasite) => [...g.values()].map(({ ce, b }) => ({ ce, bucati: b.filter((x) => x.pana - x.de > 60) })).filter((x) => x.bucati.length);
     return {
-      // Câțiva metri înseamnă doar că traseul atinge capătul unei porțiuni închise.
-      inchise: [...inchise.values()].map(({ ce, b }) => ({ ce, bucati: b.filter((x) => x.pana - x.de > 60) })).filter((x) => x.bucati.length).map((x) => ({ ...x, acum: inchisAcum(x.ce, zi) })),
+      inchise: lungi(inchise).map((x) => ({ ...x, acum: inchisAcum(x.ce, zi) })),
+      atentii: lungi(atentii).filter((x) => inchisAcum(x.ce, zi)),
       lanturi, scari, ferate, peGrad: grade.map(lung),
       celMaiGreu: grad > 0 ? { grad, bucati: grade[grad]!.filter((x) => x.pana - x.de > 5).reduce<Bucata[]>((o, x) => { pune(o, x.de, x.pana); return o; }, []) } : null,
     };

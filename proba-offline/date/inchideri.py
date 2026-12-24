@@ -12,11 +12,12 @@ from shapely.geometry import LineString, Point
 from shapely.ops import linemerge, substring
 
 AICI = pathlib.Path(__file__).parent
-VERSIUNE = "2026-12-24"
+VERSIUNE = "2026-12-24b"
 IARNA = [11, 12, 1, 2, 3, 4, 5, 6]  # Salvamont Prahova: închise la 1 noiembrie 2026; după iarna trecută s-au redeschis pe 25 iunie 2026.
 PRAHOVA = dict(sursa="Salvamont Prahova", adresa="https://salvamontprahova.ro/atentionari/", verificat="2026-12-24", luni=IARNA)
 CEAHLAU = dict(sursa="Salvamont Neamț", adresa="https://www.ziarpiatraneamt.ro/doua-trasee-inchise-masivul-ceahlau-avertisment-salvamont", verificat="2026-12-24", de="2026-12-16")
 
+BABELE, SAUA_CALUGARULUI = (25.4749, 45.4050), (25.49214, 45.36899)
 OMU, POIANA_COSTILEI, PICHET, MALAIESTI = (25.45616, 45.4454), (25.5022, 45.4411), (25.48886, 45.46113), (25.45331, 45.46565)
 PIATRA_ARSA, CARAIMAN, CRUCEA, VF_CARAIMAN = (25.48771, 45.38389), (25.48648, 45.40853), (25.49752, 45.41603), (25.49215, 45.41573)
 CHIRUSCA, POIANA_STANEI, DURUITOAREA, HOTEL_PESTERA = (25.96445, 45.50994), (26.0175, 45.4689), (25.93534, 46.97257), (25.44128, 45.39383)
@@ -57,6 +58,13 @@ INCHISE = [
     ("ceahlau", 1777443, None, None, "Izvorul Muntelui – Ocolașul Mic – Cabana Dochia", "Închis din 16 decembrie 2026, din cauza gheții. Poteca nu poate fi curățată înainte de aprilie 2027.", CEAHLAU),
 ]
 
+# Se spun pe traseu, dar nu se desenează ca închise și nu se ocolesc. Dacă Babele – Omu ar fi ocolită, drumul de 6 km ar deveni unul de 20.
+# Stau separat de `linii`, ca versiunile mai vechi ale aplicației să nu le ia drept închideri.
+ATENTII = [
+    ("bucegi", 9611154, BABELE, OMU, "Babele – Omu poate fi închisă iarna", "Salvamont Prahova o trece printre traseele închise iarna, dar în tabelul lor de trasee scrie doar „dificil”. Întreabă-i înainte să pleci.", PRAHOVA),
+    ("bucegi", 9611154, None, SAUA_CALUGARULUI, "Nu urma banda roșie spre Șaua Călugărului", "Poteca aceea e închisă iarna. Drumul tău merge pe banda galbenă.", PRAHOVA),
+]
+
 
 def sus(masiv: str, id: int) -> list[LineString]:
     """Bucățile de peste SUS metri."""
@@ -89,8 +97,8 @@ def impacheteaza(l: LineString) -> list[int]:
 
 
 if __name__ == "__main__":
-    linii = []
-    for masiv, id, de, pana, nume, text, sursa in INCHISE:
+    linii, atentii = [], []
+    for masiv, id, de, pana, nume, text, sursa in [*INCHISE, *ATENTII]:
         l = linia(masiv, id)
         capete = []
         for p, implicit in ((de, 0.0), (pana, l.length)):
@@ -104,9 +112,9 @@ if __name__ == "__main__":
         bucati = [g for g in getattr(b, "geoms", [b]) if g.length > 0.001]
         print(f"{masiv:9} {sum(g.length for g in bucati) * 95:5.1f} km din {l.length * 95:5.1f}  {nume}")
         # O bucată pe rând; aplicația le adună după nume.
-        linii += [{"nume": nume, "text": text, **sursa, "q": impacheteaza(g)} for g in bucati]
+        (atentii if (masiv, id, de, pana, nume, text, sursa) in ATENTII else linii).extend({"nume": nume, "text": text, **sursa, "q": impacheteaza(g)} for g in bucati)
     for masiv, id, nume, text, sursa in INCHISE_SUS:
         b = sus(masiv, id)
         print(f"{masiv:9} {sum(g.length for g in b) * 95:5.1f} km sus  {nume} {id}")
         linii += [{"nume": nume, "text": text, **sursa, "q": impacheteaza(g)} for g in b if g.length > 0.001]
-    (AICI.parent / "public" / "inchideri.json").write_text(json.dumps({"v": VERSIUNE, "linii": linii}, ensure_ascii=False, separators=(",", ":")))
+    (AICI.parent / "public" / "inchideri.json").write_text(json.dumps({"v": VERSIUNE, "linii": linii, "atentii": atentii}, ensure_ascii=False, separators=(",", ":")))

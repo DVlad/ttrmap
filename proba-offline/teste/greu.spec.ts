@@ -32,6 +32,13 @@ it("lista de închideri e întreagă", () => {
   expect(ale.linii.length).toBeGreaterThan(18);
   for (const l of ale.linii) { expect(l.adresa).toMatch(/^https:\/\//); expect(l.luni || l.de).toBeTruthy(); expect(cumulat(desfa(l.q)).at(-1)!).toBeGreaterThan(80); }
 });
+it("o atenție se spune iarna, dar nu e o închidere", () => {
+  const t = Array.from({ length: 41 }, (_, i) => p(25 + i * 0.0003, 45)), a = [inchidere({ nume: "A", luni: [12], q: linie([[25.003, 45], [25.009, 45]]) })];
+  const cu = (luna: number) => new Greu({ v: "", linii: [] }, { v: "1", linii: [], atentii: a }, () => new Date(2026, luna - 1, 24)), r = cu(12).peTraseu(t, cumulat(t));
+  expect(r.atentii.map((x) => x.ce.nume)).toEqual(["A"]); expect(r.inchise).toEqual([]); expect(cu(12).deOcolit().inchise).toEqual([]); expect(cu(12).inchise()).toEqual([]);
+  expect(cu(8).peTraseu(t, cumulat(t)).atentii).toEqual([]);
+  expect(ale.atentii!.length).toBeGreaterThan(1);
+});
 describe.runIf(existsSync("harti/bucegi-graf.bin"))("drumul ocolește ce e închis", () => {
   const b = readFileSync("harti/bucegi-graf.bin"), g = new Graf(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), greu = (luna: number) => new Greu({ v: "", linii: [] }, ale, () => new Date(2026, luna - 1, 24));
   const busteni = g.prinde(25.5375, 45.4115, 300)!, omu = g.prinde(25.4563, 45.4458)!, caraiman = g.prinde(25.4865, 45.4086)!;
@@ -44,6 +51,11 @@ describe.runIf(existsSync("harti/bucegi-graf.bin"))("drumul ocolește ce e înch
     const iarna = g.ruta(busteni, omu, { mod: "poteci", faraSosele: false })!;
     console.log("vara", inchis(vara, 12), Math.round(cumulat(vara.puncte).at(-1)!), "iarna", inchis(iarna, 12), Math.round(cumulat(iarna.puncte).at(-1)!), "fără marcaj", fara(vara), fara(iarna), semne.peTraseu(iarna.puncte).semne.map((x) => `${x.semn} ${Math.round(x.lungime)} ${x.nume[0]}`));
     expect(inchis(vara, 12).length).toBeGreaterThan(0); expect(inchis(iarna, 12)).toEqual([]);
+  });
+  it("de la Babele la Omu merge pe creastă și spune că sursele diferă", () => {
+    g.noteaza({ ...greu(12).deOcolit(), marcata, iarna: true });
+    const s = g.ruta(g.prinde(25.4749, 45.405, 300)!, omu, { mod: "poteci", faraSosele: false })!, d = cumulat(s.puncte);
+    expect(d.at(-1)!).toBeLessThan(6500); expect(greu(12).peTraseu(s.puncte, d).atentii.map((x) => x.ce.nume)).toEqual(["Babele – Omu poate fi închisă iarna"]);
   });
   it("nu ocolește o potecă închisă pe una extremă", () => {
     const cu = new Greu(JSON.parse(readFileSync("public/dificil.json", "utf8")), ale, () => new Date(2026, 11, 24));
