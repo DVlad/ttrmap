@@ -74,7 +74,7 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 .capete > button { flex: 0 0 44px; padding: 0; background: none; font-size: 16px; }
 .capete svg { width: 24px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .variante small { display: block; font-weight: 400; font-size: 12px; margin-top: 3px; font-variant-numeric: tabular-nums; }
-.variante button { min-height: 52px; }
+.variante button { min-height: 52px; padding: 6px; }
 .pericole { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pericole li { padding: 10px 14px; border-radius: 12px; background: #3a2f1c; line-height: 1.45; font-size: 14px; }
 .pericole li.inchis { background: #6d2129; }
@@ -134,3 +134,16 @@ button.leg { min-height: 0; padding: 6px 0; background: none; color: #e6bb63; te
 .cap.zona button { min-height: 40px; font-size: 13px; }
 /* Pagina pentru cei de acasă (loc.html). */
 #jos a.buton { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; border-radius: 14px; background: #262b31; color: inherit; font-weight: 600; font-size: 15px; text-decoration: none; text-align: center; }
+/* Ieșiri de grup. */
+.larand { width: 100%; text-align: left; padding: 10px 14px; margin-bottom: 12px; background: #2f6b3a; }
+.larand small, .plan small { display: block; font-weight: 400; font-size: 13px; opacity: .85; margin-top: 3px; }
+.camp { display: block; flex: 1; min-width: 0; margin-top: 12px; font-size: 13px; color: #c9c5bc; }
+.camp input, .camp select, .camp textarea { display: block; width: 100%; min-height: 48px; margin-top: 5px; border: 1px solid #475c67; border-radius: 14px; background: #0d0f12; color: #edebe6; font: 500 16px Inter, Roboto, sans-serif; padding: 0 14px; }
+.camp textarea { padding: 12px 14px; resize: vertical; }
+.plan { padding: 12px 14px; margin-top: 10px; background: #1d2126; border-radius: 14px; }
+.plan input { margin-top: 10px; }
+.plan .cap > div { min-width: 0; overflow-wrap: anywhere; }
+.randuri { white-space: pre-line; }
+.qr { display: block; width: min(100%, 340px); margin: 18px auto; border-radius: 14px; }
+.reper .adunare { background: #2f6b3a; display: grid; place-items: center; }
+.reper .adunare svg { width: 14px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

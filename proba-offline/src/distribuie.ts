@@ -9,7 +9,7 @@ export interface Link { secret: string; scriere: string }
 /** Ce mai trebuie să afle serverul după ce tura s-a terminat sau linkul s-a oprit. Rămâne până are semnal. */
 type Ramas = Link & ({ fel: "opreste" } | { fel: "gata"; viu: string; nr: number });
 
-const RADACINA = Capacitor.isNativePlatform() ? "https://harta.ttr.quest" : new URL(".", document.baseURI).href.replace(/\/$/, "");
+export const RADACINA = Capacitor.isNativePlatform() ? "https://harta.ttr.quest" : new URL(".", document.baseURI).href.replace(/\/$/, "");
 /** După ce tura s-a terminat, linkul mai arată atât unde s-a încheiat. */
 const ORE_GATA = 12, ORE = 48;
 
