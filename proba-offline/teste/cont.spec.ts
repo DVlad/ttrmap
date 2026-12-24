@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const cereri: { cale: string; corp: Record<string, unknown> }[] = [];
 let raspunde: (cale: string, corp: never) => Response = () => new Response("{}");
 vi.mock("../src/loc", async (vechi) => ({ ...(await vechi<object>()), cereLa: async (_: string, cale: string, corp: never) => { cereri.push({ cale, corp }); return raspunde(cale, corp); } }));
-import { adresaIntrarii, contul, deIntrebat, dinIesire, dinIntoarcere, iesiDinCont, istoricul, noteaza, raspundeIstoricul, sincronizeazaIstoricul, terminaIntrarea, uitaContul, type Intrare } from "../src/cont";
+import { adresaIntrarii, contul, deIntrebat, dinIesire, dinIntoarcere, iesiDinCont, intreabaIntrarea, istoricul, noteaza, sePoateIntra, raspundeIstoricul, sincronizeazaIstoricul, terminaIntrarea, uitaContul, type Intrare } from "../src/cont";
 import type { Iesire } from "../src/iesire";
 
 const local = new Map<string, string>();
-vi.stubGlobal("localStorage", { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => { local.set(k, v); }, removeItem: (k: string) => { local.delete(k); } });
+const depozitLocal = { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => { local.set(k, v); }, removeItem: (k: string) => { local.delete(k); } };
+vi.stubGlobal("localStorage", depozitLocal);
 beforeEach(() => { local.clear(); cereri.length = 0; });
 
 const T = Date.now() - 5 * 86400000, id = (i: number) => i.toString(16).padStart(32, "0");
@@ -44,6 +45,14 @@ describe("intrarea", () => {
     await expect(terminaIntrarea("", { bilet: "a.b", stare })).rejects.toThrow("nu a pornit de aici");
   });
   it("spune când serverul nu are cheia lui TTR", async () => { const stare = new URL(await adresaIntrarii("web")).searchParams.get("state")!; raspunde = () => new Response("", { status: 503 }); await expect(terminaIntrarea("", { bilet: "a.b", stare })).rejects.toThrow("nu e pornită"); expect(contul()).toBeNull(); });
+  it("butonul apare doar când serverul spune da, iar fără semnal rămâne cum era", async () => {
+    const zice = (f: () => Response) => { vi.stubGlobal("fetch", async () => f()); return intreabaIntrarea(""); };
+    expect(sePoateIntra()).toBe(false);
+    // Un server mai vechi nu știe întrebarea.
+    expect(await zice(() => new Response("", { status: 404 }))).toBe(false); expect(await zice(() => new Response("nu"))).toBe(false); expect(sePoateIntra()).toBe(false);
+    expect(await zice(() => new Response("da"))).toBe(true); expect(await zice(() => { throw new TypeError("rețea"); })).toBe(false); expect(sePoateIntra()).toBe(true);
+    vi.unstubAllGlobals(); vi.stubGlobal("localStorage", depozitLocal);
+  });
   it("citește întoarcerea din aplicație și din pagină", () => {
     expect(dinIntoarcere("ttrharta://cont/a-_1.b/s_-1")).toEqual({ bilet: "a-_1.b", stare: "s_-1" }); expect(dinIntoarcere("https://x/cont.html#bilet=a.b&stare=s")).toEqual({ bilet: "a.b", stare: "s" });
     expect(dinIntoarcere("ttrharta://iesire/a/b/c")).toBeNull(); expect(dinIntoarcere("https://x/cont.html")).toBeNull();

@@ -10,7 +10,7 @@ import { laFisierPrimit, salveazaFisier, trimiteFisier } from "./fisiere";
 import { citesteGpx, scrieGpx, type TraseuGpx } from "./gpx";
 import { GRADE, GREU, citesteGreu, eIarna, inchideriNoi, inchisAcum, type Bucata, type Greu, type Inchidere, type LinieGrea } from "./greu";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
-import { adresaIntrarii, contul, deIntrebat, dinIntoarcere, iesiDinCont, intrarea, raspundeIstoricul, sAIncheiat, sincronizeazaIstoricul, terminaIntrarea, uitaContul } from "./cont";
+import { adresaIntrarii, contul, deIntrebat, dinIntoarcere, iesiDinCont, intrarea, intreabaIntrarea, raspundeIstoricul, sAIncheiat, sincronizeazaIstoricul, terminaIntrarea, uitaContul } from "./cont";
 import { candva, dinLink, facePlan, intoarcere, LITERE, numarati, plina, puncteDin, RASPUNSURI, schimbarea, SPORTURI, suprapus, type Ce, type Iesire, type Plan, type Sport } from "./iesire";
 import { adresaIesirii, amFost, eTrecuta, iesirea, iesireNoua, iesirile, noteazaIesirile, primesteIesirea, raspunde, schimbaIesirea, scoateIesirea, scoateOmul, tine, tineToate, trimiteMesaj, type Tinuta } from "./iesiri";
 import { intrebarea, istoricHtml, sigur } from "./istoric";
@@ -1202,7 +1202,7 @@ async function ecranIstoric() {
 }
 /** Întâi pe telefon, apoi, cu cont, la server. */
 async function istoriculNou() { await noteazaIesirile(); await sincronizeazaIstoricul(RADACINA); }
-fapte.istoric = async () => { mergi("istoric"); await istoriculNou().catch((e: unknown) => { if (contul() && !faraSemnal(e)) throw e; }); await ecranIstoric(); };
+fapte.istoric = async () => { mergi("istoric"); void intreabaIntrarea(RADACINA).then((nou) => (nou ? ecranIstoric() : undefined)); await istoriculNou().catch((e: unknown) => { if (contul() && !faraSemnal(e)) throw e; }); await ecranIstoric(); };
 async function fost(id: string, da: boolean) {
   if (await iesirea(id)) { await amFost(id, da); await noteazaIesirile(); if (G?.t.id === id) G.t = (await iesirea(id))!; } else raspundeIstoricul(id, da);
   mesaj(da ? "Ți-am trecut-o în istoric." : "Am scos-o din istoric.");
@@ -1601,7 +1601,7 @@ function ecranSetari() {
     <div class="rand"><button data-f="probeaza">Probează alarma</button></div>
     <h2>GPS</h2>${alegeri("interval", [[1000, "Precis, 1 s"], [3000, "Normal, 3 s"], [10000, "Economic, 10 s"]], setari.interval)}
     <div style="margin-top:12px">${comuta("sens", "Rotește harta în sensul de mers")}${comuta("aprins", "Ține ecranul aprins")}<label class="comuta">Ocolește șoselele<input type="checkbox" data-c="faraSosele" ${setari.pref.faraSosele ? "checked" : ""}/></label>${comuta("curbe", "Curbe de nivel")}</div>
-    <h2>Istoricul ieșirilor</h2><div class="rand"><button data-f="istoric">Istoricul meu și contul TTR</button></div>
+    <h2>Istoricul ieșirilor</h2><div class="rand"><button data-f="istoric">Istoricul meu</button></div>
     ${ANDROID}<h2>Proba hărții</h2><pre id="rezultate">${esc(rezultate())}</pre>
     <div class="rand"><button data-f="tur">Pornește testul</button><button data-f="copiaza" data-v="#rezultate">Copiază rezultatele</button></div>
     <div class="rand"><button data-f="metoda">${setari.metoda === "punte" ? "Treci pe citire directă" : "Treci pe citire prin punte"}</button><button class="rau" data-f="stergeTot">Șterge toate hărțile</button></div>

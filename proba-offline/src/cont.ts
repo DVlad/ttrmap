@@ -50,6 +50,18 @@ export function raspundeIstoricul(id: string, fost: boolean) {
 // ---------- contul ----------
 interface Inceputa { dovada: string; stare: string; inapoi: string }
 const b64url = (o: Uint8Array) => btoa(String.fromCharCode(...o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+/** Dacă serverul are cheia lui TTR. Până atunci butonul nu apare, fiindcă ar duce la o pagină care nu există. */
+export const sePoateIntra = () => citeste<boolean>("contPornit") === true;
+/** `true` dacă s-a schimbat ceva față de ultima dată. Fără semnal rămâne ce știam. */
+export async function intreabaIntrarea(radacina: string): Promise<boolean> {
+  if (contul()) return false;
+  const inainte = sePoateIntra();
+  try {
+    const r = await fetch(`${radacina}/api/cont`, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
+    if (r.ok) scrie("contPornit", (await r.text()) === "da");
+  } catch { /* data viitoare */ }
+  return inainte !== sePoateIntra();
+}
 /** Adresa din TTR unde omul spune da. `inapoi`: pagina în care se întoarce, doar în browser. */
 export async function adresaIntrarii(spre: "app" | "web", inapoi = ""): Promise<string> {
   const dovada = b64url(crypto.getRandomValues(new Uint8Array(32))), stare = secretNou();

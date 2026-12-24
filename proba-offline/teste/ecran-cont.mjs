@@ -78,7 +78,11 @@ try {
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`${API}/api/sanatate`)).ok) break; } catch { /* pornește */ } await new Promise((ok) => setTimeout(ok, 100)); }
   await pas("fără cont, istoricul spune ce e și ce se poate", async () => {
     await org.p.goto(adresa);
-    await org.f("iesiri").click(); await org.f("istoric").click(); await org.are("Aici apar ieșirile de grup"); await org.are("Merge totul și fără cont"); await org.f("inapoi").click(); await org.f("amLink").waitFor();
+    // Cât timp serverul nu are cheia lui TTR, butonul lipsește; apare singur după aceea.
+    await org.c.route("**/api/cont", (r) => r.fulfill({ body: "nu" }));
+    await org.f("iesiri").click(); await org.f("istoric").click(); await org.are("Aici apar ieșirile de grup"); await org.are("În curând"); await org.p.goto(`${adresa}cont.html`); await org.are("În curând"); await org.p.waitForTimeout(300);
+    sigur(!(await org.f("intraCuTtr").count()), "butonul apare prea devreme"); await org.c.unroute("**/api/cont");
+    await org.p.goto(adresa); await org.f("iesiri").click(); await org.f("istoric").click(); await org.f("intraCuTtr").waitFor(); await org.are("Merge totul și fără cont"); await org.f("inapoi").click(); await org.f("amLink").waitFor();
   });
   await pas("Ana face o ieșire, fără cont", async () => {
     await org.f("inapoi").click(); await org.f("harti").click(); await org.f("descarca", "bucegi").click(); await org.f("trasee").waitFor({ timeout: 60000 });

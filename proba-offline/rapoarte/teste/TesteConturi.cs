@@ -175,6 +175,8 @@ public class TesteConturi : IAsyncLifetime
         await fara.Porneste();
         using var r = await fara.Trimite(new JsonObject { ["bilet"] = Semneaza(Bilet(Ana)), ["dovada"] = Dovada }.ToJsonString(), cale: "/api/cont/intra");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode);
+        Assert.Equal("nu", await fara.Http.GetStringAsync(fara.Adresa + "/api/cont"));
+        Assert.Equal("da", await b.Http.GetStringAsync(b.Adresa + "/api/cont"));
         Assert.Empty((await fara.Telefon().Sinc()).Rapoarte);
     }
 }

@@ -1,5 +1,5 @@
 import "./stil.css";
-import { adresaIntrarii, dinIntoarcere, euIn, iesiDinCont, raspundeIstoricul, sincronizeazaIstoricul, terminaIntrarea, tineMinteEu, uitaContul } from "./cont";
+import { adresaIntrarii, dinIntoarcere, euIn, iesiDinCont, intreabaIntrarea, raspundeIstoricul, sincronizeazaIstoricul, terminaIntrarea, tineMinteEu, uitaContul } from "./cont";
 import { trimiteRaspunsul } from "./iesire";
 import { istoricHtml, sigur } from "./istoric";
 
@@ -10,7 +10,7 @@ const motiv = (e: unknown) => (e instanceof TypeError || (e as Error).name === "
 let ceas = 0;
 function mesaj(t: string) { const e = $("#mesaj"); e.textContent = t; e.hidden = false; clearTimeout(ceas); ceas = window.setTimeout(() => { e.hidden = true; }, 7000); }
 const arata = () => { $("#jos").innerHTML = `<h1>Istoricul meu</h1>${istoricHtml((id) => !!euIn(id)?.secret)}<p><a href="./">Harta</a></p>`; };
-const ia = () => sincronizeazaIstoricul(radacina).then(arata, (e: unknown) => { arata(); mesaj(motiv(e)); });
+const ia = async () => { await intreabaIntrarea(radacina); return sincronizeazaIstoricul(radacina).then(arata, (e: unknown) => { arata(); mesaj(motiv(e)); }); };
 
 /** Și organizatorul află, dacă am răspuns din browserul ăsta. */
 async function fost(id: string, da: boolean) {

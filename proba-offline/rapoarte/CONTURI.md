@@ -24,7 +24,7 @@ Biletul: `base64url(JSON) + "." + base64url(semnătura)`. Semnătura e ECDSA P-2
 
 ## Cererile
 
-Toate sunt `POST`, JSON, cu aceleași limite pe adresă ca restul.
+Toate sunt `POST`, JSON, cu aceleași limite pe adresă ca restul. În plus, `GET /api/cont` spune `da` dacă serverul are `TTR_CHEIE` și `nu` altfel. Aplicația și paginile arată „Intră cu TTR” doar la `da`, deci cheia se pune după ce pagina din TTR e publicată.
 
 | Cerere | Trimite | Răspuns |
 | --- | --- | --- |

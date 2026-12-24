@@ -1,4 +1,4 @@
-import { contul, deIntrebat, istoricul, sAIncheiat, type Intrare } from "./cont";
+import { contul, deIntrebat, istoricul, sAIncheiat, sePoateIntra, type Intrare } from "./cont";
 import { SPORTURI, type Sport } from "./iesire";
 import { km, m } from "./profil";
 
@@ -20,6 +20,7 @@ export function istoricHtml(sePoate: (id: string) => boolean): string {
     ${fost.length ? "" : `<p>Aici apar ieșirile de grup la care ai fost.${urmeaza ? ` ${urmeaza === 1 ? "Una e" : `${urmeaza} sunt`} pe drum: după ea te întreb dacă ai ajuns.` : ""}</p>`}
     ${c ? `<h2>Contul TTR</h2><p>Ești intrat ca <b>${esc(c.nume)}</b>. Istoricul îl vezi doar tu, pe orice telefon unde intri cu TTR.</p><div class="rand"><button data-f="iesiDinCont">Ieși din cont</button><button class="rau" data-f="uitaContul" data-intreaba="Sigur ștergi tot istoricul?">Șterge istoricul</button></div>
       <p class="nota">Serverul hărții ține numele tău, iar de la ieșiri numele, ziua, sportul, kilometrii, urcarea și dacă ai fost. Nu vede traseul și nici cine a mai venit.</p>`
+    : !sePoateIntra() ? `<p class="nota">Istoricul stă doar aici, pe dispozitivul ăsta. În curând îl vei putea ține în contul TTR.</p>`
     : `<h2>Contul TTR</h2><p>Acum istoricul stă doar aici. Dacă intri cu TTR, îl ai pe orice telefon. Merge totul și fără cont.</p><div class="rand"><button class="tare" data-f="intraCuTtr">Intră cu TTR</button></div>`}`;
 }
 /** Butoanele care șterg întreabă o dată, pe ele însele. */

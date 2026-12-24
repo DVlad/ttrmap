@@ -4,7 +4,7 @@ import { salveazaFisier } from "./fisiere";
 import type { Punct } from "./geo";
 import { scrieGpx } from "./gpx";
 import { BALEA, deseneaza, monteaza } from "./harta";
-import { adresaIntrarii, areNetrimise, contul, dinIesire, euIn, intrarea, noteaza, sAIncheiat, sincronizeazaIstoricul, tineMinteEu, type Eu } from "./cont";
+import { adresaIntrarii, areNetrimise, contul, dinIesire, euIn, intrarea, intreabaIntrarea, noteaza, sAIncheiat, sePoateIntra, sincronizeazaIstoricul, tineMinteEu, type Eu } from "./cont";
 import { candva, iaIesirea, LITERE, omNou, plina, puncteDin, RASPUNSURI, SPORTURI, trimiteRaspunsul, type Ce, type Iesire, type RaspunsVenit } from "./iesire";
 import { intrebarea } from "./istoric";
 import { eSecret, idLoc, secretNou } from "./loc";
@@ -46,7 +46,7 @@ function ecran() {
     <div class="rand"><button data-gpx>Ia traseul (GPX)</button><a class="buton" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${loc.lat.toFixed(5)},${loc.lon.toFixed(5)}">Locul întâlnirii</a></div>
     ${d.aduci ? `<h2>Ce luați</h2><p class="randuri">${esc(d.aduci)}</p>` : ""}${d.conduce || d.inchide ? `<p>${d.conduce ? `Conduce: <b>${esc(d.conduce)}</b>. ` : ""}${d.inchide ? `Încheie grupul: <b>${esc(d.inchide)}</b>.` : ""}</p>` : ""}
     <h2>Pe traseu, fără semnal</h2>${eAndroid ? `<p>Aplicația ține planurile și harta pe telefon și te avertizează când ieși de pe traseu.</p><div class="rand"><a class="buton" href="./apk/harta.apk" download>Ia aplicația</a><a class="buton" href="ttrharta://iesire/${secret}/${eu.om}/${eu.scriere}">Deschide în aplicație</a></div>` : `<p>Ia fișierele GPX cât ai internet și deschide-le în aplicația ta de hărți. Aplicația noastră e deocamdată doar pentru Android.</p>`}
-    <h2>Istoricul tău</h2>${cont ? `<p>Ești intrat ca <b>${esc(cont.nume)}</b>. <a href="./cont.html">Vezi la ce ieșiri ai fost</a></p>` : `<p>Dacă vrei să ții minte la ce ieșiri ai fost, intră cu contul TTR. Poți răspunde și fără.</p><div class="rand"><button data-f="intraCuTtr">Intră cu TTR</button><a class="buton" href="./cont.html">Vezi istoricul</a></div>`}
+    <h2>Istoricul tău</h2>${cont ? `<p>Ești intrat ca <b>${esc(cont.nume)}</b>. <a href="./cont.html">Vezi la ce ieșiri ai fost</a></p>` : !sePoateIntra() ? `<p><a href="./cont.html">Vezi la ce ieșiri ai fost</a></p>` : `<p>Dacă vrei să ții minte la ce ieșiri ai fost, intră cu contul TTR. Poți răspunde și fără.</p><div class="rand"><button data-f="intraCuTtr">Intră cu TTR</button><a class="buton" href="./cont.html">Vezi istoricul</a></div>`}
     <p class="nota">Oricine are linkul vede ieșirea și numele din listă. Serverul nu le poate citi și le șterge la 30 de zile după ieșire.${cont ? " În istoricul tău ține separat numele ieșirii, ziua, sportul, kilometrii, urcarea și dacă ai fost." : ""}</p>`;
   $("#jos").scrollTop = y;
   if (scrie) { const c = document.querySelector<HTMLInputElement>("#numeEu"); c?.focus(); c?.setSelectionRange(c.value.length, c.value.length); }
@@ -111,6 +111,7 @@ async function porneste() {
   if (!eSecret(secret)) { spune("Linkul nu e întreg", "Cere-l din nou și deschide-l exact cum l-ai primit."); return; }
   id = await idLoc(secret);
   eu = euIn(id) ?? eu; tineMinte();
+  void intreabaIntrarea(radacina).then((nou) => { if (nou && d) ecran(); });
   // Textul nu așteaptă harta.
   await tura();
   const ia = async <T>(nume: string, altfel: T): Promise<T> => { try { const r = await fetch(`./harti/${nume}`); return r.ok ? ((await r.json()) as T) : altfel; } catch { return altfel; } };

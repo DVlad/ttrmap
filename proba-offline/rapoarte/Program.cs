@@ -174,6 +174,12 @@ static class Program
             h.Response.StatusCode = c == null ? 400 : iesiri.Scoate(c);
         }));
 
+        // Butonul „Intră cu TTR” apare abia când răspunsul e „da”.
+        app.MapGet("/api/cont", (RequestDelegate)(h =>
+        {
+            h.Response.ContentType = "text/plain";
+            return h.Response.WriteAsync(conturi.Pornite ? "da" : "nu");
+        }));
         app.MapPost("/api/cont/intra", Cerere(async (h, ip) =>
         {
             var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.IntraCont, h.RequestAborted);
