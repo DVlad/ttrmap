@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Rapoarte;
 
-sealed record Setari(string Date, string Origine, int Proxiuri);
+sealed record Setari(string Date, string Origine, int Proxiuri, string? CheieTtr = null);
 
 static class Program
 {
@@ -24,7 +24,7 @@ static class Program
             Console.Error.WriteLine("PROXIURI trebuie să fie un număr între 0 și 10.");
             return 2;
         }
-        await using var app = Construieste(new(date, Mediu("ORIGINE", "https://localhost"), proxiuri), TimeProvider.System, adrese);
+        await using var app = Construieste(new(date, Mediu("ORIGINE", "https://localhost"), proxiuri, Mediu("TTR_CHEIE", "")), TimeProvider.System, adrese);
         await app.RunAsync();
         return 0;
     }
@@ -49,14 +49,18 @@ static class Program
         b.Services.AddSingleton(_ => new Depozit(s.Date, timp));
         b.Services.AddSingleton(_ => new Locuri(s.Date, timp));
         b.Services.AddSingleton(_ => new Iesiri(s.Date, timp));
+        b.Services.AddSingleton(_ => new Conturi(s.Date, timp, s.CheieTtr));
         b.Services.AddHostedService<Intretinere>();
         var app = b.Build();
         var depozit = app.Services.GetRequiredService<Depozit>();
         var locuri = app.Services.GetRequiredService<Locuri>();
         var iesiri = app.Services.GetRequiredService<Iesiri>();
+        var conturi = app.Services.GetRequiredService<Conturi>();
         var limite = app.Services.GetRequiredService<Limite>();
         var jurnal = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Rapoarte");
         var avertizat = 0;
+        // O cheie greșită oprește doar intrarea cu TTR, nu și rapoartele de pe trasee.
+        if (!conturi.Pornite && !string.IsNullOrWhiteSpace(s.CheieTtr)) jurnal.LogError("TTR_CHEIE nu e o cheie publică P-256 în base64; nimeni nu poate intra cu TTR.");
 
         ulong Ip(HttpContext h)
         {
@@ -169,6 +173,40 @@ static class Program
             var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.RaspundeIesire, h.RequestAborted);
             h.Response.StatusCode = c == null ? 400 : iesiri.Scoate(c);
         }));
+
+        // Butonul „Intră cu TTR” apare abia când răspunsul e „da”.
+        app.MapGet("/api/cont", (RequestDelegate)(h =>
+        {
+            h.Response.ContentType = "text/plain";
+            return h.Response.WriteAsync(conturi.Pornite ? "da" : "nu");
+        }));
+        app.MapPost("/api/cont/intra", Cerere(async (h, ip) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.IntraCont, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : conturi.Intra(c, () => limite.Link(ip));
+            await Raspunde(h, cod, r, Json.Scurt.Intrat);
+        }));
+        app.MapPost("/api/cont/istoric", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.CereCont, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : conturi.Sincronizeaza(c);
+            await Raspunde(h, cod, r, Json.Scurt.IstoricCont);
+        }));
+        app.MapPost("/api/cont/iesi", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.CereCont, h.RequestAborted);
+            h.Response.StatusCode = c == null ? 400 : conturi.Iesi(c);
+        }));
+        app.MapPost("/api/cont/uita", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.CereCont, h.RequestAborted);
+            h.Response.StatusCode = c == null ? 400 : conturi.Uita(c);
+        }));
+        app.MapPost("/api/cont/sterge", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.IntraCont, h.RequestAborted);
+            h.Response.StatusCode = c == null ? 400 : conturi.Sterge(c);
+        }));
         return app;
     }
 
@@ -249,7 +287,7 @@ static class Program
 }
 
 /// Copia zilei și curățenia. Se uită din oră în oră, deci o copie nereușită se încearcă iar.
-sealed class Intretinere(Depozit depozit, Locuri locuri, Iesiri iesiri, ILogger<Intretinere> jurnal) : BackgroundService
+sealed class Intretinere(Depozit depozit, Locuri locuri, Iesiri iesiri, Conturi conturi, ILogger<Intretinere> jurnal) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -264,6 +302,8 @@ sealed class Intretinere(Depozit depozit, Locuri locuri, Iesiri iesiri, ILogger<
     {
         Incearca("Curățenia linkurilor", () => locuri.Curata());
         Incearca("Curățenia ieșirilor", () => iesiri.Curata());
+        Incearca("Curățenia conturilor", () => conturi.Curata());
+        if (!conturi.AreCopiaDeAzi) Incearca("Copia conturilor", conturi.Copiaza);
         if (depozit.AreCopiaDeAzi) return;
         Incearca("Curățenia", () => depozit.Curata());
         Incearca("Copia zilnică", depozit.Copiaza);

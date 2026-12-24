@@ -19,7 +19,8 @@ export interface Iesire {
 }
 export const RASPUNSURI = { vin: "Vin", poate: "Poate", nu: "Nu vin" } as const;
 export type Ce = keyof typeof RASPUNSURI;
-export interface Raspuns { nume: string; ce: Ce }
+/** `fost`: ce a spus după ieșire; lipsește până atunci. */
+export interface Raspuns { nume: string; ce: Ce; fost?: boolean }
 export interface RaspunsVenit extends Raspuns { om: string; nr: number }
 
 const ZI = 86400000;
@@ -63,7 +64,7 @@ export function eIesire(x: unknown): x is Iesire {
   return !!d && d.v === 1 && text(d.nume, 80) && Object.hasOwn(SPORTURI, d.sport) && text(d.om, 40) && numar(d.start) && numar(d.loc?.lon) && numar(d.loc?.lat) && text(d.unde, 200) && text(d.aduci, 500) && text(d.conduce, 40) && text(d.inchide, 40)
     && numar(d.locuri) && Array.isArray(d.planuri) && d.planuri.length >= 1 && d.planuri.length <= 3 && d.planuri.every(liniiBune) && Number.isInteger(d.ales) && !!d.planuri[d.ales];
 }
-const eRaspuns = (x: unknown): x is Raspuns => { const r = x as Raspuns; return !!r && text(r.nume, 40) && Object.hasOwn(RASPUNSURI, r.ce); };
+const eRaspuns = (x: unknown): x is Raspuns => { const r = x as Raspuns; return !!r && text(r.nume, 40) && Object.hasOwn(RASPUNSURI, r.ce) && (r.fost === undefined || typeof r.fost === "boolean"); };
 
 export const cereIesire = (radacina: string, cale: "scrie" | "vezi" | "raspunde" | "scoate", corp: object) => cereLa(radacina, `iesire/${cale}`, corp);
 /** Un om nou în listă: numărul lui și codul cu care își poate schimba răspunsul. */
@@ -79,11 +80,11 @@ export async function iaIesirea(radacina: string, secret: string, dupa: number):
   const d = j.date ? await desface<unknown>(secret, "iesire", j.date) : null;
   if (d && !eIesire(d)) throw new Error("Ieșirea e făcută cu o versiune mai nouă. Ia aplicația din nou.");
   // Un răspuns stricat nu trebuie să le ascundă pe celelalte.
-  const l = await Promise.all(j.raspunsuri.map(async ({ om, nr, date }) => { try { const x = await desface<unknown>(secret, `raspuns:${om}`, date); return eRaspuns(x) ? { nume: x.nume, ce: x.ce, om, nr } : null; } catch { return null; } }));
+  const l = await Promise.all(j.raspunsuri.map(async ({ om, nr, date }) => { try { const x = await desface<unknown>(secret, `raspuns:${om}`, date); return eRaspuns(x) ? { nume: x.nume, ce: x.ce, ...(x.fost === undefined ? {} : { fost: x.fost }), om, nr } : null; } catch { return null; } }));
   return { nr: j.nr, d: d as Iesire | null, raspunsuri: l.filter((x) => !!x) };
 }
 export const trimiteRaspunsul = async (radacina: string, secret: string, eu: { om: string; scriere: string; nr: number }, r: Raspuns) =>
-  cereIesire(radacina, "raspunde", { id: await idLoc(secret), om: eu.om, scriere: eu.scriere, nr: eu.nr, date: await sigileaza(secret, `raspuns:${eu.om}`, { nume: r.nume, ce: r.ce }) });
+  cereIesire(radacina, "raspunde", { id: await idLoc(secret), om: eu.om, scriere: eu.scriere, nr: eu.nr, date: await sigileaza(secret, `raspuns:${eu.om}`, { nume: r.nume, ce: r.ce, fost: r.fost }) });
 
 export const candva = (t: number) => { const s = new Date(t).toLocaleString("ro-RO", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); return s[0]!.toUpperCase() + s.slice(1); };
 /** „3 vin, 1 poate”. */

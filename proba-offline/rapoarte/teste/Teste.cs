@@ -690,13 +690,13 @@ public class Teste : IAsyncLifetime
         var dosar = Path.Combine(b.Date, "copii");
         string Azi() => $"rapoarte-{b.Ceas.GetUtcNow():yyyy-MM-dd}.db";
         for (var i = 0; i < 100 && !File.Exists(Path.Combine(dosar, Azi())); i++) await Task.Delay(50);
-        Assert.Equal(Azi(), Path.GetFileName(Assert.Single(Directory.GetFiles(dosar))));
+        Assert.Equal(Azi(), Path.GetFileName(Assert.Single(Directory.GetFiles(dosar, "rapoarte-*"))));
 
         var a = b.Telefon();
         var id = await a.Pune("urs");
         b.Intretinere.Ruleaza();
         for (var i = 0; i < 9; i++) { b.Ceas.Treci(1); b.Intretinere.Ruleaza(); }
-        var l = Directory.GetFiles(dosar).Select(Path.GetFileName).Order().ToList();
+        var l = Directory.GetFiles(dosar, "rapoarte-*").Select(Path.GetFileName).Order().ToList();
         Assert.Equal(7, l.Count);
         Assert.Equal(Azi(), l[^1]);
 
