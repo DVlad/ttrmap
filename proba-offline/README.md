@@ -131,7 +131,7 @@ date/fa.sh AAAALLZZ dosar-dem AALLZZ AAAA-LL-ZZ.N   # ce cere și ce face scrie 
 
 ### Hărți din afara României
 
-Bucățile lor se fac separat (sunt mii) și nu intră în `manifest.json`: aplicațiile mai vechi nu știu de ele. Din dosarul cu pachete, `node date/lume.mjs <pachete> <lume-baza.pmtiles> <ieșire> --leaga` scrie `lume.json` (țările), câte un `lume-<țară>.json` (bucățile) și `lume-baza.pmtiles` (lumea la zoom 0–5, 15 MB, tăiată din harta Protomaps). Se pun în `harti/`, lângă celelalte. Fără `lume.json`, aplicația arată doar România. Telefonul ia lista unei țări când o deschizi, iar harta lumii odată cu prima bucată din afară.
+Bucățile lor se fac separat (sunt mii) și nu intră în `manifest.json`: aplicațiile mai vechi nu știu de ele. Din dosarul cu pachete, `node date/lume.mjs <pachete> <lume-baza.pmtiles> <ieșire> --leaga` scrie `lume.json` (țările), câte un `lume-<țară>.json` (bucățile) și `lume-baza.pmtiles` (lumea la zoom 0–5, 15 MB, tăiată din harta Protomaps). Cu `--alese date/alese-carpati-alpi.txt` intră doar Carpații și Alpii (lista are toate tile-urile din zonă, deci și unele fără pachet). Se pun în `harti/`, lângă celelalte. Fără `lume.json`, aplicația arată doar România. Telefonul ia lista unei țări când o deschizi, iar harta lumii odată cu prima bucată din afară.
 
 În `*-graf.bin`, `pas` din antet înmulțește altitudinile (peste 3.276 m nu încap altfel); aplicația îl știe de la v22, deci bucățile care îl au se pun pe site abia după ea.
 

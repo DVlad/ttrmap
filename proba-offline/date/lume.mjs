@@ -1,12 +1,15 @@
 // Catalogul hărților din afara României: lume.json (țările) și câte un lume-<țară>.json (bucățile ei).
-//   node date/lume.mjs <dosarul cu pachete> <lume-baza.pmtiles> <dosarul de ieșire> [--leaga]
+//   node date/lume.mjs <dosarul cu pachete> <lume-baza.pmtiles> <dosarul de ieșire> [--leaga] [--alese <fișier>]
 // Fiecare pachet e un dosar cu gata.json: {id, nume, tara, bbox, fisiere}. Cu --leaga, fișierele lor apar și ele la ieșire.
 import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, copyFileSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const [pachete, baza, iesire, leaga] = process.argv.slice(2);
-if (!iesire) { console.error("node date/lume.mjs <pachete> <lume-baza.pmtiles> <ieșire> [--leaga]"); process.exit(1); }
+const arg = process.argv.slice(2), k = arg.indexOf("--alese");
+// Un id pe rând: doar bucățile astea intră în catalog, chiar dacă în dosar sunt mai multe.
+const alese = k < 0 ? null : new Set(readFileSync(arg.splice(k, 2)[1], "utf8").split(/\s+/).filter(Boolean));
+const [pachete, baza, iesire, leaga] = arg;
+if (!iesire) { console.error("node date/lume.mjs <pachete> <lume-baza.pmtiles> <ieșire> [--leaga] [--alese <fișier>]"); process.exit(1); }
 mkdirSync(iesire, { recursive: true });
 const nume = new Intl.DisplayNames("ro", { type: "region" });
 const amprenta = (b) => ({ octeti: b.length, sha256: createHash("sha256").update(b).digest("hex") });
@@ -16,7 +19,7 @@ const tari = new Map();
 let faraTara = 0;
 for (const d of readdirSync(pachete).sort()) {
   const g = join(pachete, d, "gata.json");
-  if (!existsSync(g)) continue; // încă se lucrează la el
+  if ((alese && !alese.has(d)) || !existsSync(g)) continue; // încă se lucrează la el
   const { id, nume: n, tara, bbox, fisiere } = JSON.parse(readFileSync(g, "utf8"));
   if (!/^[A-Z]{2}$/.test(tara ?? "")) { faraTara++; continue; }
   if (tara === "RO") continue; // România are masivele ei, în manifest.json
