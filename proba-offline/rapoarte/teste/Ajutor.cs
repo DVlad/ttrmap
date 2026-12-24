@@ -45,6 +45,7 @@ sealed class Banc : IAsyncDisposable
     public string Adresa = "";
     public Depozit Depozit => _app.Services.GetRequiredService<Depozit>();
     public Locuri Locuri => _app.Services.GetRequiredService<Locuri>();
+    public Iesiri Iesiri => _app.Services.GetRequiredService<Iesiri>();
     public Intretinere Intretinere => _app.Services.GetServices<IHostedService>().OfType<Intretinere>().Single();
     public Telefon Telefon() => new(this, $"10.0.0.{++_ip}");
     public async Task Opreste() { await _app.StopAsync(); await _app.DisposeAsync(); }

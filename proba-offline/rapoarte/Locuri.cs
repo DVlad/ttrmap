@@ -54,7 +54,7 @@ sealed class Locuri : IDisposable
 
     public static bool Id([NotNullWhen(true)] string? s) => s is { Length: 32 } && s.All(char.IsAsciiHexDigitLower);
     public static bool Cheie([NotNullWhen(true)] string? s) => s is { Length: >= 22 and <= 64 } && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
-    static bool Sigilat(string? s, int max) => s is { Length: > 0 } && s.Length <= max && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '/' or '=');
+    public static bool Sigilat([NotNullWhen(true)] string? s, int max) => s is { Length: > 0 } && s.Length <= max && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '/' or '=');
     static byte[] Amprenta(string s) => SHA256.HashData(Encoding.ASCII.GetBytes(s));
 
     /// Codul HTTP și, la 200, răspunsul. `linkNou` ia un loc din limita adresei IP.
