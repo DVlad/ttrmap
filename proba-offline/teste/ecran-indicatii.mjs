@@ -16,7 +16,7 @@ let rau = 0, n = 0;
 const sigur = (b, t) => { if (!b) throw new Error(t); };
 const pas = async (ce, f) => { try { await f(); console.log(`✓ ${ce}`); } catch (e) { rau++; console.log(`✗ ${ce}\n    ${String(e.message).split("\n").slice(0, 5).join("\n    ")}`); } await p.screenshot({ path: join(capturi, `${++n}.png`) }); };
 const erori = []; p.on("pageerror", (e) => erori.push(e.message)); p.setDefaultTimeout(10000);
-const f = (x, v) => p.locator(`#jos [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}`).first();
+const f = (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}:visible`).first();
 const apasa = (s) => p.evaluate((x) => document.querySelector(x).click(), s);
 const nav = () => p.evaluate(() => JSON.parse(localStorage.getItem("nav")));
 /** Pune GPS-ul pe traseu, cu `inainte` metri înaintea indicației. */
@@ -42,7 +42,7 @@ try {
   await pas("pagina redeschisă ține minte lista", async () => { sigur((await nav()).indicatii.length > 3, "lista s-a pierdut"); });
   await pas("în afara traseului tace", async () => { for (let i = 0; i < 3; i++) { await c.setGeolocation({ longitude: 25.56 + i * 1e-5, latitude: 45.40, accuracy: 8 }); await p.waitForTimeout(500); } await p.locator("#sus", { hasText: "Ești în afara traseului" }).waitFor(); sigur(await p.locator(".cotitura").count() === 0, "arată cotitura"); });
   await pas("alt drum face altă listă", async () => { const a = JSON.stringify((await nav()).indicatii); await apasa('#sus [data-f="refaDrumul"]'); await p.locator("#mesaj", { hasText: "Drum nou" }).waitFor(); const b = (await nav()).indicatii; sigur(b.length && JSON.stringify(b) !== a, "aceeași listă"); await opreste(); });
-  await pas("se pot opri din setări", async () => { await f("inapoi").click().catch(() => {}); await f("setari").click(); const k = p.locator('[data-c="intersectii"]'); await k.scrollIntoViewIfNeeded(); await p.screenshot({ path: join(capturi, "setari.png") }); sigur(await k.isChecked(), "nu e pornit"); await k.click(); await f("inapoi").click(); await c.setGeolocation({ longitude: 25.5375, latitude: 45.4115, accuracy: 8 }); await spreOmu(); sigur((await nav()).indicatii.length === 0, "lista nu e goală"); await opreste(); });
+  await pas("se pot opri din setări", async () => { await f("inapoi").click().catch(() => {}); await f("istoric").click(); await f("setari").click(); const k = p.locator('[data-c="intersectii"]'); await k.scrollIntoViewIfNeeded(); await p.screenshot({ path: join(capturi, "setari.png") }); sigur(await k.isChecked(), "nu e pornit"); await k.click(); await f("inapoi").click(); await f("acasa").click(); await c.setGeolocation({ longitude: 25.5375, latitude: 45.4115, accuracy: 8 }); await spreOmu(); sigur((await nav()).indicatii.length === 0, "lista nu e goală"); await opreste(); });
   await pas("fără erori în pagină", async () => sigur(!erori.length, erori.join("; ")));
 } catch (e) { rau++; console.log(`✗ ${e.message}`); await p.screenshot({ path: join(capturi, "cade.png") }); } finally { await br.close(); await web.close(); }
 console.log(rau ? `${rau} greșite` : "Toate au trecut."); process.exit(rau ? 1 : 0);

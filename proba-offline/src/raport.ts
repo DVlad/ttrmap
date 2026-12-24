@@ -1,9 +1,10 @@
 import { cumulat, type Punct } from "./geo";
 import type { Segment } from "./graf";
 
+/** Culorile vin din stil.css, ca să se schimbe cu tema. */
 export const PANTE = [
-  { nume: "Domol", sub: 10, culoare: "#8fb8a9" }, { nume: "Mediu", sub: 20, culoare: "#e6bb63" },
-  { nume: "Abrupt", sub: 35, culoare: "#d9731a" }, { nume: "Foarte abrupt", sub: Infinity, culoare: "#b33b47" },
+  { nume: "Domol", sub: 10, culoare: "var(--e1)" }, { nume: "Mediu", sub: 20, culoare: "var(--e2)" },
+  { nume: "Abrupt", sub: 35, culoare: "var(--e3)" }, { nume: "Foarte abrupt", sub: Infinity, culoare: "var(--e4)" },
 ] as const;
 export const treapta = (p: number) => PANTE.findIndex((t) => Math.abs(p) < t.sub);
 

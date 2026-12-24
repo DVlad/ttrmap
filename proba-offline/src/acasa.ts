@@ -1,5 +1,6 @@
 import { LngLatBounds, Marker, type Map as Harta } from "maplibre-gl";
 import "./stil.css";
+import "./tema";
 import { acum } from "./evenimente";
 import { cumulat, type Punct } from "./geo";
 import { BALEA, deseneaza, monteaza } from "./harta";

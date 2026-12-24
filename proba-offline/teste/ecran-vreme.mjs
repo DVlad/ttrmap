@@ -22,10 +22,10 @@ await p.route("https://api.open-meteo.com/**", (r) => {
   const loc = (a) => { const h = (f) => Array.from({ length: 168 }, (_, i) => f(i % 24, i)); return { latitude: 45, longitude: 25, elevation: a, hourly: { time: h((_, i) => zero + i * 3600), temperature_2m: h((o) => 14 - a / 150 + 5 * Math.sin((o - 7) / 4)), apparent_temperature: h((o) => 8 - a / 120 + 5 * Math.sin((o - 7) / 4)), precipitation: h((o) => (o > 12 && o < 16 ? 1.4 : 0)), precipitation_probability: h((o) => (o > 10 ? 40 : 5)), snowfall: h(() => 0), weather_code: h((o) => (o === 14 ? 95 : o > 12 && o < 16 ? 80 : o > 9 ? 2 : 0)), wind_speed_10m: h(() => 20), wind_gusts_10m: h(() => (a > 2000 ? 72 : 25)), visibility: h(() => 20000), is_day: h((o) => (o > 4 && o < 15 ? 1 : 0)) } }; };
   return r.fulfill({ json: alt.length === 1 ? loc(alt[0]) : alt.map(loc) });
 });
-const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`#jos [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}`).first();
+const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}:visible`).first();
 const deschis = () => p.locator("h1", { hasText: "Vremea pe traseu" }).waitFor();
 try {
-  await p.goto(web.resolvedUrls.local[0]); await f("harti").click(); await f("descarca", "bucegi").click(); await f("trasee").waitFor({ timeout: 60000 });
+  await p.goto(web.resolvedUrls.local[0]); await f("harti").click(); await f("descarca", "bucegi").click(); await f("ruta").waitFor({ timeout: 60000 });
   await f("trasee").click(); await p.locator("#caut").fill("Omu"); await f("veziMarcat").click();
   await pas("prognoza la pornire și sus, cu orele de sosire", async () => { await f("vremea").click(); await p.locator(".vreme").first().waitFor(); const t = await jos(); sigur(/Pornire/.test(t) && /Ajungi pe la/.test(t) && (await p.locator(".vreme .aici").count()) === (await p.locator(".vreme").count()), t); });
   await pas("trimite doar puncte rotunjite", async () => { sigur(cereri.length === 1, `${cereri.length} cereri`); sigur(cereri[0].searchParams.get("latitude").split(",").every((x) => /^\d+\.\d{3}$/.test(x)), cereri[0].search); });

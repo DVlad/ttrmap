@@ -17,7 +17,7 @@ const pas = async (ce, f) => { try { await f(); console.log(`✓ ${ce}`); } catc
 const sigur = (b, t) => { if (!b) throw new Error(t); };
 const erori = []; p.on("pageerror", (e) => erori.push(e.message));
 p.setDefaultTimeout(15000);
-const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`#jos [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}`).first();
+const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}:visible`).first();
 const gata = async () => { await f("harti").waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.loaded()); };
 const du = async (lon, lat, zoom) => { await p.evaluate((c) => window.harta.jumpTo({ center: [c[0], c[1]], zoom: c[2], padding: { top: 0, bottom: 0, left: 0, right: 0 } }), [lon, lat, zoom]); await p.waitForTimeout(300); await p.waitForFunction(() => window.harta.loaded()); await p.waitForTimeout(300); };
 const apasa = async (lon, lat) => { const q = await p.evaluate((c) => window.harta.project(c), [lon, lat]); await p.touchscreen.tap(q.x, q.y); };
@@ -29,15 +29,15 @@ try {
   await pas("căutarea merge fără diacritice", async () => { await p.locator("#cautHarta").fill("hasmas"); sigur((await p.locator(".lista.harti li").count()) === 1 && /Cheile Bicazului/.test(await jos()), await jos()); });
   await pas("„Ia tot” aduce o grupă întreagă, apoi pornește o singură dată", async () => {
     await p.locator("#cautHarta").fill(""); const b = p.locator(".zona", { hasText: "Dealuri" }).locator("button"); await b.scrollIntoViewIfNeeded(); await b.click(); await p.waitForTimeout(150); console.log(`    ${JSON.stringify((await jos()).slice(0, 80))}`);
-    await f("trasee").waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.loaded()); sigur((await p.evaluate(() => JSON.parse(localStorage.puse).length)) === 5, "nu sunt 5");
+    await f("ruta").waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.loaded()); sigur((await p.evaluate(() => JSON.parse(localStorage.puse).length)) === 5, "nu sunt 5");
   });
   await pas("cu 21 de masive pe telefon pornește și caută", async () => {
-    await f("harti").click(); await p.waitForTimeout(400); const b = p.locator(".zona", { hasText: "Carpații Meridionali" }).locator("button"); await b.click(); await f("trasee").waitFor({ timeout: 200000 });
-    const t = Date.now(); await p.reload(); await f("trasee").waitFor({ timeout: 60000 }); console.log(`    pornire ${Date.now() - t} ms (în browser hărțile se încarcă în memorie, pe telefon nu)`);
-    await f("trasee").click(); await p.locator("#caut").fill("refugiu fagaras"); await p.locator('[data-f="loc"]').first().waitFor(); await f("inapoi").click();
+    await f("harti").click(); await p.waitForTimeout(400); const b = p.locator(".zona", { hasText: "Carpații Meridionali" }).locator("button"); await b.click(); await f("ruta").waitFor({ timeout: 200000 });
+    const t = Date.now(); await p.reload(); await f("ruta").waitFor({ timeout: 60000 }); console.log(`    pornire ${Date.now() - t} ms (în browser hărțile se încarcă în memorie, pe telefon nu)`);
+    await f("trasee").click(); await p.locator("#caut").fill("refugiu fagaras"); await p.locator('[data-f="loc"]').first().waitFor();
   });
   await pas("un traseu trece din Bucegi în Baiului", async () => {
-    await f("nou").click(); await du(25.55, 45.38, 10.6); await apasa(25.4728, 45.4061); await p.locator(".reper").first().waitFor(); await apasa(25.62, 45.415); await p.locator(".cifre").waitFor(); await p.waitForTimeout(800);
+    await f("trasee").click(); await f("nou").click(); await du(25.55, 45.38, 10.6); await apasa(25.4728, 45.4061); await p.locator(".reper").first().waitFor(); await apasa(25.62, 45.415); await p.locator(".cifre").waitFor(); await p.waitForTimeout(800);
     sigur(!/Linie dreaptă, /.test(await jos()), "linie dreaptă"); console.log(`    ${JSON.stringify((await jos()).slice(0, 70))}`);
   });
   await pas("fără erori în pagină", async () => sigur(!erori.length, erori.join("; ")));
