@@ -4,7 +4,8 @@ import type { Raport } from "./raport";
 // Locul văzut de cei de acasă: ce au în comun aplicația și pagina lor. Înțelegerea e în rapoarte/LOCURI.md,
 // iar partea care rulează cu ecranul stins, cu aceleași reguli, în native/Distribuire.java.
 
-export type Fel = "viu" | "traseu";
+/** „iesire” și `raspuns:` sunt ale ieșirilor de grup (src/iesire.ts), sigilate la fel. */
+export type Fel = "viu" | "traseu" | "iesire" | `raspuns:${string}`;
 export interface Viu { t: number; lon: number; lat: number; p: number; b: number; gata: boolean; u: number[] }
 export interface TraseuTrimis { om: string; nume: string; inceput: number; p: number[]; alt: number[]; timp: number[] }
 
@@ -57,11 +58,11 @@ export class UrmaScurta {
   }
 }
 
-/** Traseul ales, cu cel mult vreo 400 de puncte. Altitudinea și timpul rămân, ca pagina să poată spune cât mai ai. */
-export function deTrimis(om: string, nume: string, inceput: number, r: Raport | null): TraseuTrimis {
+/** Traseul ales, cu cel mult `max` puncte. Altitudinea și timpul rămân, ca pagina să poată spune cât mai ai. */
+export function deTrimis(om: string, nume: string, inceput: number, r: Raport | null, max = 400): TraseuTrimis {
   if (!r) return { om, nume, inceput, p: [], alt: [], timp: [] };
   let ales = r.puncte.map((_, i) => i);
-  for (let prag = 5; ales.length > 400; prag *= 1.6) ales = subtiaza(r.puncte, prag);
+  for (let prag = 5; ales.length > max; prag *= 1.6) ales = subtiaza(r.puncte, prag);
   return { om, nume, inceput, p: strange(ales.map((i) => r.puncte[i]!)), alt: ales.map((i) => Math.round(r.alt[i]!)), timp: ales.map((i) => Math.round(r.timp[i]!)) };
 }
 /** Douglas-Peucker, fără recursie: indicii punctelor care țin forma la cel mult `prag` metri. */
@@ -83,6 +84,7 @@ function departe(q: Punct, a: Punct, b: Punct): number {
 }
 
 /** Cu termen: pe munte o cerere poate rămâne agățată minute în șir. */
-export async function cereLoc(radacina: string, cale: "scrie" | "vezi" | "opreste", corp: object): Promise<Response> {
-  return fetch(`${radacina}/api/loc/${cale}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corp), cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
+export const cereLoc = (radacina: string, cale: "scrie" | "vezi" | "opreste", corp: object) => cereLa(radacina, `loc/${cale}`, corp);
+export async function cereLa(radacina: string, cale: string, corp: object): Promise<Response> {
+  return fetch(`${radacina}/api/${cale}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corp), cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
 }

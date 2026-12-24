@@ -22,10 +22,13 @@ const TIPURI = ["application/gpx+xml", "application/gpx", "application/xml", "te
 schimba("android/app/src/main/AndroidManifest.xml", "application/gpx+xml", "        </activity>",
   `            <intent-filter android:label="Hartă: adaugă traseul"><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="content" />${TIPURI}</intent-filter>
             <intent-filter android:label="Hartă: adaugă traseul"><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />${TIPURI}</intent-filter>\n        </activity>`);
+// „Deschide în aplicație” din pagina unei ieșiri de grup (iesire.html).
+schimba("android/app/src/main/AndroidManifest.xml", "ttrharta", "        </activity>",
+  `            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="ttrharta" android:host="iesire" /></intent-filter>\n        </activity>`);
 // Fără asta, de la Android 11 încolo aplicația nu vede vocea telefonului.
 schimba("android/app/src/main/AndroidManifest.xml", "TTS_SERVICE", "</manifest>",
   `    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>`);
-const VERSIUNE = "versionCode 22";
+const VERSIUNE = "versionCode 23";
 schimba("android/app/build.gradle", VERSIUNE, /versionCode \d+/, VERSIUNE);
 // Build release, semnat cu cheia de debug: e doar o probă, nu ajunge în magazin.
 schimba("android/app/build.gradle", "signingConfig signingConfigs.debug", "        release {\n", "        release {\n            signingConfig signingConfigs.debug\n");

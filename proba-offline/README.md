@@ -151,6 +151,7 @@ cd android && ./gradlew assembleRelease
 
 ## Ce lipsește
 
+- **Ieșiri de grup** (`src/iesire.ts`, `src/iesiri.ts`, pagina `iesire.html`; înțelegerea cu serverul e în `rapoarte/IESIRI.md`). Aplicația află de schimbări doar când e deschisă: nu sunt notificări de la server. Proba: `node teste/ecran-iesire.mjs`.
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
 - **Dificultatea.** Circa 2.800 km de poteci au un grad în OSM; pentru restul aplicația spune că nu știe. Închiderile sunt doar cele anunțate și trecute în `date/inchideri.py`: Prahova, Neamț și creasta Pietrei Craiului. Zăpada nu se știe.

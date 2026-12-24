@@ -137,6 +137,8 @@ public class TesteLocuri : IAsyncLifetime
     public async Task Nu_intra_in_copii()
     {
         await Bun("scrie", Loc(1));
+        // Serverul își face și el copia la pornire, în același fișier de lucru.
+        Assert.True(SpinWait.SpinUntil(() => b.Depozit.AreCopiaDeAzi, 10_000));
         b.Depozit.Copiaza();
         var copie = Directory.GetFiles(Path.Combine(b.Date, "copii")).Single();
         Assert.DoesNotContain("locuri", Encoding.Latin1.GetString(File.ReadAllBytes(copie)));
