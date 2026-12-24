@@ -66,7 +66,7 @@ export function eIesire(x: unknown): x is Iesire {
 }
 const eRaspuns = (x: unknown): x is Raspuns => { const r = x as Raspuns; return !!r && text(r.nume, 40) && Object.hasOwn(RASPUNSURI, r.ce) && (r.fost === undefined || typeof r.fost === "boolean"); };
 
-export const cereIesire = (radacina: string, cale: "scrie" | "vezi" | "raspunde" | "scoate", corp: object) => cereLa(radacina, `iesire/${cale}`, corp);
+export const cereIesire = (radacina: string, cale: "scrie" | "vezi" | "raspunde" | "scoate" | "chat", corp: object) => cereLa(radacina, `iesire/${cale}`, corp);
 /** Un om nou în listă: numărul lui și codul cu care își poate schimba răspunsul. */
 export const omNou = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
 

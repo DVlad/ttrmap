@@ -97,10 +97,10 @@ static class Program
             return h.Response.WriteAsync(merge ? "ok" : "baza nu răspunde");
         }));
 
-        RequestDelegate Cerere(Func<HttpContext, ulong, Task> fa) => async h =>
+        RequestDelegate Cerere(Func<HttpContext, ulong, Task> fa, Func<ulong, bool>? limita = null) => async h =>
         {
             var ip = Ip(h);
-            if (!limite.Cerere(ip))
+            if (!(limita ?? limite.Cerere)(ip))
             {
                 h.Response.Headers.RetryAfter = "60";
                 h.Response.StatusCode = 429;
@@ -179,7 +179,7 @@ static class Program
             var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.CereChat, h.RequestAborted);
             var (cod, r) = c == null ? (400, null) : iesiri.Chat(c, () => limite.Vot(ip), () => limite.Mesaj(ip));
             await Raspunde(h, cod, r, Json.Scurt.VazutChat);
-        }));
+        }, limite.CerereChat));
 
         // Butonul „Intră cu TTR” apare abia când răspunsul e „da”.
         app.MapGet("/api/cont", (RequestDelegate)(h =>

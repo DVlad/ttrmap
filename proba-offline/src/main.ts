@@ -13,8 +13,10 @@ import { citesteGpx, scrieGpx, type TraseuGpx } from "./gpx";
 import { GRADE, GREU, citesteGreu, eIarna, inchideriNoi, inchisAcum, type Bucata, type Greu, type Inchidere, type LinieGrea } from "./greu";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
 import { adresaIntrarii, contul, deIntrebat, dinIntoarcere, iesiDinCont, intrarea, intreabaIntrarea, istoricul, raspundeIstoricul, sAIncheiat, sincronizeazaIstoricul, terminaIntrarea, uitaContul } from "./cont";
-import { candva, dinLink, facePlan, intoarcere, LITERE, numarati, plina, puncteDin, RASPUNSURI, schimbarea, SPORTURI, suprapus, type Ce, type Iesire, type Plan, type Sport } from "./iesire";
-import { adresaIesirii, amFost, eTrecuta, iesirea, iesireNoua, iesirile, noteazaIesirile, primesteIesirea, raspunde, schimbaIesirea, scoateIesirea, scoateOmul, tine, tineToate, trimiteMesaj, type Tinuta } from "./iesiri";
+import { chatul, necitite } from "./chat";
+import { deschideChatul, mesajeNoi, randChat } from "./convorbire";
+import { candva, dinLink, facePlan, intoarcere, LITERE, numarati, pana, plina, puncteDin, RASPUNSURI, schimbarea, SPORTURI, suprapus, type Ce, type Iesire, type Plan, type Sport } from "./iesire";
+import { adresaIesirii, amFost, chaturiNoi, eTrecuta, iaChatul, iesirea, iesireNoua, iesirile, noteazaIesirile, primesteIesirea, raspunde, schimbaIesirea, scoateIesirea, scoateOmul, tine, tineToate, trimiteMesaj, type Tinuta } from "./iesiri";
 import { contulHtml, intrebarea, istoricHtml, peScurt, sigur, suma } from "./istoric";
 import { deSpus, indicatii, langa, urmatoarea, type Indicatie } from "./indicatii";
 import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje";
@@ -106,7 +108,10 @@ for (const e of ["pointerup", "pointercancel"]) document.addEventListener(e, () 
 let ignora = false;
 /** Unde te întorci de la o ieșire deschisă. */
 let dinIesiri: Mod = "iesiri";
+/** Închide chatul deschis peste pagina ieșirii. */
+let inchideChatul: (() => void) | null = null;
 function mergi(n: Mod) {
+  inchideChatul?.(); inchideChatul = null;
   if (n === "iesire" && (mod === "acasa" || mod === "iesiri" || mod === "istoric")) dinIesiri = mod;
   if (n === "vezi" && mod !== "vezi") dinVezi = mod === "cauta" || mod === "trasee" || mod === "iesire" || mod === "istoric" ? mod : mod === "iesireNoua" ? dinVezi : "lista";
   if (n !== "harti") sessionStorage.removeItem("laRuta");
@@ -123,6 +128,7 @@ fapte.acasa = () => mergi("acasa");
 /** Unde te întorci de la un traseu deschis. */
 let dinVezi: Mod = "lista";
 function inapoi() {
+  if (inchideChatul) { inchideChatul(); inchideChatul = null; if (!history.state) history.pushState(1, ""); refaIesirea(); return; }
   if (peste) { inchidePeste(); return; }
   if (descarc) { if (!history.state) history.pushState(1, ""); void opresteDescarcarea(); return; }
   if (mod === "nav") { if (!history.state) history.pushState(1, ""); mesaj("Navigarea merge în continuare. Ca să o închizi, apasă Oprește."); return; }
@@ -196,7 +202,7 @@ function acasa() {
   }
   const intreb = deIntrebat().find((x) => x.start > Date.now() - 14 * ZI);
   foaie(`${masive().some(areVersiuneNoua) ? `<div class="cartonas"><p style="margin:0">Ai hărți mai noi de luat: <button class="leg" data-f="harti">vezi Descărcate</button></p></div>` : ""}
-    ${intreb ? intrebarea(intreb) : laRand ? `<button class="larand" data-f="iesire" data-v="${laRand.id}">${esc(laRand.d.nume)}<small>${candva(laRand.d.start)}. ${numarati(laRand.raspunsuri)}</small>${ic("dreapta")}</button>` : ""}
+    ${intreb ? intrebarea(intreb) : laRand ? `<button class="larand" data-f="iesire" data-v="${laRand.id}">${esc(laRand.d.nume)}<small>${candva(laRand.d.start)}. ${numarati(laRand.raspunsuri)}${necititeLa(laRand)}</small>${ic("dreapta")}</button>` : ""}
     <div class="rand"><button class="tare" style="flex:1.25" data-f="ruta">Navighează</button><button class="cu-ic" data-f="inregistreaza"><i style="width:11px;height:11px;border-radius:50%;background:var(--coral)"></i>Înregistrează</button></div>`, false, true);
 }
 /** Fără hartă sub ele, punctele s-ar lega în linie dreaptă și traseul s-ar strica. */
@@ -1290,7 +1296,8 @@ async function cautaLaRand() { laRand = (await iesirile()).find((t) => !t.d.anul
 /** Timpul e socotit pentru mers pe jos: la alergare și la bicicletă ar minți. */
 const cuTimp = (s: Sport) => s === "drumetie" || s === "schi";
 const scurtPlan = (p: { lungime: number; urcare: number; minute: number }, s: Sport) => `${km(p.lungime)}, urcare ${m(p.urcare)}${cuTimp(s) ? `, ${durata(p.minute)}` : ""}`;
-const randIesire = (t: Tinuta) => `<li><button class="cu-mini" data-f="iesire" data-v="${t.id}"><span>${esc(t.d.nume)}<small>${candva(t.d.start)}${t.d.anulata ? ". Anulată" : t.expirata ? ". Linkul a expirat" : `. ${numarati(t.raspunsuri)}`}</small></span>${mini(mostre(puncteDin(t.d.planuri[t.d.ales]!), 30))}</button></li>`;
+const necititeLa = (t: Tinuta) => { const n = necitite(chatul(t.id), t.eu.om); return n ? `. <b class="noi">${mesajeNoi(n)}</b>` : ""; };
+const randIesire = (t: Tinuta) => `<li><button class="cu-mini" data-f="iesire" data-v="${t.id}"><span>${esc(t.d.nume)}<small>${candva(t.d.start)}${t.d.anulata ? ". Anulată" : t.expirata ? ". Linkul a expirat" : `. ${numarati(t.raspunsuri)}`}${necititeLa(t)}</small></span>${mini(mostre(puncteDin(t.d.planuri[t.d.ales]!), 30))}</button></li>`;
 async function ecranIesiri() {
   const l = await iesirile();
   if (mod !== "iesiri" || peste) return;
@@ -1416,6 +1423,7 @@ async function improspateazaIesirea() {
   if (!t || G?.t.id !== id) return;
   if (t.nr !== G.t.nr) { const care = t.d.ales === G.t.d.ales ? Math.min(G.care, t.d.planuri.length - 1) : t.d.ales, g = await cuTrasee(t); if (G?.t.id !== id) return; G = { ...g, care }; void vremeaPlanurilor(G).catch(() => {}); }
   G.t = t; G.stare = stare;
+  if (!stare) void iaChatul(t).then(refaRandChat).catch(() => {});
   if (veche) mesaj(schimbarea(veche.d, t.d), 9000);
   refaIesirea();
 }
@@ -1429,6 +1437,7 @@ function refaIesirea() {
 /** Schimbările de la organizatori. Se uită la pornire, când revine semnalul și din când în când. */
 async function iesirileNoi() {
   const l = await tineToate();
+  await chaturiNoi();
   await cautaLaRand();
   await istoriculNou().catch(() => {});
   for (const { veche, noua } of l) mesaj(schimbarea(veche.d, noua.d), 12000);
@@ -1465,6 +1474,7 @@ function ecranIesire() {
   foaie(`${cuCer(esc(d.nume), `<p>${candva(d.start)}<br>${d.unde ? esc(d.unde) : SPORTURI[d.sport]}${d.om ? `, cu ${esc(d.om)}` : ""}</p>
       ${raspund ? `<div class="rand" role="group" aria-label="Vii?" style="gap:8px;margin-top:18px">${Object.entries(RASPUNSURI).map(([k, x]) => `<button data-f="raspund" data-v="${k}" aria-pressed="${k === eu.ce}">${x}</button>`).join("")}</div>` : ""}${orizont(rv, [], scara)}`, { inapoi: dinIesiri === "acasa" ? "Harta" : dinIesiri === "istoric" ? "Tu" : "Ieșiri", creasta: true })}
     ${d.anulata ? `<ul class="grija"><li>Ieșirea s-a anulat.</li></ul>` : ""}${stare ? `<p role="status">${esc(stare)}</p>` : t.expirata ? `<p>Linkul a expirat. Planurile rămân aici până le scoți.</p>` : ""}
+    ${randChat(chatul(t.id), eu.om)}
     ${intreb?.stare === "vin" && sAIncheiat(intreb) && !d.anulata ? intrebarea(intreb) : eu.fost === false ? `<p>Ai spus că nu ai fost. <button class="leg" data-f="amFost" data-v="${t.id}">Am fost totuși</button></p>` : ""}
     ${al && aFost(true) ? `<p><b>Au fost:</b> ${aFost(true)}</p>` : ""}${al && aFost(false) ? `<p><b>Nu au ajuns:</b> ${aFost(false)}</p>` : ""}
     ${d.planuri.length > 1 ? `<div class="alege variante" style="margin-top:4px">${d.planuri.map((x, i) => `<button data-f="planul" data-v="${i}" aria-pressed="${i === care}">Planul ${LITERE[i]}${i === d.ales ? " ✓" : ""}${inchisAtunci(r[i]!, d.start) ? " <em>închis</em>" : vreme[i]?.length ? " <em>vreme</em>" : ""}<small>${km(x.lungime)}${cuTimp(d.sport) ? `, ${durata(r[i]!.minute)}` : ""}</small></button>`).join("")}</div>
@@ -1484,9 +1494,20 @@ function ecranIesire() {
     ${lista.length ? lista.map(([c, l]) => `<p><b>${RASPUNSURI[c]}${l.length > 1 ? `, ${l.length}` : ""}:</b> ${l.map((x) => (al && x.om !== eu.om ? `<button class="leg" data-f="scoateOm" data-v="${x.om}" aria-label="Scoate-l pe ${esc(x.nume)} din listă">${esc(x.nume)}</button>` : esc(x.nume))).join(", ")}</p>`).join("") : "<p>Încă nu a răspuns nimeni.</p>"}
     ${t.expirata ? "" : `<div class="rand">${d.anulata ? "" : buton("codQr", "Cod QR") + buton("trimiteIesirea", "Trimite linkul", "tare")}</div>`}
     <div class="rand">${al && !d.anulata && !trecut ? `${buton("modificaIesirea", "Modifică")}${buton("anuleazaIesirea", "Anulează ieșirea", "rau")}` : buton("scoateIesirea", "Scoate de pe telefon", "rau")}</div>
-    <p class="nota">Ieșirea e sigilată: serverul nu știe pe unde mergeți și cine vine. Oricine are linkul o vede, cu tot cu numele din listă. Se șterge de pe server la 30 de zile după ea.${contul() ? " În istoricul tău de pe server rămân numele ieșirii, ziua, sportul, kilometrii, urcarea și dacă ai fost." : ""}</p>`, true);
+    <p class="nota">Ieșirea e sigilată: serverul nu știe pe unde mergeți și cine vine. Oricine are linkul o vede, cu tot cu numele din listă și chatul. Se șterge de pe server la 30 de zile după ea.${contul() ? " În istoricul tău de pe server rămân numele ieșirii, ziua, sportul, kilometrii, urcarea și dacă ai fost." : ""}</p>`, true);
   atingeOrizontul(jos, rv, scara);
 }
+/** Doar rândul chatului: redesenată toată, pagina ar putea lua un buton de sub deget. */
+function refaRandChat() {
+  const e = mod === "iesire" && !peste && G ? jos.querySelector<HTMLElement>(".rand-chat") : null;
+  if (e) e.outerHTML = randChat(chatul(G!.t.id), G!.t.eu.om);
+}
+fapte.chat = () => {
+  const { t } = G!;
+  inchideChatul?.();
+  if (!history.state) history.pushState(1, "");
+  inchideChatul = deschideChatul({ radacina: RADACINA, id: t.id, secret: t.secret, titlu: t.d.nume, eu: { om: t.eu.om, scriere: t.eu.scriere, sef: t.scriere }, nume: t.eu.nume, propus: setari.om || contul()?.nume || "", pana: pana(t.d), inapoi, spune: mesaj });
+};
 fapte.planul = (v) => { G!.care = Number(v); const y = jos.scrollTop; refaIesirea(); jos.scrollTop = y; };
 fapte.vedePlanul = () => { vazut = G!.trasee[G!.care]!; mergi("vezi"); };
 fapte.pornestePlanul = () => { const g = G!; planGrup = g.t.d.ales; alegePornirea(demersul(g, g.care)); };
@@ -1906,6 +1927,8 @@ async function porneste() {
   document.addEventListener("visibilitychange", () => { if (vad() && Date.now() - ultima > 30000) { void sincronizare(); iesiri(); } });
   // Cu grupul pe traseu, planul nou trebuie să ajungă repede.
   setInterval(() => { if (vad() && N?.t?.iesire) iesiri(); }, 120000);
+  // Pe pagina ieșirii, câte mesaje noi sunt. Cu chatul deschis se ocupă el.
+  setInterval(() => { if (vad() && mod === "iesire" && G && !inchideChatul) void iaChatul(G.t).then(refaRandChat).catch(() => {}); }, 60000);
   // Din pagina ieșirii, în browser: iPhone-ul nu are încă aplicația.
   if (/^#(iesire|cont)\//.test(location.hash)) { const l = location.hash.replace("#", "ttrharta://"); history.replaceState(history.state, "", location.pathname); void primeste(l); }
   iesiri();

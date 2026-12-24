@@ -28,7 +28,7 @@ Un mesaj e `{nume, text}`, sigilat cu datele asociate `mesaj:` + `om` + `:` + `i
 
 - `om` și `scriere` sunt cele de la răspuns, dar se poate scrie și înainte de a răspunde. Codul cu care un `om` a scris prima dată rămâne al lui, și la răspuns.
 - Fiecare își șterge mesajele; organizatorul, cu `sef`, pe oricare. Rămâne doar semnul că s-a șters, ca să dispară și de pe celelalte telefoane.
-- Limite: 1.000 de caractere mesajul (5 KB sigilat), 10 într-o cerere, ultimele 1.000 la o ieșire, 60 de oameni, 2.000 de mesaje pe zi de pe o adresă. Se șterge odată cu ieșirea.
+- Limite: 1.000 de caractere mesajul (5 KB sigilat), 10 într-o cerere, ultimele 1.000 la o ieșire, 60 de oameni, 2.000 de mesaje pe zi și 300 de cereri pe minut de pe o adresă (un grup poate sta pe același Wi-Fi). Se șterge odată cu ieșirea.
 - Nu sunt notificări de la server. Cu chatul deschis, telefonul întreabă la 4 secunde după un mesaj și tot mai rar când e liniște, cel mult la 30. Serverul știe câte mesaje sunt, când și de la ce `om`.
 
 Forma lui `date` e `Iesire`, `Raspuns`, respectiv `Mesaj`, din `src/iesire.ts` și `src/chat.ts`.

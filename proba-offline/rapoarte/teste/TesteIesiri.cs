@@ -220,6 +220,15 @@ public class TesteIesiri : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Un_grup_pe_acelasi_wifi_poate_sta_cu_chatul_deschis()
+    {
+        await Stare("scrie", Iesire(1));
+        for (var i = 0; i < Reguli.CereriChatPeIp; i++) Assert.Equal(HttpStatusCode.OK, await Stare("chat", Chat(Ana, CodAna)));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Stare("chat", Chat(Ana, CodAna)));
+        Assert.Equal(HttpStatusCode.OK, await Stare("vezi", new() { ["id"] = Id, ["dupa"] = 0 }));
+    }
+
+    [Fact]
     public async Task Chatul_are_limite_si_se_sterge_odata_cu_iesirea()
     {
         await Stare("scrie", Iesire(1, zile: 2));
