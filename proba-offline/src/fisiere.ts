@@ -2,8 +2,8 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 
-/** Un GPX deschis din altă aplicație (WhatsApp, Fișiere, Gmail). Gol când nu e niciunul. */
-interface Primit { text?: string; eroare?: string }
+/** Un GPX deschis din altă aplicație (WhatsApp, Fișiere, Gmail) sau linkul unei ieșiri, din pagina ei. Gol când nu e niciunul. */
+interface Primit { text?: string; link?: string; eroare?: string }
 interface PluginFisiere {
   salveaza(o: { nume: string; text: string }): Promise<{ salvat: boolean }>;
   primit(): Promise<Primit>;
@@ -25,9 +25,9 @@ export async function trimiteFisier(nume: string, text: string) {
   const { uri } = await Filesystem.writeFile({ path: numeFisier(nume), directory: Directory.Cache, data: text, encoding: Encoding.UTF8 });
   await Share.share({ title: nume, files: [uri] }).catch((e: unknown) => { if (!/cancel/i.test(String(e))) throw e; });
 }
-export async function laFisierPrimit(f: (text: string) => void, gresit: (motiv: string) => void) {
+export async function laFisierPrimit(f: (text: string) => void, link: (adresa: string) => void, gresit: (motiv: string) => void) {
   if (!nativ) return;
-  const ia = async () => { const p = await plugin.primit(); if (p.text !== undefined) f(p.text); else if (p.eroare) gresit(p.eroare); };
+  const ia = async () => { const p = await plugin.primit(); if (p.link) link(p.link); else if (p.text !== undefined) f(p.text); else if (p.eroare) gresit(p.eroare); };
   await plugin.addListener("primit", () => void ia());
   await ia();
 }

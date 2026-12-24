@@ -18,7 +18,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Salvează un GPX unde alege omul și primește GPX-urile deschise din alte aplicații. Partea din pagină e în src/fisiere.ts. */
+/** Salvează un GPX unde alege omul, primește GPX-urile deschise din alte aplicații și ieșirile de grup deschise din pagina lor. Partea din pagină e în src/fisiere.ts. */
 @CapacitorPlugin(name = "Fisiere")
 public class FisierePlugin extends Plugin {
 
@@ -26,6 +26,8 @@ public class FisierePlugin extends Plugin {
     private static final String LUAT = "com.ttr.map.proba.luat";
 
     private Uri primit;
+    /** ttrharta://iesire/SECRET/OM/COD, din iesire.html. Pagina îl verifică. */
+    private String link;
 
     @Override
     public void load() {
@@ -43,6 +45,11 @@ public class FisierePlugin extends Plugin {
         if (i == null || i.getBooleanExtra(LUAT, false)) return false;
         Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData()
             : Intent.ACTION_SEND.equals(i.getAction()) ? IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri.class) : null;
+        if (u != null && "ttrharta".equals(u.getScheme())) {
+            i.putExtra(LUAT, true);
+            link = u.toString();
+            return true;
+        }
         // Doar ce dă altă aplicație: o cale file:// ar putea arăta spre fișierele noastre.
         if (u == null || !"content".equals(u.getScheme()) || (getContext().getPackageName() + ".fileprovider").equals(u.getAuthority())) return false;
         i.putExtra(LUAT, true);
@@ -55,6 +62,13 @@ public class FisierePlugin extends Plugin {
         Uri u = primit;
         primit = null;
         JSObject o = new JSObject();
+        if (link != null) {
+            // Dacă aștepta și un fișier, rămâne pentru data viitoare.
+            primit = u;
+            call.resolve(o.put("link", link));
+            link = null;
+            return;
+        }
         if (u == null) {
             call.resolve(o);
             return;

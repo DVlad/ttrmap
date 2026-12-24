@@ -6,11 +6,13 @@ import { PMTiles, type Source } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { imagine, type Marcaje } from "./marcaje";
 import { desenPuncte, FELURI, imaginePunct, type Fel, type PunctMunte } from "./puncte";
-import { instalate, masive, peTelefon, sursa, type Masiv, type Metoda } from "./pachet";
+import { areLumea, BAZA_LUMII, instalate, masive, peTelefon, sursa, type Masiv, type Metoda } from "./pachet";
 
 /** Harta țării, la zoom mic. Peste ea vin masivele de pe telefon. */
 const BAZA = "romania.pmtiles";
 const ZOOM_BAZA = 7;
+/** Harta lumii are mai puțin detaliu decât a țării: altfel ar fi cât câteva masive. */
+const ZOOM_LUME = 5;
 export const BALEA: [number, number] = [24.6168, 45.604];
 
 maplibregl.setWorkerUrl(new URL("./maplibre/maplibre-gl-worker.mjs", document.baseURI).href);
@@ -97,14 +99,18 @@ const lonTile = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
 const latTile = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
 
 /** Toată harta stă aici: primește un element, întoarce harta. Nu știe nimic despre restul aplicației. */
-export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; puncte: readonly PunctMunte[]; /** Cabanele se iau din tile-uri: un masiv de pe telefon nu are încă fișierul cu puncte. */ cuCabane: boolean; curbe: boolean; centru: [number, number]; zoom: number; /** De unde vin hărțile, dacă nu de pe telefon. */ din?: { masive: readonly Masiv[]; fisier: (nume: string) => Source | string } }): maplibregl.Map {
-  const fisier = opt.din?.fisier ?? ((nume: string) => sursa(opt.metoda, nume)), baza = new PMTiles(fisier(BAZA));
+export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; puncte: readonly PunctMunte[]; /** Cabanele se iau din tile-uri: un masiv de pe telefon nu are încă fișierul cu puncte. */ cuCabane: boolean; curbe: boolean; centru: [number, number]; zoom: number; /** De unde vin hărțile, dacă nu de pe telefon. */ din?: { /** Harta lumii e pe server. */ lume?: boolean; masive: readonly Masiv[]; fisier: (nume: string) => Source | string } }): maplibregl.Map {
+  const fisier = opt.din?.fisier ?? ((nume: string) => sursa(opt.metoda, nume)), baza = new PMTiles(fisier(BAZA)), lume = (opt.din ? opt.din.lume : areLumea()) ? new PMTiles(fisier(BAZA_LUMII)) : null;
   const pachete = (opt.din?.masive ?? instalate()).map((m) => ({
     bbox: m.bbox, harta: new PMTiles(fisier(`${m.id}-harta.pmtiles`)), relief: new PMTiles(fisier(`${m.id}-relief.pmtiles`)),
   }));
   /** O tile e aceeași în orice pachet care o are, deci o luăm din primul. Tilele de la margine sunt întregi. */
   async function tile(ce: "harta" | "relief", z: number, x: number, y: number): Promise<ArrayBuffer> {
-    if (ce === "harta" && z <= ZOOM_BAZA) { const t = await baza.getZxy(z, x, y); if (t) return t.data; } else {
+    if (ce === "harta" && z <= ZOOM_BAZA) {
+      const t = await baza.getZxy(z, x, y) ?? (z <= ZOOM_LUME ? await lume?.getZxy(z, x, y) : undefined);
+      if (t) return t.data;
+    }
+    {
       const vest = lonTile(x, z), est = lonTile(x + 1, z), nord = latTile(y, z), sud = latTile(y + 1, z);
       for (const p of pachete) {
         if (p.bbox[0] > est || p.bbox[2] < vest || p.bbox[1] > nord || p.bbox[3] < sud) continue;
@@ -146,8 +152,9 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaj
 
   const desen = opt.marcaje.desen();
   const h = new maplibregl.Map({
-    container: el, style: stil(curbeUrl, desen.linii, desenPuncte(opt.puncte), opt.cuCabane), center: opt.centru, zoom: opt.zoom, minZoom: 5.5, maxZoom: 17,
-    maxBounds: [[19.2, 42.8], [30.8, 49]],
+    container: el, style: stil(curbeUrl, desen.linii, desenPuncte(opt.puncte), opt.cuCabane), center: opt.centru, zoom: opt.zoom, minZoom: lume ? 2 : 5.5, maxZoom: 17,
+    // Fără harta lumii, în afara României n-ar fi decât un fond gol.
+    ...(lume ? {} : { maxBounds: [[19.2, 42.8], [30.8, 49]] as [[number, number], [number, number]] }),
     attributionControl: false, dragRotate: true, fadeDuration: 100, clickTolerance: 8,
   });
   h.once("style.load", () => {
@@ -175,6 +182,9 @@ export function arataInchise(h: maplibregl.Map, linii: readonly { puncte: readon
   h.addLayer({ id: "inchise-contur", type: "line", source: "inchise", minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7, "line-opacity": 0.9 } }, "traseu-contur");
   h.addLayer({ id: "inchise", type: "line", source: "inchise", minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": "#14171c", "line-width": 4, "line-dasharray": [1.2, 1.2] } }, "traseu-contur");
 }
+
+/** A venit lista unei țări: se văd și marginile bucăților ei. */
+export const arataMasive = (h: maplibregl.Map) => (h.getSource("masive") as maplibregl.GeoJSONSource | undefined)?.setData(contururi());
 
 /** Cu un traseu ales, celelalte marcaje se estompează, ca să se vadă care e al tău. */
 export function estompeaza(h: maplibregl.Map, da: boolean) {

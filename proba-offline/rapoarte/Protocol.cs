@@ -45,6 +45,11 @@ sealed record Raspuns(long Ora, string Baza, long Seq, bool Capat, bool Mai, IRe
 [JsonSerializable(typeof(VeziLoc))]
 [JsonSerializable(typeof(Scris))]
 [JsonSerializable(typeof(Vazut))]
+[JsonSerializable(typeof(ScrieIesire))]
+[JsonSerializable(typeof(VeziIesire))]
+[JsonSerializable(typeof(RaspundeIesire))]
+[JsonSerializable(typeof(OraIesire))]
+[JsonSerializable(typeof(VazutIesire))]
 sealed partial class Json : JsonSerializerContext
 {
     /// Diacriticele merg ca UTF-8, nu ca \u0103: răspunsul e mai mic.

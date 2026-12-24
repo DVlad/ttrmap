@@ -129,6 +129,14 @@ când s-a stins ecranul, câte poziții au venit, pauzele, alertele, bateria și
 date/fa.sh AAAALLZZ dosar-dem AALLZZ AAAA-LL-ZZ.N   # ce cere și ce face scrie la începutul lui
 ```
 
+### Hărți din afara României
+
+Bucățile lor se fac separat (sunt mii) și nu intră în `manifest.json`: aplicațiile mai vechi nu știu de ele. Din dosarul cu pachete, `node date/lume.mjs <pachete> <lume-baza.pmtiles> <ieșire> --leaga` scrie `lume.json` (țările), câte un `lume-<țară>.json` (bucățile) și `lume-baza.pmtiles` (lumea la zoom 0–5, 15 MB, tăiată din harta Protomaps). Cu `--alese date/alese-carpati-alpi.txt` intră doar Carpații și Alpii (lista are toate tile-urile din zonă, deci și unele fără pachet). Se pun în `harti/`, lângă celelalte. Fără `lume.json`, aplicația arată doar România. Telefonul ia lista unei țări când o deschizi, iar harta lumii odată cu prima bucată din afară.
+
+În `*-graf.bin`, `pas` din antet înmulțește altitudinile (peste 3.276 m nu încap altfel); aplicația îl știe de la v22, deci bucățile care îl au se pun pe site abia după ea.
+
+În `*-marcaje.json`, `aprox: 1` înseamnă că semnul adevărat nu e cunoscut: traseul se vede mov, fără marcaj. Proba: `HARTI=<ieșire cu tot cu harti/> node teste/ecran-lume.mjs`.
+
 ## Aplicația de Android
 
 Cere Java 21 și Android SDK 36.
@@ -143,6 +151,7 @@ cd android && ./gradlew assembleRelease
 
 ## Ce lipsește
 
+- **Ieșiri de grup** (`src/iesire.ts`, `src/iesiri.ts`, pagina `iesire.html`; înțelegerea cu serverul e în `rapoarte/IESIRI.md`). Aplicația află de schimbări doar când e deschisă: nu sunt notificări de la server. Proba: `node teste/ecran-iesire.mjs`.
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
 - **Dificultatea.** Circa 2.800 km de poteci au un grad în OSM; pentru restul aplicația spune că nu știe. Închiderile sunt doar cele anunțate și trecute în `date/inchideri.py`: Prahova, Neamț și creasta Pietrei Craiului. Zăpada nu se știe.

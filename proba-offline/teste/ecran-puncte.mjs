@@ -38,7 +38,7 @@ try {
   await pas("traseul marcat spune ce e pe drum", async () => { await p.locator("#caut").fill("Omu"); await p.locator('[data-f="veziMarcat"]').first().click(); await p.locator("h2", { hasText: /^Pe drum$/ }).waitFor(); await p.locator("h2", { hasText: /^Pe drum$/ }).scrollIntoViewIfNeeded(); console.log(`    ${JSON.stringify((await jos()).match(/Pe drum[\s\S]{0,300}/)?.[0])}`); });
   await pas("izvorul spune dacă e potabil și se poate raporta secat", async () => {
     await f("inapoi").click(); await f("inapoi").click(); await gata(); await du(...izvor.c, 15); await mijloc(); sigur(/potabilă/.test(await jos()), await jos()); await p.screenshot({ path: join(capturi, "8-izvor.png") });
-    await f("izvorSecat").click(); await f("salveazaEveniment").click(); await p.locator('.ev-semn[aria-label="Izvor secat"]').waitFor(); await du(izvor.c[0], izvor.c[1] , 15); await p.locator('.ev-semn').evaluate((e) => { e.style.display = "none"; }); await mijloc(); sigur(/Raportat secat acum/.test(await jos()), await jos()); await f("inchidePeste").click();
+    await f("izvorSecat").click(); await f("salveazaEveniment").click(); await p.locator('.ev-semn[aria-label="Izvor secat"]').waitFor(); await du(izvor.c[0], izvor.c[1] , 15); await p.locator('.ev-semn').evaluate((e) => { e.style.display = "none"; }); await p.locator("#mesaj").waitFor({ state: "hidden" }); await mijloc(); sigur(/Raportat secat acum/.test(await jos()), await jos()); await f("inchidePeste").click();
   });
   await pas("o hartă descărcată înainte merge ca până acum și se completează doar cu fișierul nou", async () => {
     await p.evaluate(async () => {
@@ -49,7 +49,7 @@ try {
     await p.reload(); await gata(); await du(...omu.c, 14); sigur(await p.evaluate(() => JSON.stringify(window.harta.getFilter("reper-punct")).includes("alpine_hut") && !window.harta.queryRenderedFeatures({ layers: ["puncte", "izvoare"] }).length), "harta veche nu mai arată cabanele din tile-uri");
     await p.screenshot({ path: join(capturi, "9-veche.png") });
     luate.length = 0; await p.locator(".leg").click(); await f("descarca", "bucegi").click(); await gata(); await p.waitForTimeout(500);
-    sigur(luate.filter((x) => x !== "manifest.json").join() === "bucegi-puncte.json", `a luat ${luate}`); sigur(!(await p.locator(".leg").count()), "încă cere actualizare"); await du(...omu.c, 13);
+    sigur(luate.filter((x) => x !== "manifest.json" && x !== "lume.json").join() === "bucegi-puncte.json", `a luat ${luate}`); sigur(!(await p.locator(".leg").count()), "încă cere actualizare"); await du(...omu.c, 13);
   });
   await pas("fără erori în pagină", async () => sigur(!erori.length, erori.join("; ")));
 } finally { await br.close(); web.httpServer.close(); }

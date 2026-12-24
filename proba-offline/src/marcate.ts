@@ -17,7 +17,7 @@ export function desfa(q: readonly number[]): Punct[] {
   return o;
 }
 
-export const simplu = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const simplu = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[łøđæœßı]/g, (c) => ({ ł: "l", ø: "o", đ: "d", æ: "ae", œ: "oe", ß: "ss", ı: "i" })[c]!);
 
 export function marcate(pachete: { id: string; nume: string; semne: PachetMarcaje; linii: LinieMarcata[] }[], ritm: number): Marcat[] {
   const o = new Map<number, Marcat>();

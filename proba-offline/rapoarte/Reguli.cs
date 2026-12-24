@@ -34,7 +34,7 @@ static class Reguli
         return bun;
     }
 
-    public static bool InRomania(double? lon, double? lat) => lon is >= 20 and <= 30 && lat is >= 43.5 and <= 48.5;
+    public static bool PePamant(double? lon, double? lat) => lon is >= -180 and <= 180 && lat is >= -85 and <= 85;
 
     public static byte[] Amprenta(string telefon) => SHA256.HashData(Encoding.ASCII.GetBytes(telefon));
 

@@ -320,8 +320,8 @@ describe.skipIf(lipsa)(`rapoartele comune${lipsa ? " (sărite: serverul nu e pub
       expect(await b.gaseste(id)).toBeUndefined(); expect(await b.gaseste(e.id)).toBeUndefined();
       a.cereri.length = 0; await a.sincronizeaza(); expect(a.cereri.flatMap((c) => c.rapoarte)).toEqual([]);
     });
-    it("serverul chiar refuză: loc din afara țării și al 31-lea raport", async () => {
-      const x = randomUUID(), rau = raportNou({ lon: 10 }), l = Array.from({ length: 31 }, () => raportNou());
+    it("serverul chiar refuză: loc care nu există pe Pământ și al 31-lea raport", async () => {
+      const x = randomUUID(), rau = raportNou({ lon: 190 }), l = Array.from({ length: 31 }, () => raportNou());
       expect((await cere({ rapoarte: [rau] })).refuzate).toEqual([{ id: rau.id, motiv: "gresit" }]);
       expect((await cere({ telefon: x, rapoarte: l })).refuzate).toEqual([{ id: l[30]!.id, motiv: "limita" }]);
       expect((await cere({ telefon: x, rapoarte: l.slice(0, 30) })).refuzate).toEqual([]);

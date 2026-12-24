@@ -48,10 +48,12 @@ static class Program
         b.Services.AddSingleton(new Limite(timp));
         b.Services.AddSingleton(_ => new Depozit(s.Date, timp));
         b.Services.AddSingleton(_ => new Locuri(s.Date, timp));
+        b.Services.AddSingleton(_ => new Iesiri(s.Date, timp));
         b.Services.AddHostedService<Intretinere>();
         var app = b.Build();
         var depozit = app.Services.GetRequiredService<Depozit>();
         var locuri = app.Services.GetRequiredService<Locuri>();
+        var iesiri = app.Services.GetRequiredService<Iesiri>();
         var limite = app.Services.GetRequiredService<Limite>();
         var jurnal = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Rapoarte");
         var avertizat = 0;
@@ -144,6 +146,29 @@ static class Program
             var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.ScrieLoc, h.RequestAborted);
             h.Response.StatusCode = c == null ? 400 : locuri.Opreste(c, () => limite.Link(ip));
         }));
+
+        app.MapPost("/api/iesire/scrie", Cerere(async (h, ip) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.ScrieIesire, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : iesiri.Scrie(c, () => limite.Link(ip));
+            await Raspunde(h, cod, r, Json.Scurt.OraIesire);
+        }));
+        app.MapPost("/api/iesire/vezi", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.VeziIesire, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : iesiri.Vezi(c);
+            await Raspunde(h, cod, r, Json.Scurt.VazutIesire);
+        }));
+        app.MapPost("/api/iesire/raspunde", Cerere(async (h, ip) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.RaspundeIesire, h.RequestAborted);
+            h.Response.StatusCode = c == null ? 400 : iesiri.Raspunde(c, () => limite.Vot(ip));
+        }));
+        app.MapPost("/api/iesire/scoate", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.RaspundeIesire, h.RequestAborted);
+            h.Response.StatusCode = c == null ? 400 : iesiri.Scoate(c);
+        }));
         return app;
     }
 
@@ -224,7 +249,7 @@ static class Program
 }
 
 /// Copia zilei și curățenia. Se uită din oră în oră, deci o copie nereușită se încearcă iar.
-sealed class Intretinere(Depozit depozit, Locuri locuri, ILogger<Intretinere> jurnal) : BackgroundService
+sealed class Intretinere(Depozit depozit, Locuri locuri, Iesiri iesiri, ILogger<Intretinere> jurnal) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -238,6 +263,7 @@ sealed class Intretinere(Depozit depozit, Locuri locuri, ILogger<Intretinere> ju
     public void Ruleaza()
     {
         Incearca("Curățenia linkurilor", () => locuri.Curata());
+        Incearca("Curățenia ieșirilor", () => iesiri.Curata());
         if (depozit.AreCopiaDeAzi) return;
         Incearca("Curățenia", () => depozit.Curata());
         Incearca("Copia zilnică", depozit.Copiaza);

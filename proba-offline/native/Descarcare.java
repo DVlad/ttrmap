@@ -30,7 +30,7 @@ final class Descarcare {
         }
     }
 
-    private static final int MAXIM_TEXT = 1024 * 1024;
+    private static final int MAXIM_TEXT = 8 * 1024 * 1024;
 
     private Descarcare() {}
 

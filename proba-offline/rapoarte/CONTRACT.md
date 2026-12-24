@@ -45,7 +45,7 @@ Timpii sunt milisecunde Unix. JSON, UTF-8. `GET /api/sanatate` răspunde `200 ok
 - `gata` când `nu` ≥ 2, când autorul spune „nu mai e” după `confirmat`, sau când autorul îl șterge. Ștergerea e definitivă; în rest, un „mai e” mai nou îl readuce.
 - **Doar autorul șterge.** Altcineva care încearcă primește `gresit`.
 - Expirare, în zile de la `confirmat`: urs 2, caini 2, zapada 7, rupta 60, copac 60, inchis 0, marcaj 0, apa 30, altceva 14. 0 = nu expiră. Aceleași valori ca `TIPURI` din `src/evenimente.ts`.
-- Validare: tip cunoscut, lon 20–30, lat 43,5–48,5, `nota` cel mult 160 de caractere (se taie), fără caractere de control.
+- Validare: tip cunoscut, lon -180–180, lat -85–85, `nota` cel mult 160 de caractere (se taie), fără caractere de control.
 - Limite: 30 de rapoarte și 200 de voturi pe telefon în 24 h; pe IP, 300 de rapoarte și 1000 de voturi în 24 h și 60 de cereri pe minut. O bază de peste 100 MB răspunde `limita` la orice raport sau vot nou.
 - Rapoartele terminate sau expirate de peste 90 de zile se șterg; cine are `dupa` mai vechi decât ultimul șters primește `capat`.
 - CORS doar pentru `https://localhost` (aplicația Android). Site-ul e pe aceeași origine.
