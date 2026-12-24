@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Un telefon simulat: discul, memoria paginii și descărcarea nativă, cu aceleași reguli ca pluginurile de pe Android.
+const disc = new Map<string, Uint8Array>();
+const memorie = new Map<string, string>();
+const pereche = (p: string) => { const b = disc.get(p); if (!b) throw new Error(`'${p}' does not exist.`); return b; };
+const dinB64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
+let descarcari: string[] = [];
+
+vi.mock("@capacitor/core", () => ({
+  Capacitor: { isNativePlatform: () => true },
+  registerPlugin: () => ({
+    text: async () => ({ text: JSON.stringify(manifest) }),
+    fisier: async ({ nume, octeti }: { nume: string; octeti: number }) => { descarcari.push(nume); disc.set(`pachete/${nume}`, new Uint8Array(octeti)); },
+    opreste: async () => {},
+    addListener: async () => ({ remove: async () => {} }),
+  }),
+}));
+vi.mock("@capacitor/filesystem", () => ({
+  Directory: { Data: "DATA" },
+  Filesystem: {
+    stat: async ({ path }: { path: string }) => ({ size: pereche(path).length }),
+    writeFile: async ({ path, data }: { path: string; data: string }) => { disc.set(path, dinB64(data)); },
+    appendFile: async ({ path, data }: { path: string; data: string }) => { disc.set(path, Buffer.concat([pereche(path), dinB64(data)])); },
+    deleteFile: async ({ path }: { path: string }) => { pereche(path); disc.delete(path); },
+    rename: async ({ from, to }: { from: string; to: string }) => { const b = pereche(from); if (disc.has(to)) throw new Error(`'${to}' exists.`); disc.set(to, b); disc.delete(from); },
+    rmdir: async ({ path }: { path: string }) => { for (const k of [...disc.keys()]) if (k.startsWith(`${path}/`)) disc.delete(k); },
+  },
+}));
+
+const fisier = (nume: string, octeti: number, cifra: string) => ({ nume, octeti, sha256: cifra.repeat(64) });
+const baza = new Uint8Array(2_000_000).map((_, i) => (i * 7) % 251);
+const manifest = {
+  baza: fisier("romania.pmtiles", baza.length, "a"),
+  masive: [{ id: "bucegi", nume: "Bucegi", bbox: [25, 45, 26, 46], fisiere: [fisier("bucegi-harta.pmtiles", 100, "b"), fisier("bucegi-graf.bin", 50, "c")] }],
+};
+/** Fiecare apel e o pornire nouă a aplicației, cu discul și memoria rămase de dinainte. */
+const porneste = async () => { vi.resetModules(); const p = await import("../src/pachet"); return { p, mutat: await p.pregateste() }; };
+
+beforeEach(() => {
+  disc.clear(); memorie.clear(); descarcari = [];
+  vi.stubGlobal("localStorage", { getItem: (k: string) => memorie.get(k) ?? null, setItem: (k: string, v: string) => memorie.set(k, v), removeItem: (k: string) => memorie.delete(k) });
+  vi.stubGlobal("fetch", async (u: string) => (u.endsWith("manifest.json") ? Response.json(manifest) : new Response(baza)));
+  vi.stubGlobal("FileReader", class {
+    result = ""; onload = () => {};
+    readAsDataURL(b: Blob) { void b.arrayBuffer().then((x) => { this.result = `data:;base64,${Buffer.from(x).toString("base64")}`; this.onload(); }); }
+  });
+});
+
+describe("hărțile pe telefon", () => {
+  it("instalare nouă: harta țării ajunge întreagă pe disc, iar a doua pornire nu o mai mută", async () => {
+    expect((await porneste()).mutat).toBeGreaterThan(0);
+    expect([...disc.keys()]).toEqual(["pachete/romania.pmtiles"]);
+    expect(Buffer.compare(disc.get("pachete/romania.pmtiles")!, baza)).toBe(0);
+    expect((await porneste()).mutat).toBe(0);
+  });
+
+  it("actualizare: înlocuiește harta veche a țării și păstrează masivele întregi", async () => {
+    disc.set("pachete/romania.pmtiles", new Uint8Array(10)); disc.set("pachete/bucegi-harta.pmtiles", new Uint8Array(100)); disc.set("pachete/bucegi-graf.bin", new Uint8Array(50));
+    memorie.set("scrise", JSON.stringify({ "romania.pmtiles": "0", "bucegi-harta.pmtiles": "b".repeat(64), "bucegi-graf.bin": "c".repeat(64) }));
+    const { p } = await porneste();
+    expect(disc.get("pachete/romania.pmtiles")!.length).toBe(baza.length);
+    expect(p.peTelefon("bucegi")).toBe(true);
+  });
+
+  it("își revine după pornirea eșuată din versiunile 7 și 8", async () => {
+    memorie.set("scrise", "{}");
+    disc.set("pachete/romania.pmtiles.part", new Uint8Array(123));
+    await porneste();
+    expect([...disc.keys()]).toEqual(["pachete/romania.pmtiles"]);
+  });
+
+  it("descarcă un masiv, îl păstrează după repornire și îl șterge la cerere", async () => {
+    await (await porneste()).p.descarcaMasiv("bucegi", () => {});
+    expect(descarcari).toEqual(["bucegi-harta.pmtiles", "bucegi-graf.bin"]);
+    const { p } = await porneste();
+    expect(p.instalate().map((m) => m.id)).toEqual(["bucegi"]);
+    await p.scoateMasiv(p.instalate()[0]!);
+    expect([...disc.keys()]).toEqual(["pachete/romania.pmtiles"]);
+  });
+
+  it("după „Șterge toate hărțile” pornește curat", async () => {
+    const { p } = await porneste();
+    await p.descarcaMasiv("bucegi", () => {}); await p.stergeTot();
+    expect(disc.size).toBe(0);
+    expect((await porneste()).p.instalate()).toEqual([]);
+    expect(disc.has("pachete/romania.pmtiles")).toBe(true);
+  });
+});

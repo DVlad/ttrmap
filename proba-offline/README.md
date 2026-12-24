@@ -1,0 +1,150 @@
+# Probă offline
+
+O aplicație mică de Android pentru munte, complet fără rețea: harta masivelor alese, crearea de trasee pe poteci,
+raport cu elevație și navigare pe traseu cu ecranul stins. E separată de aplicația de hartă.
+
+| Unde | Ce face |
+| --- | --- |
+| `src/graf.ts` | calculează traseul pe telefon (A* pe rețeaua din `date/graf.py`) |
+| `src/raport.ts`, `src/profil.ts` | urcare, coborâre, pante, timp (DIN 33466), profil |
+| `src/urmarire.ts` și `native/Urmarire.java` | unde ești pe traseu; **aceeași regulă în două limbi, se schimbă împreună** |
+| `native/NavigatieService.java` | GPS, urmă, alarmă și jurnal cu ecranul stins |
+| `src/nume.ts`, `public/nume.json` | căutarea după vârfuri, lacuri, localități; lista o face `date/nume.py` din aceleași tile-uri ca hărțile |
+| `src/gpx.ts`, `src/fisiere.ts`, `native/FisierePlugin.java` | GPX: încărcare, „Deschide cu” din alte aplicații, salvare ca fișier |
+| `native/Paza.java` | observă când dispare GPS-ul și când stai pe loc |
+| `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
+| `src/indicatii.ts` și `native/Indicatii.java` | ce faci la intersecții: pagina face lista la pornire, telefonul hotărăște când o spune, și cu ecranul stins |
+| `src/descarcare.ts`, `native/Descarcare.java`, `server/harti.mjs` | descărcarea masivelor și serverul de unde vin |
+| `src/marcaje.ts`, `date/marcaje.py` | marcajele turistice, din relațiile OSM: pe hartă, în raport și în navigare |
+| `src/marcate.ts`, `date/linie.py`, `date/sens.py` | traseele marcate gata de mers: bucățile legate, sensul după nume, căutarea |
+| `src/puncte.ts`, `date/puncte.py` | cabane, refugii, stâne și izvoare: pe hartă, în căutare și „Pe drum” în raport |
+| `src/vreme.ts` | prognoza la pornire, sus și la capăt, direct de la Open-Meteo (gratuit doar necomercial, CC BY 4.0); ultima rămâne pe telefon |
+| `src/loc.ts`, `src/distribuie.ts`, `native/Distribuire.java` | locul tău văzut de cei de acasă, sigilat pe telefon; **regulile sunt în două limbi**, înțelegerea cu serverul în `rapoarte/LOCURI.md` |
+| `loc.html`, `src/acasa.ts` | pagina pe care o deschid ei din link |
+| `src/ruta.ts` | drumul de la un punct la altul: capetele prinse pe aceeași rețea, variantele, refacerea din mers (`traseuNou` în serviciul nativ) |
+| `src/greu.ts`, `date/dificil.py`, `date/greu.py` | lanțuri, scări, via ferrata și gradul potecii (SAC), din OpenStreetMap, în `public/dificil.json` |
+| `date/inchideri.py` | potecile închise, scrise de mână după anunțurile Salvamont, în `public/inchideri.json`; telefoanele iau singure lista nouă de pe site |
+| `src/main.ts` | ecranele |
+
+Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele (57, toți munții din România și câteva zone de deal) se descarcă din „Hărți” (5-22 MB fiecare, 750 MB toate): bază, relief,
+rețeaua de poteci, marcaje, trasee și puncte (cabane, izvoare). Descărcarea o face codul nativ, direct pe disc: continuă de unde a rămas, verifică amprenta
+și abia apoi pune fișierul la locul lui. Un masiv nou înseamnă un rând în `date/masive.json` și o rulare `date/fa.sh`.
+„Pornește testul”, din Setări, plimbă harta prin cinci locuri din Făgăraș și măsoară cadrele, citirile și așteptarea.
+
+| Ce comparăm | Variante |
+| --- | --- |
+| Citirea fișierului | prin punte (`Filesystem.readFile`, base64) sau directă (`native/MainActivity.java`) |
+| Curbele de nivel | calculate pe telefon din relief, sau oprite |
+
+## Pe VPS
+
+Site-ul stă la `https://harta.ttr.quest`: aplicația în browser la rădăcină, hărțile în `/harti/`, APK-ul în `/apk/harta.apk`.
+Un container Caddy mic (`site`) dă fișierele pe `127.0.0.1:8091` și trimite `/api/` la al doilea container (`api`, rapoartele comune);
+Caddy-ul comun al serverului pune https în față. Pe server, în `/opt/ttrmap`, e doar rezultatul: nimic nu se construiește acolo.
+
+| În `/opt/ttrmap` | Ce e |
+| --- | --- |
+| `docker-compose.yml`, `Caddyfile`, `site/`, `api/`, `SHA256SUMS*` | vin din pachet și se înlocuiesc la fiecare punere |
+| `site/harti/`, `site/pachete/` | hărțile; în pachet vin doar fișierele mici (`manifest.json`, `*-puncte.json`), peste cele de acolo. Restul se copiază separat când se schimbă |
+| `date-rapoarte/` | baza de date și copiile ei; **nu se înlocuiește și nu se șterge niciodată** |
+
+Pachetul se face aici, după `npm run build`, APK și `dotnet publish -c Release -r linux-x64 -o publicat` în `rapoarte/`:
+
+```sh
+deploy/impacheteaza.sh /tmp/pachet     # -> /tmp/pachet/ttrmap-fara-harti.zip
+```
+
+Pe server, ca root, cu zip-ul copiat în `/root`:
+
+```sh
+cd /opt/ttrmap
+uname -m                                       # trebuie x86_64
+ip route | grep 10.231.91.                     # prima dată: trebuie gol (altfel vezi docker-compose.yml, `fata`)
+b=backup-$(date +%F-%H%M); mkdir $b
+cp -a docker-compose.yml Caddyfile SHA256SUMS site/index.html site/assets site/maplibre site/apk $b/
+cp -a site/harti/manifest.json $b/harti-manifest.json; cp -a site/pachete/manifest.json $b/pachete-manifest.json
+[ ! -d api ] || cp -a api $b/
+
+unzip -o /root/ttrmap-fara-harti.zip -d /opt
+sha256sum -c --quiet SHA256SUMS && sha256sum -c --quiet SHA256SUMS.harti && echo bun
+chmod 755 api/Rapoarte
+install -d -o 1654 -g 1654 -m 700 date-rapoarte  # utilizatorul fără drepturi din container
+docker compose pull
+docker compose up -d --force-recreate --wait api # întâi API-ul; dacă nu pornește, site-ul vechi merge mai departe
+docker compose up -d --force-recreate site       # o secundă-două de pauză; fără asta rămâne Caddyfile-ul vechi
+sleep 3; curl -s https://harta.ttr.quest/api/sanatate   # ok
+```
+
+Înapoi la ce era, cu `b` de mai sus: `docker compose rm -sf api`, apoi `cp -a $b/docker-compose.yml $b/Caddyfile $b/SHA256SUMS .`,
+`cp -a $b/index.html $b/assets $b/maplibre $b/apk site/`, cele două `manifest.json` la locul lor și `docker compose up -d --force-recreate site`. Dacă în `$b` e și `api/`:
+`cp -a $b/api .` înainte de ultima comandă, care devine `docker compose up -d --force-recreate`. `date-rapoarte/` rămâne pe loc.
+
+## Rapoartele comune
+
+Un program mic (.NET compilat nativ, SQLite) ține rapoartele trimise de toți. Protocolul și regulile: `rapoarte/CONTRACT.md`.
+Dacă e oprit, `/api/` răspunde 502, telefoanele păstrează ce au de trimis, iar harta și descărcările merg.
+
+- **Limitele pe IP.** `PROXIURI=2`: Caddy-ul comun scrie în `X-Forwarded-For` adresa clientului (o aruncă pe cea trimisă de el), cel din `site`
+  adaugă adresa Caddy-ului comun, deci clientul e al doilea de la coadă. Dacă apare încă un proxy în față (Cloudflare, de exemplu),
+  numărul nu ajunge: întâi trebuie spus Caddy-ului comun în cine să aibă încredere. IP-urile nu se scriu în jurnalele din `deploy/`;
+  un `log` pus în Caddy-ul comun le-ar scrie.
+- **Memorie.** Limita e 128 MB; Caddy lasă cel mult 40 de cereri deodată spre API, restul primesc 503.
+- **Administrare**, din `/opt/ttrmap`: `docker compose exec api /app/Rapoarte lista 50`, la fel `sterge ID` și `blocheaza ID` (autorul raportului).
+
+### Copiile
+
+Una pe zi, în `/opt/ttrmap/date-rapoarte/copii/rapoarte-AAAA-LL-ZZ.db`, ultimele 7. **Sunt pe același disc cu baza:** ajută la o greșeală
+sau o bază stricată, nu dacă se pierde serverul. Pentru asta trebuie copiate din când în când în altă parte.
+
+Restaurarea pierde ce s-a trimis după copie:
+
+```sh
+cd /opt/ttrmap
+docker compose stop api
+v=rapoarte-inainte-$(date +%F-%H%M); mkdir -m 700 $v
+mv date-rapoarte/rapoarte.db* $v/                # și -wal, și -shm: rămase lângă copie, ar strica-o
+install -o 1654 -g 1654 -m 600 date-rapoarte/copii/rapoarte-AAAA-LL-ZZ.db date-rapoarte/rapoarte.db
+docker compose run --rm api baza-noua            # telefoanele află că lista s-a schimbat și o iau de la zero
+docker compose up -d --wait api
+```
+
+## Pornire pe calculator
+
+Hărțile nu sunt în repo. Le iei de pe site: `harti/` întreg, iar `romania.pmtiles` și `manifest.json` în `public/pachete/`; sau le faci din nou (mai jos).
+
+```sh
+npm ci
+npm run dev     # http://localhost:5173, cu hărțile din harti/
+npm test
+```
+
+În browser merg toate ecranele. Navigarea o încerci cu „Simulează”; serviciul nativ, cu ecranul stins, există doar pe telefon.
+
+Proba pe telefon: din Setări, „Probează alarma” și stingi ecranul. Pe teren, la sfârșitul turei, „Copiază datele” ia și jurnalul:
+când s-a stins ecranul, câte poziții au venit, pauzele, alertele, bateria și repornirile. Jurnalul nu conține locuri.
+
+## Hărțile
+
+```sh
+date/fa.sh AAAALLZZ dosar-dem AALLZZ AAAA-LL-ZZ.N   # ce cere și ce face scrie la începutul lui
+```
+
+## Aplicația de Android
+
+Cere Java 21 și Android SDK 36.
+
+```sh
+npm run build
+npx cap add android             # doar prima dată
+npx cap sync android
+node native/pregateste.mjs
+cd android && ./gradlew assembleRelease
+```
+
+## Ce lipsește
+
+- **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
+- **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
+- **Dificultatea.** Circa 2.800 km de poteci au un grad în OSM; pentru restul aplicația spune că nu știe. Închiderile sunt doar cele anunțate și trecute în `date/inchideri.py`: Prahova, Neamț și creasta Pietrei Craiului. Zăpada nu se știe.
+- **Indicații la intersecții.** Se spun doar unde intersecția e în rețeaua descărcată. Pe linii drepte și în afara hărților de pe telefon nu există.
+- **iOS** și consumul de baterie.

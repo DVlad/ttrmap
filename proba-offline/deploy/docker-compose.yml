@@ -1,0 +1,65 @@
+# Harta și rapoartele comune, separate de TTR. Caddy-ul comun al serverului trimite aici harta.ttr.quest.
+name: ttrmap
+services:
+  site:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    # Fără depends_on: site-ul pornește și merge și când API-ul e oprit sau stricat.
+    ports:
+      - "127.0.0.1:8091:8091"
+    networks: [fata, interior]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/site:ro
+    read_only: true
+    tmpfs:
+      - /data
+      - /config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]   # binarul Caddy o cere la pornire, chiar și pe un port mare
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    logging:
+      options: { max-size: "5m", max-file: "2" }
+
+  # Imaginea are doar bibliotecile de sistem, fără shell; programul e gata compilat în ./api.
+  api:
+    image: mcr.microsoft.com/dotnet/runtime-deps:10.0.16-noble-chiseled@sha256:60f122b04983d628ade272415da828786a987d929162c9e73c7e7baf6a8c2871
+    restart: unless-stopped
+    entrypoint: ["/app/Rapoarte"]
+    user: "1654:1654"
+    networks: [interior]
+    volumes:
+      - ./api:/app:ro
+      - ./date-rapoarte:/date   # al lui 1654:1654; aici stau baza și copiile
+    environment:
+      DATE: /date
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      ASPNETCORE_HTTP_PORTS: ""   # imaginea îl pune pe 8080 și programul s-ar plânge la fiecare pornire
+      ORIGINE: https://localhost
+      PROXIURI: "2"   # Caddy-ul comun și Caddy-ul de aici
+    healthcheck:
+      test: ["CMD", "/app/Rapoarte", "sanatate"]
+      interval: 60s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 100
+    logging:
+      options: { max-size: "5m", max-file: "2" }
+
+networks:
+  # Subrețea fixă, ca Caddyfile să știe adresa porții. Dacă se bate cu altceva de pe server, se schimbă în ambele fișiere.
+  fata:
+    ipam:
+      config:
+        - subnet: 10.231.91.0/29
+          gateway: 10.231.91.1
+  interior:
+    internal: true   # API-ul nu are ieșire la internet și nu e văzut din afară

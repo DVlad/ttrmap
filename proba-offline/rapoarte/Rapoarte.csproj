@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <StripSymbols>true</StripSymbols>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <DefaultItemExcludes>$(DefaultItemExcludes);teste/**;publicat/**;date-locale/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <InternalsVisibleTo Include="Rapoarte.Teste" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 96 MB. Fără plafon, GC-ul ține 170 MB după un vârf de cereri și nu îi mai dă înapoi. -->
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="100663296" />
+  </ItemGroup>
+</Project>

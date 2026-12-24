@@ -1,0 +1,66 @@
+{
+	admin off
+	auto_https off
+	servers {
+		# Doar poarta rețelei `fata` (docker-compose.yml), adică Caddy-ul comun de pe server, poate spune
+		# cine e clientul prin X-Forwarded-For. De la oricine altcineva antetul se aruncă.
+		trusted_proxies static 10.231.91.1/32
+		timeouts {
+			read_header 10s
+			read_body 20s
+			idle 2m
+		}
+	}
+	# Când API-ul nu răspunde, Caddy scrie eroarea cu toată cererea. Adresele IP nu au voie în jurnale.
+	log default {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+		}
+	}
+}
+
+:8091 {
+	header {
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		Referrer-Policy no-referrer
+		-Server
+	}
+	encode gzip
+
+	# Rapoartele comune (rapoarte/CONTRACT.md). Dacă API-ul e oprit, aici iese 502, iar restul site-ului merge.
+	handle /api/* {
+		header ?Cache-Control "no-store"
+		# Limita exactă, 64 KB, e a API-ului; asta oprește doar ce e vădit prea mare.
+		request_body {
+			max_size 80KB
+		}
+		reverse_proxy api:8080 {
+			# Cel mult 40 de cereri deodată; peste, 503 și telefonul încearcă mai târziu. Fără asta, câteva sute deodată
+			# umplu memoria API-ului și îl omoară.
+			unhealthy_request_count 40
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 20s
+				read_timeout 30s
+				write_timeout 30s
+			}
+		}
+	}
+
+	handle {
+		root * /site
+		# Numele din assets/ conțin amprenta conținutului; restul se verifică la fiecare cerere, prin ETag.
+		@fix path /assets/*
+		header @fix Cache-Control "public, max-age=31536000, immutable"
+		@rest not path /assets/*
+		header @rest Cache-Control "no-cache"
+		# Aplicația o citește de pe telefon, din altă origine.
+		header /inchideri.json Access-Control-Allow-Origin *
+		header /apk/*.apk Content-Type application/vnd.android.package-archive
+		file_server
+	}
+}
