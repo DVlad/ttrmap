@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import { DistribuireInBrowser, type Link } from "./distribuie";
 import type { Punct } from "./geo";
 import { laDistanta } from "./raport";
 
@@ -6,7 +7,7 @@ import { laDistanta } from "./raport";
 export type Pozitie = [number, number, number, number, number, number];
 export interface Optiuni { nume: string; prag: number; interval: number; vibratii: boolean; sunet: boolean; voce: boolean; simulare: number }
 /** `intrerupt`: telefonul a oprit serviciul, nu tu. Tura se poate continua. */
-interface Stare { activ: boolean; intrerupt: boolean; total: number; pozitii: Pozitie[]; baterieInceput: number; baterie: number }
+interface Stare { activ: boolean; intrerupt: boolean; total: number; pozitii: Pozitie[]; baterieInceput: number; baterie: number; /** Când a ajuns ultima oară locul la server; 0 = încă nu. */ trimisLa: number; trimisOprit: boolean }
 /** Ce trebuie să știe telefonul ca să te avertizeze cu ecranul stins. `meu`: făcut de tine în tura asta, deci știi deja de el. */
 export interface DeAnuntat { id: string; lon: number; lat: number; nume: string; nota: string; meu: boolean }
 /** Pentru fiecare lucru, dacă e în regulă pentru mers cu ecranul stins. */
@@ -20,6 +21,8 @@ interface PluginNavigatie {
   jurnal(): Promise<JurnalTura>;
   evenimente(o: { lista: DeAnuntat[] }): Promise<void>;
   porneste(o: Optiuni & { puncte: number[]; evenimente: DeAnuntat[] }): Promise<void>;
+  distribuie(o: Link & { traseu: string }): Promise<void>;
+  nuMaiDistribui(): Promise<void>;
   opreste(): Promise<void>;
   stare(o: { de: number }): Promise<Stare>;
   addListener(e: "pozitie", f: (d: { p: Pozitie }) => void): Promise<PluginListenerHandle>;
@@ -33,7 +36,8 @@ const nativ = Capacitor.isNativePlatform();
 class InBrowser implements PluginNavigatie {
   private urma: Pozitie[] = []; private activ = false; private ceas = 0; private gps = 0;
   private asculta: ((d: { p: Pozitie }) => void)[] = [];
-  private da(p: Pozitie) { this.urma.push(p); for (const f of this.asculta) f({ p }); }
+  private distribuire: DistribuireInBrowser | null = null;
+  private da(p: Pozitie) { this.urma.push(p); this.distribuire?.pozitie(p); for (const f of this.asculta) f({ p }); }
   async porneste(o: Optiuni & { puncte: number[] }) {
     await this.opreste();
     this.urma = []; this.activ = true;
@@ -59,8 +63,10 @@ class InBrowser implements PluginNavigatie {
   async continua() { /* în browser nu o întrerupe nimeni */ }
   async jurnal() { return { text: "", stins: 0, stinsPozitii: 0, stinsPauza: 0, alerte: 0 }; }
   async evenimente() { /* în browser avertizează doar ecranul */ }
-  async opreste() { this.activ = false; clearInterval(this.ceas); navigator.geolocation?.clearWatch(this.gps); }
-  async stare({ de }: { de: number }) { return { activ: this.activ, intrerupt: false, total: this.urma.length, pozitii: this.urma.slice(de), baterieInceput: -1, baterie: -1 }; }
+  async distribuie(o: Link & { traseu: string }) { this.distribuire = new DistribuireInBrowser(o, this.urma); }
+  async nuMaiDistribui() { this.distribuire = null; }
+  async opreste() { this.activ = false; this.distribuire = null; clearInterval(this.ceas); navigator.geolocation?.clearWatch(this.gps); }
+  async stare({ de }: { de: number }) { return { activ: this.activ, intrerupt: false, total: this.urma.length, pozitii: this.urma.slice(de), baterieInceput: -1, baterie: -1, trimisLa: this.distribuire?.la ?? 0, trimisOprit: this.distribuire?.oprit ?? false }; }
   async addListener(e: string, f: (d: never) => void) { if (e === "pozitie") this.asculta.push(f as never); return { remove: async () => {} }; }
 }
 

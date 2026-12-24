@@ -41,6 +41,10 @@ sealed record Raspuns(long Ora, string Baza, long Seq, bool Capat, bool Mai, IRe
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Cerere))]
 [JsonSerializable(typeof(Raspuns))]
+[JsonSerializable(typeof(ScrieLoc))]
+[JsonSerializable(typeof(VeziLoc))]
+[JsonSerializable(typeof(Scris))]
+[JsonSerializable(typeof(Vazut))]
 sealed partial class Json : JsonSerializerContext
 {
     /// Diacriticele merg ca UTF-8, nu ca \u0103: răspunsul e mai mic.

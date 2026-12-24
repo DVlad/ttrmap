@@ -65,6 +65,7 @@ pre { margin: 8px 0 0; padding: 12px; background: #0d0f12; border-radius: 12px; 
 .grija { list-style: none; margin: 12px 0 0; padding: 12px 14px; background: #b33b47; border-radius: 14px; font-size: 14px; font-weight: 600; line-height: 1.5; }
 .zile { display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px; scrollbar-width: none; }
 .zile button { flex: none; min-height: 44px; font-size: 13px; }
+#lateral button.pornit { background: #2f6b3a; }
 .reper.capat { pointer-events: none; }
 .reper.ales span { background: #c98a3e; color: #15181c; }
 .eu { width: 22px; height: 22px; border-radius: 50%; background: #1a6fd6; border: 3px solid #fff; box-shadow: 0 0 0 7px #1a6fd640; }
@@ -110,3 +111,5 @@ button.leg { min-height: 0; padding: 6px 0; background: none; color: #e6bb63; te
 .cap.zona { margin-top: 22px; }
 .cap.zona h2 { margin: 0; }
 .cap.zona button { min-height: 40px; font-size: 13px; }
+/* Pagina pentru cei de acasă (loc.html). */
+#jos a.buton { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; border-radius: 14px; background: #262b31; color: inherit; font-weight: 600; font-size: 15px; text-decoration: none; text-align: center; }

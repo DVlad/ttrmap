@@ -1,11 +1,11 @@
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import contour from "maplibre-contour";
-import { PMTiles } from "pmtiles";
+import { PMTiles, type Source } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { imagine, type Marcaje } from "./marcaje";
 import { desenPuncte, FELURI, imaginePunct, type Fel, type PunctMunte } from "./puncte";
-import { instalate, masive, peTelefon, sursa, type Metoda } from "./pachet";
+import { instalate, masive, peTelefon, sursa, type Masiv, type Metoda } from "./pachet";
 
 /** Harta țării, la zoom mic. Peste ea vin masivele de pe telefon. */
 const BAZA = "romania.pmtiles";
@@ -96,10 +96,10 @@ const lonTile = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
 const latTile = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
 
 /** Toată harta stă aici: primește un element, întoarce harta. Nu știe nimic despre restul aplicației. */
-export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; puncte: readonly PunctMunte[]; /** Cabanele se iau din tile-uri: un masiv de pe telefon nu are încă fișierul cu puncte. */ cuCabane: boolean; curbe: boolean; centru: [number, number]; zoom: number }): maplibregl.Map {
-  const baza = new PMTiles(sursa(opt.metoda, BAZA));
-  const pachete = instalate().map((m) => ({
-    bbox: m.bbox, harta: new PMTiles(sursa(opt.metoda, `${m.id}-harta.pmtiles`)), relief: new PMTiles(sursa(opt.metoda, `${m.id}-relief.pmtiles`)),
+export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; puncte: readonly PunctMunte[]; /** Cabanele se iau din tile-uri: un masiv de pe telefon nu are încă fișierul cu puncte. */ cuCabane: boolean; curbe: boolean; centru: [number, number]; zoom: number; /** De unde vin hărțile, dacă nu de pe telefon. */ din?: { masive: readonly Masiv[]; fisier: (nume: string) => Source | string } }): maplibregl.Map {
+  const fisier = opt.din?.fisier ?? ((nume: string) => sursa(opt.metoda, nume)), baza = new PMTiles(fisier(BAZA));
+  const pachete = (opt.din?.masive ?? instalate()).map((m) => ({
+    bbox: m.bbox, harta: new PMTiles(fisier(`${m.id}-harta.pmtiles`)), relief: new PMTiles(fisier(`${m.id}-relief.pmtiles`)),
   }));
   /** O tile e aceeași în orice pachet care o are, deci o luăm din primul. Tilele de la margine sunt întregi. */
   async function tile(ce: "harta" | "relief", z: number, x: number, y: number): Promise<ArrayBuffer> {

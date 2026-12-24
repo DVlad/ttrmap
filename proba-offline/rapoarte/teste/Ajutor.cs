@@ -44,13 +44,14 @@ sealed class Banc : IAsyncDisposable
 
     public string Adresa = "";
     public Depozit Depozit => _app.Services.GetRequiredService<Depozit>();
+    public Locuri Locuri => _app.Services.GetRequiredService<Locuri>();
     public Intretinere Intretinere => _app.Services.GetServices<IHostedService>().OfType<Intretinere>().Single();
     public Telefon Telefon() => new(this, $"10.0.0.{++_ip}");
     public async Task Opreste() { await _app.StopAsync(); await _app.DisposeAsync(); }
 
-    public async Task<HttpResponseMessage> Trimite(string corp, string ip = "10.9.9.9", string? origine = null)
+    public async Task<HttpResponseMessage> Trimite(string corp, string ip = "10.9.9.9", string? origine = null, string cale = "/api/sincronizeaza")
     {
-        var c = new HttpRequestMessage(HttpMethod.Post, Adresa + "/api/sincronizeaza") { Content = new StringContent(corp, Encoding.UTF8, "application/json") };
+        var c = new HttpRequestMessage(HttpMethod.Post, Adresa + cale) { Content = new StringContent(corp, Encoding.UTF8, "application/json") };
         c.Headers.Add("X-Forwarded-For", ip);
         if (origine != null) c.Headers.Add("Origin", origine);
         return await Http.SendAsync(c);

@@ -47,9 +47,11 @@ static class Program
         b.Services.AddSingleton(timp);
         b.Services.AddSingleton(new Limite(timp));
         b.Services.AddSingleton(_ => new Depozit(s.Date, timp));
+        b.Services.AddSingleton(_ => new Locuri(s.Date, timp));
         b.Services.AddHostedService<Intretinere>();
         var app = b.Build();
         var depozit = app.Services.GetRequiredService<Depozit>();
+        var locuri = app.Services.GetRequiredService<Locuri>();
         var limite = app.Services.GetRequiredService<Limite>();
         var jurnal = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Rapoarte");
         var avertizat = 0;
@@ -89,7 +91,7 @@ static class Program
             return h.Response.WriteAsync(merge ? "ok" : "baza nu răspunde");
         }));
 
-        app.MapPost("/api/sincronizeaza", (RequestDelegate)(async h =>
+        RequestDelegate Cerere(Func<HttpContext, ulong, Task> fa) => async h =>
         {
             var ip = Ip(h);
             if (!limite.Cerere(ip))
@@ -102,12 +104,7 @@ static class Program
             if (!h.Request.HasJsonContentType()) { h.Response.StatusCode = 415; return; }
             try
             {
-                var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.Cerere, h.RequestAborted);
-                if (c == null || c.Dupa < 0 || !Reguli.Uuid(c.Telefon, out var telefon) || !Reguli.Timp(c.Acum, out var ceas)
-                    || !Buna(c.Rapoarte, x => x.Id) || !Buna(c.Voturi, x => x.Id) || !Buna(c.Sterse, x => x)) { h.Response.StatusCode = 400; return; }
-                var r = depozit.Sincronizeaza(Reguli.Amprenta(telefon), ceas, c.Baza ?? "", c.Dupa, c.Rapoarte!, c.Voturi!, c.Sterse!, () => limite.Raport(ip), () => limite.Vot(ip));
-                h.Response.ContentType = "application/json; charset=utf-8";
-                await JsonSerializer.SerializeAsync(h.Response.Body, r, Json.Scurt.Raspuns, h.RequestAborted);
+                await fa(h, ip);
             }
             catch (JsonException) { h.Response.StatusCode = 400; }
             catch (Microsoft.AspNetCore.Http.BadHttpRequestException e) { h.Response.StatusCode = e.StatusCode; }
@@ -115,11 +112,47 @@ static class Program
             catch (Exception e)
             {
                 // Doar felul erorii: mesajul ar putea conține bucăți din cerere.
-                jurnal.LogError("Sincronizare eșuată: {Fel} {Cod}", e.GetType().Name, (e as SqliteException)?.SqliteExtendedErrorCode);
+                jurnal.LogError("Cerere eșuată: {Cale} {Fel} {Cod}", h.Request.Path.Value, e.GetType().Name, (e as SqliteException)?.SqliteExtendedErrorCode);
                 if (!h.Response.HasStarted) h.Response.StatusCode = e is SqliteException ? 503 : 500;
             }
+        };
+
+        app.MapPost("/api/sincronizeaza", Cerere(async (h, ip) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.Cerere, h.RequestAborted);
+            if (c == null || c.Dupa < 0 || !Reguli.Uuid(c.Telefon, out var telefon) || !Reguli.Timp(c.Acum, out var ceas)
+                || !Buna(c.Rapoarte, x => x.Id) || !Buna(c.Voturi, x => x.Id) || !Buna(c.Sterse, x => x)) { h.Response.StatusCode = 400; return; }
+            var r = depozit.Sincronizeaza(Reguli.Amprenta(telefon), ceas, c.Baza ?? "", c.Dupa, c.Rapoarte!, c.Voturi!, c.Sterse!, () => limite.Raport(ip), () => limite.Vot(ip));
+            h.Response.ContentType = "application/json; charset=utf-8";
+            await JsonSerializer.SerializeAsync(h.Response.Body, r, Json.Scurt.Raspuns, h.RequestAborted);
+        }));
+
+        app.MapPost("/api/loc/scrie", Cerere(async (h, ip) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.ScrieLoc, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : locuri.Scrie(c, () => limite.Link(ip));
+            await Raspunde(h, cod, r, Json.Scurt.Scris);
+        }));
+        app.MapPost("/api/loc/vezi", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.VeziLoc, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : locuri.Vezi(c);
+            await Raspunde(h, cod, r, Json.Scurt.Vazut);
+        }));
+        app.MapPost("/api/loc/opreste", Cerere(async (h, ip) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.ScrieLoc, h.RequestAborted);
+            h.Response.StatusCode = c == null ? 400 : locuri.Opreste(c, () => limite.Link(ip));
         }));
         return app;
+    }
+
+    static async Task Raspunde<T>(HttpContext h, int cod, T? r, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> tip) where T : class
+    {
+        h.Response.StatusCode = cod;
+        if (r == null) return;
+        h.Response.ContentType = "application/json; charset=utf-8";
+        await JsonSerializer.SerializeAsync(h.Response.Body, r, tip, h.RequestAborted);
     }
 
     /// Un element fără id nu poate fi numit în `refuzate`, deci e greșită toată cererea.
@@ -191,7 +224,7 @@ static class Program
 }
 
 /// Copia zilei și curățenia. Se uită din oră în oră, deci o copie nereușită se încearcă iar.
-sealed class Intretinere(Depozit depozit, ILogger<Intretinere> jurnal) : BackgroundService
+sealed class Intretinere(Depozit depozit, Locuri locuri, ILogger<Intretinere> jurnal) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -204,6 +237,7 @@ sealed class Intretinere(Depozit depozit, ILogger<Intretinere> jurnal) : Backgro
 
     public void Ruleaza()
     {
+        Incearca("Curățenia linkurilor", () => locuri.Curata());
         if (depozit.AreCopiaDeAzi) return;
         Incearca("Curățenia", () => depozit.Curata());
         Incearca("Copia zilnică", depozit.Copiaza);

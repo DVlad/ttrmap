@@ -106,6 +106,7 @@ public class NavigatiePlugin extends Plugin {
             File d = NavigatieService.dosar(getContext());
             NavigatieService.scrie(new File(d, "traseu.json"), call.getData().toString());
             NavigatieService.scrie(new File(d, "urma.csv"), "");
+            NavigatieService.distribuit(getContext()).delete();
             ContextCompat.startForegroundService(getContext(), new Intent(getContext(), NavigatieService.class));
             call.resolve();
         } catch (IOException | RuntimeException e) {
@@ -130,6 +131,27 @@ public class NavigatiePlugin extends Plugin {
         }
         // După fișier: dacă serviciul tocmai pornește și l-a citit pe cel vechi, o ia de aici.
         NavigatieService.evenimenteNoi = l;
+        call.resolve();
+    }
+
+    /** Trimite locul, sigilat, cât merge tura. Linkul și sigilarea traseului se fac în pagină. */
+    @PluginMethod
+    public void distribuie(PluginCall call) {
+        try {
+            NavigatieService.scrie(NavigatieService.distribuit(getContext()), call.getData().toString());
+            NavigatieService.trimisLa = 0;
+            NavigatieService.trimisOprit = false;
+            NavigatieService.distribuireSchimbata();
+            call.resolve();
+        } catch (IOException e) {
+            call.reject("Nu pot porni linkul: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void nuMaiDistribui(PluginCall call) {
+        NavigatieService.distribuit(getContext()).delete();
+        NavigatieService.distribuireSchimbata();
         call.resolve();
     }
 
@@ -248,6 +270,8 @@ public class NavigatiePlugin extends Plugin {
         o.put("intrerupt", !NavigatieService.activ && NavigatieService.semn(getContext()).exists());
         o.put("total", total);
         o.put("pozitii", l);
+        o.put("trimisLa", NavigatieService.trimisLa);
+        o.put("trimisOprit", NavigatieService.trimisOprit);
         o.put("baterieInceput", NavigatieService.baterieInceput);
         o.put("baterie", NavigatieService.baterie(getContext()));
         call.resolve(o);

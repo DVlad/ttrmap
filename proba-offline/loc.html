@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:title" content="Locul meu pe hartă" />
+    <meta property="og:description" content="Vezi unde sunt pe munte, cât timp am semnal." />
+    <title>Locul pe hartă</title>
+  </head>
+  <body>
+    <div id="harta"></div>
+    <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+    <div id="lateral"><button id="b-centru" aria-label="Arată unde e acum"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg></button></div>
+    <section id="jos" aria-live="polite"><p>Caut locul…</p></section>
+    <script type="module" src="/src/acasa.ts"></script>
+  </body>
+</html>

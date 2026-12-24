@@ -5,6 +5,7 @@ import "./stil.css";
 import { altitudine, BALEA, deseneaza, estompeaza, monteaza } from "./harta";
 import { azimut, metri, peSegment, umpleAltitudini, type Punct } from "./geo";
 import { active, acum, doarAici, eMeu, oraLui, raporteaza, sterge as stergeEveniment, TIPURI, treceri, trimiteLaToti, voteaza, type Eveniment, type Tip, type Trecere } from "./evenimente";
+import { duRamase, gataTuraLaLink, linkNou, linkul, opresteLinkul, trimiteLinkul } from "./distribuie";
 import { laFisierPrimit, salveazaFisier, trimiteFisier } from "./fisiere";
 import { citesteGpx, scrieGpx, type TraseuGpx } from "./gpx";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
@@ -35,7 +36,7 @@ const CAMPURI = {
 type Camp = keyof typeof CAMPURI;
 const setari = {
   pref: { mod: "poteci", faraSosele: false } as Preferinte, ritm: 1, campuri: ["ramas", "urcare", "timp", "altitudine"] as Camp[],
-  prag: 50, interval: 3000, vibratii: true, sunet: true, voce: false, sens: false, aprins: false, metoda: "punte" as Metoda, curbe: true,
+  prag: 50, interval: 3000, vibratii: true, sunet: true, voce: false, sens: false, aprins: false, om: "", metoda: "punte" as Metoda, curbe: true,
 };
 try { Object.assign(setari, JSON.parse(localStorage.getItem("setari") ?? "{}")); } catch { /* setări stricate: rămân cele de bază */ }
 const tineMinte = () => localStorage.setItem("setari", JSON.stringify(setari));
@@ -111,6 +112,8 @@ function arata() {
   if (mod === "vezi" || (mod === "nav" && N?.r)) capete(mod === "vezi" ? vazut!.segment.puncte : N!.r!.puncte);
   $("#b-cauta").hidden = mod !== "editor" && mod !== "vezi";
   $("#b-vreme").hidden = mod !== "nav" || !N?.r;
+  $("#b-acasa").hidden = mod !== "nav" || N!.simulare > 0;
+  $("#b-acasa").classList.toggle("pornit", !!linkul());
   ({ acasa, cauta: ecranCauta, editor, vezi, nav: () => nav(), gata, lista: () => void ecranLista(), trasee: () => void ecranTrasee(), harti: () => void ecranHarti(), setari: ecranSetari })[mod]();
 }
 
@@ -494,7 +497,7 @@ fapte.porneste = () => alegePornirea(vazut!);
 // ---------- navigarea ----------
 interface DeMers { nume: string; segment: Segment }
 let dePornit: DeMers | null = null;
-let N: { t: DeMers | null; r: Raport | null; u: Urmarire | null; s: Stare | null; urma: Pozitie[]; inceput: number; simulare: number; urmareste: boolean; opresc: number; treceri: Trecere[]; raspuns: Set<string> } | null = null;
+let N: { t: DeMers | null; r: Raport | null; u: Urmarire | null; s: Stare | null; urma: Pozitie[]; inceput: number; simulare: number; urmareste: boolean; opresc: number; trimisLa: number; treceri: Trecere[]; raspuns: Set<string> } | null = null;
 let eu: Marker | null = null, lacat: WakeLockSentinel | null = null;
 
 const PREGATIRE: Record<keyof Pregatire, { bun: string; rau: string; de: string; buton: string }> = {
@@ -530,6 +533,8 @@ fapte.cuGps = () => pornesteNav(dePornit, 0);
 fapte.simuleaza = () => pornesteNav(dePornit, 20);
 
 async function pornesteNav(t: DeMers | null, simulare: number) {
+  // Un link rămas de la o tură care s-a pierdut nu trebuie să arate tura nouă. Fără așteptare: poate nu e semnal.
+  if (linkul()) void opresteLinkul();
   const trimise = evenimente;
   await navigatie.porneste({
     nume: t?.nume ?? "", prag: setari.prag, interval: setari.interval, vibratii: setari.vibratii, sunet: setari.sunet, voce: setari.voce, simulare,
@@ -543,7 +548,7 @@ async function pornesteNav(t: DeMers | null, simulare: number) {
 }
 function intraInNav(t: DeMers | null, inceput: number, simulare: number, prag: number) {
   const r = t ? raport(t.segment, setari.ritm) : null;
-  N = { t, r, u: r ? new Urmarire(r, prag) : null, s: null, urma: [], inceput, simulare, urmareste: true, opresc: 0, treceri: r ? treceri(r.puncte, r.dist, evenimente) : [], raspuns: new Set() };
+  N = { t, r, u: r ? new Urmarire(r, prag) : null, s: null, urma: [], inceput, simulare, urmareste: true, opresc: 0, trimisLa: 0, treceri: r ? treceri(r.puncte, r.dist, evenimente) : [], raspuns: new Set() };
   deseneaza(h, "traseu", t ? [linie(t.segment.puncte)] : []); deseneaza(h, "urma", []);
   mergi("nav");
   if (t) incadreaza(t.segment.puncte);
@@ -566,6 +571,9 @@ async function trage() {
       if (!n) return;
       const st = await navigatie.stare({ de: n.urma.length });
       if (n !== N) return;
+      n.trimisLa = st.trimisLa;
+      if (st.trimisOprit && linkul()) { localStorage.removeItem("loc"); $("#b-acasa").classList.remove("pornit"); mesaj("Linkul pentru cei de acasă s-a oprit. Poți face altul.", 8000); }
+      if (peste?.pas === "acasa") stareaLinkului();
       for (const p of st.pozitii) { n.urma.push(p); if (n.u) n.s = n.u.pozitie(p[0], p[1], p[2]); }
       if (st.pozitii.length) pozitieNoua();
       if (st.intrerupt) {
@@ -664,6 +672,7 @@ async function terminaNav() {
   const st = await navigatie.stare({ de: n.urma.length });
   await navigatie.opreste();
   const j = await navigatie.jurnal();
+  await gataTuraLaLink(n.urma, st.baterie);
   localStorage.removeItem("nav");
   void lacat?.release().catch(() => {}); lacat = null;
   eu?.remove();
@@ -697,7 +706,7 @@ fapte.copiaza = async (v) => {
 // ---------- evenimente ----------
 let evenimente: Eveniment[] = [];
 /** Foaia deschisă peste ecranul curent: raportarea sau un eveniment. Cât e deschisă, navigarea nu o redesenează. */
-let peste: { pas: "tip" | "loc" | "formular" | "eveniment" | "punct" | "vreme"; tip?: Tip; lon?: number; lat?: number; e?: Eveniment } | null = null;
+let peste: { pas: "tip" | "loc" | "formular" | "eveniment" | "punct" | "vreme" | "acasa"; tip?: Tip; lon?: number; lat?: number; e?: Eveniment } | null = null;
 const semneEv = new Map<string, { cum: string; semn: Marker }>();
 const CULORI = ["#475c67", "#e6bb63", "#b33b47"] as const;
 const culoare = (t: Tip) => CULORI[TIPURI[t].grav];
@@ -874,6 +883,42 @@ function vedeLoc(id: number) {
 fapte.loc = (v) => { const p = locuri[Number(v)]; if (p) { if (N) N.urmareste = false; vedeLoc(p.id); h.easeTo({ center: [p.lon, p.lat], zoom: Math.max(h.getZoom(), 14), padding: { top: 60, bottom: jos.offsetHeight, left: 0, right: 0 } }); } };
 fapte.traseuLa = async (v) => { const p = locuri[Number(v)]!; mergi("editor"); const n = await peRetea(p.lon, p.lat); return schimba(() => repere.push(n)); };
 fapte.izvorSecat = (v) => { const p = locuri[Number(v)]!; return formular("apa", p.lon, p.lat); };
+
+// ---------- cei de acasă ----------
+let ceasLink = 0;
+function ecranLink() {
+  deschide({ pas: "acasa" }, `<div class="cap"><h1>Cei de acasă</h1><button class="mic" data-f="inchidePeste">Închide</button></div>${linkul()
+    ? `<p>Cine are linkul vede unde ești, pe unde ai mers, cât mai ai și câtă baterie. Se stinge singur la 12 ore după ce termini tura.</p><p id="linkStare"></p>
+      <div class="rand"><button class="rau" data-f="opresteLink">Oprește</button><button class="tare" data-f="trimiteLink">Trimite linkul</button></div>`
+    : `<p>Faci un link și îl trimiți cui vrei. Cine îl are vede pe hartă unde ești, cât timp ai semnal. Nici serverul nu poate citi locul: cheia e doar în link.</p>
+      <input id="om" type="text" maxlength="40" placeholder="Cum te cheamă? (dacă vrei)" aria-label="Cum te cheamă" value="${esc(setari.om)}">
+      <div class="rand"><button class="tare" data-f="faLink">Fă linkul și trimite-l</button></div>`}`);
+  stareaLinkului();
+  // Când stai pe loc nu vin poziții, dar confirmarea de la server trebuie să se vadă.
+  clearInterval(ceasLink); ceasLink = window.setInterval(() => { if (peste?.pas === "acasa") void trage(); else clearInterval(ceasLink); }, 2000);
+}
+fapte.acasaLink = ecranLink;
+function stareaLinkului() {
+  const e = document.querySelector("#linkStare");
+  if (e) e.textContent = N?.trimisLa ? `Locul a ajuns ultima oară la ei ${acum(N.trimisLa)}.` : "Încă nu am ajuns la server. Trimit imediat ce am GPS și semnal.";
+}
+async function trimiteLink() { const l = linkul(); if (l && (await trimiteLinkul(l, setari.om)) === "copiat") mesaj("Am copiat linkul. Lipește-l într-un mesaj."); }
+fapte.trimiteLink = trimiteLink;
+fapte.faLink = async (_, b) => {
+  const n = N!;
+  setari.om = $<HTMLInputElement>("#om").value.trim(); tineMinte();
+  (b as HTMLButtonElement).disabled = true;
+  await navigatie.distribuie(await linkNou(setari.om, n.t?.nume ?? "", n.inceput, n.r));
+  n.trimisLa = 0;
+  $("#b-acasa").classList.add("pornit"); ecranLink();
+  await trimiteLink();
+};
+fapte.opresteLink = async () => {
+  await navigatie.nuMaiDistribui();
+  const gata = opresteLinkul();
+  $("#b-acasa").classList.remove("pornit"); inchidePeste(); mesaj("Opresc linkul…", 25000);
+  mesaj(await gata ? "Nu te mai vede nimeni." : "Nu mai trimit nimic. Ultimul loc dispare de pe pagină când ai semnal.", 7000);
+};
 
 // ---------- vremea ----------
 /** `plecare`: pornirea aleasă sau, când navighezi, cea care se potrivește cu locul în care ai ajuns. */
@@ -1122,9 +1167,10 @@ async function porneste() {
 
   // Rapoartele comune vin după hartă. Fără semnal nu se întâmplă nimic: încearcă iar când revine.
   const vad = () => document.visibilityState === "visible";
-  window.addEventListener("online", () => void sincronizare());
+  window.addEventListener("online", () => { void sincronizare(); void duRamase(); });
   document.addEventListener("visibilitychange", () => { if (vad() && Date.now() - ultima > 30000) void sincronizare(); });
-  setInterval(() => { if (vad()) void sincronizare(); }, 600000);
+  setInterval(() => { void duRamase(); if (vad()) void sincronizare(); }, 600000);
+  void duRamase();
   void sincronizare();
 }
 porneste().catch((e: unknown) => foaie(`<p>Nu pot deschide harta: ${esc(motiv(e))}</p><div class="rand"><button class="rau" data-f="stergeTot">Șterge hărțile și ia-o de la capăt</button></div>`));

@@ -44,8 +44,12 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -90,6 +94,12 @@ public class NavigatieService extends Service implements LocationListener {
     static volatile int stinsPozitii;
     static volatile long stinsPauza;
     static volatile int alarmeDate;
+    /** Când a ajuns ultima oară locul la server; 0 = încă nu. */
+    static volatile long trimisLa;
+    static volatile boolean trimisOprit;
+    private static final String SERVER = "https://harta.ttr.quest/api/loc/scrie";
+    private static volatile NavigatieService pornit;
+    private Distribuire distribuire;
 
     private final Handler ceas = new Handler(Looper.getMainLooper());
     private LocationManager gps;
@@ -126,6 +136,106 @@ public class NavigatieService extends Service implements LocationListener {
     /** Există cât timp o tură e în curs. Dacă rămâne fără serviciu, tura a fost întreruptă de telefon. */
     static File semn(Context c) {
         return new File(dosar(c), "in-curs");
+    }
+
+    /** Există cât timp cei de acasă te pot vedea. */
+    static File distribuit(Context c) {
+        return new File(dosar(c), "distribuie.json");
+    }
+
+    /** Pagina a pornit sau a oprit linkul în timpul turei. */
+    static void distribuireSchimbata() {
+        NavigatieService s = pornit;
+        if (s != null) s.ceas.post(s::iaDistribuirea);
+    }
+
+    private void iaDistribuirea() {
+        Distribuire vechi = distribuire;
+        distribuire = null;
+        if (!activ || simulare > 0 || !distribuit(this).exists()) {
+            if (vechi != null) noteaza("Cei de acasă nu te mai văd");
+            return;
+        }
+        try {
+            JSONObject o = new JSONObject(citeste(distribuit(this)));
+            Distribuire d = new Distribuire(o.getString("secret"), o.getString("scriere"), o.getString("traseu"));
+            synchronized (urma) {
+                for (double[] p : urma) d.pozitie(p);
+            }
+            distribuire = d;
+            trimisLa = 0;
+            trimisOprit = false;
+            noteaza("Cei de acasă te pot vedea");
+            distribuie();
+        } catch (IOException | JSONException e) {
+            noteaza("Nu pot porni linkul pentru cei de acasă: " + e.getMessage());
+        }
+    }
+
+    private void distribuie() {
+        Distribuire d = distribuire;
+        if (d == null || !d.eTimpul(SystemClock.elapsedRealtime(), paza != null && paza.stai)) return;
+        trimite(d, false);
+    }
+
+    /** Pe alt fir: cu semnal slab o cerere ține și jumătate de minut, iar alarma nu are voie să aștepte. */
+    private void trimite(Distribuire d, boolean gata) {
+        String corp;
+        try {
+            corp = d.cerere(SystemClock.elapsedRealtime(), System.currentTimeMillis(), baterie(this), gata);
+        } catch (GeneralSecurityException e) {
+            d.oprit = true;
+            noteaza("Telefonul nu poate sigila locul: " + e.getMessage());
+            return;
+        }
+        // La final serviciul se închide sub noi, deci cererea își ține singură telefonul treaz.
+        PowerManager.WakeLock w = ((PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ttrharta:acasa");
+        w.acquire(45_000);
+        new Thread(() -> {
+            int cod = 0;
+            String r = "";
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(SERVER).openConnection();
+                try {
+                    byte[] o = corp.getBytes(StandardCharsets.UTF_8);
+                    c.setConnectTimeout(15_000);
+                    c.setReadTimeout(20_000);
+                    c.setRequestMethod("POST");
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setDoOutput(true);
+                    c.setFixedLengthStreamingMode(o.length);
+                    c.getOutputStream().write(o);
+                    cod = c.getResponseCode();
+                    if (cod == 200) {
+                        byte[] b = new byte[200];
+                        int n = 0;
+                        try (InputStream i = c.getInputStream()) {
+                            for (int k; n < b.length && (k = i.read(b, n, b.length - n)) > 0; ) n += k;
+                        }
+                        r = new String(b, 0, n, StandardCharsets.UTF_8);
+                    }
+                } finally {
+                    c.disconnect();
+                }
+            } catch (IOException | RuntimeException e) {
+                // Fără semnal: Distribuire încearcă din nou, din ce în ce mai rar.
+                cod = 0;
+            } finally {
+                if (w.isHeld()) w.release();
+            }
+            int cu = cod;
+            String text = r;
+            ceas.post(() -> {
+                d.raspuns(cu, text);
+                if (d != distribuire) return;
+                if (cu == 200) trimisLa = System.currentTimeMillis();
+                if (d.oprit) {
+                    trimisOprit = true;
+                    distribuit(this).delete();
+                    noteaza("Serverul a oprit linkul (" + cu + ")");
+                }
+            });
+        }, "acasa").start();
     }
 
     static File jurnal(Context c) {
@@ -222,6 +332,8 @@ public class NavigatieService extends Service implements LocationListener {
             // Discul plin nu trebuie să oprească alarma; urma rămâne în memorie.
         }
         paza = new Paza(optiuni.optLong("interval", 3000), acum);
+        pornit = this;
+        iaDistribuirea();
         ultimaBaterie = acum;
         gpsOprit = false;
         noteaza((reluat ? "Reluat după ce telefonul a oprit serviciul" : "Pornit") + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
@@ -328,6 +440,7 @@ public class NavigatieService extends Service implements LocationListener {
             if (!activ) return;
             ceas.postDelayed(this, 15000);
             treaz();
+            distribuie();
             long acum = SystemClock.elapsedRealtime();
             if (acum - ultimaBaterie >= O_ORA / 2) {
                 ultimaBaterie = acum;
@@ -510,6 +623,10 @@ public class NavigatieService extends Service implements LocationListener {
             // Discul plin nu trebuie să oprească alarma; urma rămâne în memorie.
         }
         vegheaza(p);
+        if (distribuire != null) {
+            distribuire.pozitie(p);
+            distribuie();
+        }
         if (traseu.areTraseu()) {
             traseu.pozitie(p[0], p[1], p[2]);
             hotaraste();
@@ -683,6 +800,13 @@ public class NavigatieService extends Service implements LocationListener {
     }
 
     private void incheie(String motiv) {
+        // Dacă telefonul a oprit serviciul, tura merge mai departe când revine; altfel, cei de acasă află că s-a terminat.
+        if (!"de telefon".equals(motiv)) {
+            if (distribuire != null && distribuire.areCeTrimite()) trimite(distribuire, true);
+            distribuit(this).delete();
+        }
+        distribuire = null;
+        pornit = null;
         if (!ecran) inchideStins("Oprit cu ecranul stins,");
         ecran = true;
         noteaza("Oprit (" + motiv + "), baterie " + baterie(this) + "%");
