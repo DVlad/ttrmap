@@ -140,7 +140,7 @@ public class TesteLocuri : IAsyncLifetime
         // Serverul își face și el copia la pornire, în același fișier de lucru.
         Assert.True(SpinWait.SpinUntil(() => b.Depozit.AreCopiaDeAzi, 10_000));
         b.Depozit.Copiaza();
-        var copie = Directory.GetFiles(Path.Combine(b.Date, "copii")).Single();
+        var copie = Directory.GetFiles(Path.Combine(b.Date, "copii"), "rapoarte-*").Single();
         Assert.DoesNotContain("locuri", Encoding.Latin1.GetString(File.ReadAllBytes(copie)));
     }
 

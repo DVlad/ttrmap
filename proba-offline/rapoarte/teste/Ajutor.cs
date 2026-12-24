@@ -24,6 +24,7 @@ sealed class Banc : IAsyncDisposable
     public readonly Ceas Ceas = new();
     public readonly string Date = Directory.CreateTempSubdirectory("rapoarte-").FullName;
     public readonly HttpClient Http = new();
+    public string? CheieTtr;
     WebApplication _app = null!;
     int _ip;
 
@@ -36,7 +37,7 @@ sealed class Banc : IAsyncDisposable
 
     public async Task Porneste()
     {
-        _app = Program.Construieste(new(Date, "https://localhost", 1), Ceas, "http://127.0.0.1:0");
+        _app = Program.Construieste(new(Date, "https://localhost", 1, CheieTtr), Ceas, "http://127.0.0.1:0");
         await _app.StartAsync();
         var adresa = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         Adresa = adresa;
@@ -46,6 +47,7 @@ sealed class Banc : IAsyncDisposable
     public Depozit Depozit => _app.Services.GetRequiredService<Depozit>();
     public Locuri Locuri => _app.Services.GetRequiredService<Locuri>();
     public Iesiri Iesiri => _app.Services.GetRequiredService<Iesiri>();
+    public Conturi Conturi => _app.Services.GetRequiredService<Conturi>();
     public Intretinere Intretinere => _app.Services.GetServices<IHostedService>().OfType<Intretinere>().Single();
     public Telefon Telefon() => new(this, $"10.0.0.{++_ip}");
     public async Task Opreste() { await _app.StopAsync(); await _app.DisposeAsync(); }

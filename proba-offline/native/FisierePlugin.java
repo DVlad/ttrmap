@@ -26,7 +26,7 @@ public class FisierePlugin extends Plugin {
     private static final String LUAT = "com.ttr.map.proba.luat";
 
     private Uri primit;
-    /** ttrharta://iesire/SECRET/OM/COD, din iesire.html. Pagina îl verifică. */
+    /** ttrharta://iesire/SECRET/OM/COD, din iesire.html, sau ttrharta://cont/BILET/STARE, din TTR. Pagina îl verifică. */
     private String link;
 
     @Override

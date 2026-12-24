@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
+import { dinIesire, noteaza } from "./cont";
 import { depozit } from "./depozit";
 import { RADACINA } from "./distribuie";
 import { candva, cereIesire, iaIesirea, LITERE, omNou, pana, trimiteRaspunsul, type Ce, type Iesire, type RaspunsVenit } from "./iesire";
@@ -13,7 +14,7 @@ export interface Tinuta {
   scriere?: string;
   /** Ora ultimei schimbări a ieșirii, pe ceasul organizatorului. */
   nr: number; d: Iesire; raspunsuri: RaspunsVenit[];
-  eu: { om: string; scriere: string; nume: string; ce: Ce | null; nr: number; netrimis?: boolean };
+  eu: { om: string; scriere: string; nume: string; ce: Ce | null; nr: number; fost?: boolean; netrimis?: boolean };
   netrimis?: boolean; expirata?: boolean;
 }
 const cutie = depozit<Tinuta>("iesiri.json");
@@ -33,13 +34,18 @@ export async function iesireNoua(d: Iesire): Promise<Tinuta> {
 export const schimbaIesirea = (id: string, f: (d: Iesire) => Iesire) => modifica(id, (t) => ({ ...t, d: f(t.d), nr: Math.max(Date.now(), t.nr + 1), netrimis: true }));
 export const raspunde = (id: string, nume: string, ce: Ce) => modifica(id, (t) => ({ ...t, eu: { ...t.eu, nume, ce, nr: Math.max(Date.now(), t.eu.nr + 1), netrimis: true } }));
 
+/** După ieșire. Organizatorul află din același răspuns sigilat. */
+export const amFost = (id: string, fost: boolean) => modifica(id, (t) => ({ ...t, eu: { ...t.eu, fost, nr: Math.max(Date.now(), t.eu.nr + 1), netrimis: true } }));
+/** Istoricul se face din ieșirile de pe telefon și rămâne și după ce le scoți. */
+export const noteazaIesirile = async () => noteaza((await iesirile()).map((t) => dinIesire(t.id, t.d, t.eu, !!t.scriere)));
+
 export async function primesteIesirea(l: { secret: string; om?: string; scriere?: string }): Promise<string> {
   const id = await idLoc(l.secret);
   if (await iesirea(id)) { await tine(id).catch(() => {}); return id; }
   const v = await iaIesirea(RADACINA, l.secret, 0);
   if (!v?.d) throw new Error("Ieșirea nu mai există sau linkul nu e întreg.");
   const om = l.om ?? omNou(), al = v.raspunsuri.find((x) => x.om === om);
-  await cutie.pune({ id, secret: l.secret, nr: v.nr, d: v.d, raspunsuri: v.raspunsuri, eu: { om, scriere: l.scriere ?? secretNou() + secretNou(), nume: al?.nume ?? "", ce: al?.ce ?? null, nr: al?.nr ?? 0 } });
+  await cutie.pune({ id, secret: l.secret, nr: v.nr, d: v.d, raspunsuri: v.raspunsuri, eu: { om, scriere: l.scriere ?? secretNou() + secretNou(), nume: al?.nume ?? "", ce: al?.ce ?? null, nr: al?.nr ?? 0, ...(al?.fost === undefined ? {} : { fost: al.fost }) } });
   return id;
 }
 
@@ -54,7 +60,7 @@ export async function tine(id: string): Promise<Tinuta | null> {
     await modifica(id, (x) => (x.nr === t.nr ? { ...x, netrimis: false } : x));
   }
   if (t.eu.netrimis && t.eu.ce) {
-    const r = await trimiteRaspunsul(RADACINA, t.secret, t.eu, { nume: t.eu.nume, ce: t.eu.ce });
+    const r = await trimiteRaspunsul(RADACINA, t.secret, t.eu, { nume: t.eu.nume, ce: t.eu.ce, fost: t.eu.fost });
     if (r.status === 409) throw new Error("Lista de răspunsuri e plină. Scrie-i organizatorului.");
     if (!r.ok && r.status !== 404) throw new Error(`Serverul nu a primit răspunsul (${r.status}).`);
     if (r.ok) await modifica(id, (x) => (x.eu.nr === t.eu.nr ? { ...x, eu: { ...x.eu, netrimis: false } } : x));
@@ -74,7 +80,9 @@ let merge: Promise<{ veche: Tinuta; noua: Tinuta }[]> | null = null;
 export const tineToate = () => (merge ??= (async () => {
   const o: { veche: Tinuta; noua: Tinuta }[] = [];
   for (const t of await iesirile()) {
-    if (eTrecuta(t.d) || (t.expirata && !t.scriere)) continue;
+    // După ieșire mai pleacă „Am fost”, iar organizatorul vede cine a ajuns.
+    if (eTrecuta(t.d) && (Date.now() > pana(t.d) || (!t.scriere && !t.eu.netrimis))) continue;
+    if (t.expirata && !t.scriere) continue;
     try { const veche = await tine(t.id), noua = veche && await iesirea(t.id); if (veche && noua) o.push({ veche, noua }); } catch { /* fără semnal: data viitoare */ }
   }
   return o;

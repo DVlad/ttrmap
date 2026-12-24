@@ -25,10 +25,13 @@ schimba("android/app/src/main/AndroidManifest.xml", "application/gpx+xml", "    
 // „Deschide în aplicație” din pagina unei ieșiri de grup (iesire.html).
 schimba("android/app/src/main/AndroidManifest.xml", "ttrharta", "        </activity>",
   `            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="ttrharta" android:host="iesire" /></intent-filter>\n        </activity>`);
+// Întoarcerea din TTR, după „Intră cu TTR”.
+schimba("android/app/src/main/AndroidManifest.xml", `android:host="cont"`, "        </activity>",
+  `            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="ttrharta" android:host="cont" /></intent-filter>\n        </activity>`);
 // Fără asta, de la Android 11 încolo aplicația nu vede vocea telefonului.
 schimba("android/app/src/main/AndroidManifest.xml", "TTS_SERVICE", "</manifest>",
   `    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>`);
-const VERSIUNE = "versionCode 23";
+const VERSIUNE = "versionCode 24";
 schimba("android/app/build.gradle", VERSIUNE, /versionCode \d+/, VERSIUNE);
 // Build release, semnat cu cheia de debug: e doar o probă, nu ajunge în magazin.
 schimba("android/app/build.gradle", "signingConfig signingConfigs.debug", "        release {\n", "        release {\n            signingConfig signingConfigs.debug\n");

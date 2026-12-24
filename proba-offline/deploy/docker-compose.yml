@@ -37,6 +37,8 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:8080
       ASPNETCORE_HTTP_PORTS: ""   # imaginea îl pune pe 8080 și programul s-ar plânge la fiecare pornire
       ORIGINE: https://localhost
+      # Cheia publică a lui TTR, pentru „Intră cu TTR” (rapoarte/CONTURI.md); stă în .env, lângă fișierul ăsta. Fără ea restul merge la fel.
+      TTR_CHEIE: ${TTR_CHEIE:-}
       PROXIURI: "2"   # Caddy-ul comun și Caddy-ul de aici
     healthcheck:
       test: ["CMD", "/app/Rapoarte", "sanatate"]
