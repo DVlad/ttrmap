@@ -20,6 +20,7 @@ import { PANTE, raport, type Raport } from "./raport";
 import { sincronizeaza } from "./sincronizare";
 import { lista, salveaza, sterge, type Reper, type Traseu } from "./trasee";
 import { Urmarire, type Stare } from "./urmarire";
+import { avertizari, cer, ia as iaVremea, laOra, locuriVreme, pastrata, SEMNE, type LocVreme, type Ora, type Prognoza } from "./vreme";
 
 type Mod = "acasa" | "cauta" | "editor" | "vezi" | "nav" | "gata" | "lista" | "trasee" | "harti" | "setari";
 
@@ -55,7 +56,7 @@ function mesaj(t: string, cat = 4500) {
 const motiv = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 function foaie(html: string, plin = false) {
-  jos.innerHTML = html; jos.classList.toggle("plin", plin); jos.classList.toggle("scund", mod === "editor" || mod === "nav"); jos.scrollTop = 0;
+  jos.innerHTML = html; jos.classList.toggle("plin", plin); jos.classList.toggle("scund", !plin && (mod === "editor" || mod === "nav")); jos.scrollTop = 0;
   $("#lateral").hidden = plin;
 }
 new ResizeObserver(() => document.documentElement.style.setProperty("--jos", `${jos.offsetHeight}px`)).observe(jos);
@@ -109,6 +110,7 @@ function arata() {
   estompeaza(h, mod === "vezi" || mod === "nav");
   if (mod === "vezi" || (mod === "nav" && N?.r)) capete(mod === "vezi" ? vazut!.segment.puncte : N!.r!.puncte);
   $("#b-cauta").hidden = mod !== "editor" && mod !== "vezi";
+  $("#b-vreme").hidden = mod !== "nav" || !N?.r;
   ({ acasa, cauta: ecranCauta, editor, vezi, nav: () => nav(), gata, lista: () => void ecranLista(), trasee: () => void ecranTrasee(), harti: () => void ecranHarti(), setari: ecranSetari })[mod]();
 }
 
@@ -473,7 +475,7 @@ function vezi() {
   deseneaza(h, "traseu", [linie(t.segment.puncte)]);
   foaie(`<div class="cap"><h1>${esc(t.nume)}</h1><button class="mic" data-f="inapoi">Înapoi</button></div>${cifreTraseu(r)}${profil(r, undefined, semneProfil(pe))}
     <div class="rand"><button class="tare" data-f="porneste">Pornește</button>${nou ? `<button data-f="salveazaMarcat">Salvează</button>` : t.repere.length ? `<button data-f="modifica">Modifică</button>` : ""}<button data-f="gpx">Exportă GPX</button></div>
-    <div class="rand">${nou ? `<button data-f="intoarce">Din celălalt capăt</button>` : `<button data-f="redenumeste">Redenumește</button><button class="rau" data-f="sterge">Șterge</button>`}</div>
+    <div class="rand"><button data-f="vremea">Vremea</button>${nou ? `<button data-f="intoarce">Din celălalt capăt</button>` : `<button data-f="redenumeste">Redenumește</button><button class="rau" data-f="sterge">Șterge</button>`}</div>
     ${nou && !marcatVazut?.intreg ? `<p>Pe hartă e doar o parte din traseu: restul e în afara masivului sau lipsește din OpenStreetMap.</p>` : ""}${raportate(pe)}${pePoteca(r)}${detalii(r)}`);
   atingeProfil(jos, r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
   incadreaza(t.segment.puncte);
@@ -695,7 +697,7 @@ fapte.copiaza = async (v) => {
 // ---------- evenimente ----------
 let evenimente: Eveniment[] = [];
 /** Foaia deschisă peste ecranul curent: raportarea sau un eveniment. Cât e deschisă, navigarea nu o redesenează. */
-let peste: { pas: "tip" | "loc" | "formular" | "eveniment" | "punct"; tip?: Tip; lon?: number; lat?: number; e?: Eveniment } | null = null;
+let peste: { pas: "tip" | "loc" | "formular" | "eveniment" | "punct" | "vreme"; tip?: Tip; lon?: number; lat?: number; e?: Eveniment } | null = null;
 const semneEv = new Map<string, { cum: string; semn: Marker }>();
 const CULORI = ["#475c67", "#e6bb63", "#b33b47"] as const;
 const culoare = (t: Tip) => CULORI[TIPURI[t].grav];
@@ -703,9 +705,9 @@ const pictograma = (t: Tip, clasa = "") => `<i class="pic g${TIPURI[t].grav} ${c
 const semneProfil = (l: readonly Trecere[]) => l.map((t) => ({ la: t.la, culoare: culoare(t.e.tip) }));
 const deAnuntat = () => evenimente.map((e) => ({ id: e.id, lon: e.lon, lat: e.lat, nume: TIPURI[e.tip].nume, nota: e.nota, meu: !!N && eMeu(e) && e.creat >= N.inceput }));
 
-function deschide(p: NonNullable<typeof peste>, html: string) {
+function deschide(p: NonNullable<typeof peste>, html: string, plin = false) {
   if (!history.state) history.pushState(1, "");
-  peste = p; sus.innerHTML = ""; foaie(html); semneEvenimente();
+  peste = p; sus.innerHTML = ""; foaie(html, plin); semneEvenimente();
 }
 function inchidePeste() {
   peste = null; deseneaza(h, "cursor", []);
@@ -872,6 +874,63 @@ function vedeLoc(id: number) {
 fapte.loc = (v) => { const p = locuri[Number(v)]; if (p) { if (N) N.urmareste = false; vedeLoc(p.id); h.easeTo({ center: [p.lon, p.lat], zoom: Math.max(h.getZoom(), 14), padding: { top: 60, bottom: jos.offsetHeight, left: 0, right: 0 } }); } };
 fapte.traseuLa = async (v) => { const p = locuri[Number(v)]!; mergi("editor"); const n = await peRetea(p.lon, p.lat); return schimba(() => repere.push(n)); };
 fapte.izvorSecat = (v) => { const p = locuri[Number(v)]!; return formular("apa", p.lon, p.lat); };
+
+// ---------- vremea ----------
+/** `plecare`: pornirea aleasă sau, când navighezi, cea care se potrivește cu locul în care ai ajuns. */
+let V: { l: LocVreme[]; p: Prognoza | null; plecare: number; nav: boolean; dela: number; eroare: string; cere: boolean } | null = null;
+const ZI = 86400000, laMiezul = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+fapte.vremea = async () => {
+  const deNav = mod === "nav", r = deNav ? N!.r! : raport(vazut!.segment, setari.ritm);
+  const l = locuriVreme(r);
+  let plecare: number, dela = 0;
+  if (deNav) {
+    // Ce ai trecut nu mai contează: orele se numără de unde ești acum.
+    const facut = N!.s ? r.timp[N!.s.i]! : 0;
+    plecare = Date.now() - facut * 1000;
+    // Prognoza se ține pe traseul întreg, ca să fie găsită și fără semnal; doar afișarea sare ce ai trecut.
+    dela = l.findIndex((x, i) => i === l.length - 1 || x.dupa >= facut);
+  } else {
+    // Seara te interesează mâine dimineață.
+    const a = new Date(), azi8 = new Date().setHours(8, 0, 0, 0);
+    plecare = a.getHours() < 8 ? azi8 : a.getHours() < 14 ? new Date().setHours(a.getHours() + 1, 0, 0, 0) : new Date(azi8).setDate(a.getDate() + 1);
+  }
+  V = { l, p: pastrata(l), plecare, nav: deNav, dela, eroare: "", cere: false };
+  // O prognoză de sub o oră e la fel de bună; modelele se refac din câteva în câteva ore.
+  if (!V.p || Date.now() - V.p.luata > 3600000) await reiaVremea(); else ecranVreme();
+};
+async function reiaVremea() {
+  const v = V!;
+  v.cere = true; v.eroare = ""; ecranVreme();
+  try { v.p = await iaVremea(v.l); } catch (e) { v.eroare = !navigator.onLine || e instanceof TypeError || (e as Error).name === "TimeoutError" ? "Nu ai semnal." : motiv(e); }
+  v.cere = false;
+  if (V === v && peste?.pas === "vreme") ecranVreme();
+}
+fapte.reiaVremea = reiaVremea;
+fapte.ziVreme = (v) => { const p = new Date(V!.plecare), z = new Date(Number(v)); z.setHours(p.getHours(), 0, 0, 0); V!.plecare = z.getTime(); ecranVreme(); };
+fapte.oraVreme = (v) => { V!.plecare = Math.min(laMiezul(V!.plecare) + 23 * 3600000, Math.max(laMiezul(V!.plecare), V!.plecare + Number(v) * 3600000)); ecranVreme(); };
+const grade = (v: number) => `${Math.round(v) || 0}°`.replace("-", "\u2212");
+const ceas = (t: number) => new Date(t).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
+function ecranVreme() {
+  const { plecare, nav: deNav, dela, eroare, cere } = V!, l = V!.l.slice(dela), p = V!.p && { ...V!.p, ore: V!.p.ore.slice(dela) }, zile = Array.from({ length: 7 }, (_, i) => new Date().setHours(0, 0, 0, 0) + i * ZI + 43200000).map(laMiezul);
+  const ora = (o: Ora, aici: boolean) => `<div${aici ? ` class="aici"` : ""}><span>${ceas(o.t)}</span><svg viewBox="0 0 24 24" role="img" aria-label="${cer(o).text}"><path d="${SEMNE[cer(o).semn]}"/></svg><b>${grade(o.temp)}</b><span>${o.zapada > 0 ? `${o.zapada.toFixed(1).replace(".", ",")} cm` : o.ploaie > 0 ? `${o.ploaie.toFixed(1).replace(".", ",")} mm` : o.sansa !== null && o.sansa >= 10 ? `${o.sansa}%` : "uscat"}</span><span>${Math.round(o.rafala ?? o.vant)} km/h</span></div>`;
+  const loc = (x: LocVreme, i: number) => {
+    const t = plecare + x.dupa * 1000, o = laOra(p!.ore[i]!, t), cand = deNav || i ? `Ajungi pe la ${ceas(t)}` : `Pleci la ${ceas(t)}`;
+    const deAratat = p!.ore[i]!.filter((h) => h.t >= t - 2 * 3600000 - 1 && h.t <= t + 7 * 3600000);
+    return `<h2>${x.nume}, ${m(x.alt)}</h2><p>${o ? `${cand}: ${cer(o).text.toLowerCase()}, ${grade(o.temp)}${o.simtit !== null && Math.abs(o.simtit - o.temp) >= 3 ? `, se simt ${grade(o.simtit)}` : ""}.` : `${cand}, dar prognoza nu ajunge până atunci.`}</p>${deAratat.length ? `<div class="vreme">${deAratat.map((h) => ora(h, h === o)).join("")}</div>` : ""}`;
+  };
+  const griji = p ? avertizari(l, p, plecare) : [], y = peste?.pas === "vreme" ? jos.scrollTop : 0;
+  deschide({ pas: "vreme" }, `<div class="cap"><h1>Vremea pe traseu</h1><button class="mic" data-f="inchidePeste">Închide</button></div>
+    ${deNav ? "" : `<div class="zile">${zile.map((z, i) => `<button data-f="ziVreme" data-v="${z}" aria-pressed="${z === laMiezul(plecare)}">${i === 0 ? "Azi" : i === 1 ? "Mâine" : new Date(z).toLocaleDateString("ro-RO", { weekday: "short", day: "numeric" })}</button>`).join("")}</div>
+    <div class="rand"><button data-f="oraVreme" data-v="-1" aria-label="Pleci cu o oră mai devreme">−</button><p style="flex:2;text-align:center;align-self:center;margin:0">Pleci la <b>${ceas(plecare)}</b></p><button data-f="oraVreme" data-v="1" aria-label="Pleci cu o oră mai târziu">+</button></div>`}
+    ${eroare ? `<p>${eroare}${p ? " Vezi prognoza luată mai devreme." : " Deschide vremea înainte să pleci, cât ai internet: rămâne pe telefon."}</p>` : ""}
+    ${griji.length ? `<ul class="grija">${griji.map((g) => `<li>${g}</li>`).join("")}</ul>` : ""}
+    ${p ? l.map(loc).join("") : cere ? "<p>Iau prognoza…</p>" : ""}
+    ${p ? `<p>Luată ${new Date(p.luata).toLocaleString("ro-RO", { weekday: "long", hour: "2-digit", minute: "2-digit" })}. Pe munte vremea se schimbă repede: uită-te din nou înainte să pleci.</p>` : ""}
+    <div class="rand"><button data-f="reiaVremea" ${cere ? "disabled" : ""}>${cere ? "Se încarcă…" : "Actualizează"}</button></div>
+    <p class="nota">Sub temperatură: precipitații într-o oră sau șansa lor, apoi rafalele. Prognoza e calculată pentru altitudinea fiecărui loc. Date: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, CC BY 4.0. Pentru prognoză trimitem doar coordonatele acestor locuri, rotunjite la vreo 100 m.</p>`, true);
+  jos.scrollTop = y;
+  for (const e of jos.querySelectorAll<HTMLElement>(".vreme, .zile")) { const a = e.querySelector<HTMLElement>('.aici, [aria-pressed="true"]'); if (a) e.scrollLeft = a.offsetLeft - e.offsetLeft - 90; }
+}
 
 // ---------- hărți ----------
 const mb = (o: number) => `${(o / 1e6).toFixed(1).replace(".", ",")} MB`;

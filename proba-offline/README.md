@@ -17,6 +17,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/marcaje.ts`, `date/marcaje.py` | marcajele turistice, din relațiile OSM: pe hartă, în raport și în navigare |
 | `src/marcate.ts`, `date/linie.py`, `date/sens.py` | traseele marcate gata de mers: bucățile legate, sensul după nume, căutarea |
 | `src/puncte.ts`, `date/puncte.py` | cabane, refugii, stâne și izvoare: pe hartă, în căutare și „Pe drum” în raport |
+| `src/vreme.ts` | prognoza la pornire, sus și la capăt, direct de la Open-Meteo (gratuit doar necomercial, CC BY 4.0); ultima rămâne pe telefon |
 | `src/main.ts` | ecranele |
 
 Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele (57, toți munții din România și câteva zone de deal) se descarcă din „Hărți” (5-22 MB fiecare, 750 MB toate): bază, relief,
