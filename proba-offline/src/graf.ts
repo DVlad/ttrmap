@@ -34,18 +34,18 @@ export interface DeOcolit { inchise: { puncte: Punct[] }[]; grele: { puncte: Pun
 function citeste(date: ArrayBuffer) {
   const semn = new TextDecoder().decode(new Uint8Array(date, 0, 128));
   if (!semn.startsWith("TTRG")) throw new Error("Rețeaua de poteci e stricată.");
-  const cap = JSON.parse(semn.slice(4)) as { noduri: number; muchii: number; puncte: number };
+  const cap = JSON.parse(semn.slice(4)) as { noduri: number; muchii: number; puncte: number; /** Peste 3.276 m altitudinea nu încape în 16 biți, deci fișierul o ține împărțită. */ pas?: number };
   let o = 128;
   const ia = <T>(C: new (b: ArrayBuffer, o: number, n: number) => T, n: number, oct: number) => { const r = new C(date, o, n); o += n * oct; return r; };
   return {
     noduri: cap.noduri, a: ia(Uint32Array, cap.muchii, 4), b: ia(Uint32Array, cap.muchii, 4), start: ia(Uint32Array, cap.muchii + 1, 4),
-    lon: ia(Int32Array, cap.puncte, 4), lat: ia(Int32Array, cap.puncte, 4), ele: ia(Int16Array, cap.puncte, 2), fel: ia(Uint8Array, cap.muchii, 1),
+    lon: ia(Int32Array, cap.puncte, 4), lat: ia(Int32Array, cap.puncte, 4), ele: Int32Array.from(ia(Int16Array, cap.puncte, 2), (v) => v * (cap.pas ?? 1)), fel: ia(Uint8Array, cap.muchii, 1),
   };
 }
 
 export class Graf {
   private a: Uint32Array; private b: Uint32Array; private start: Uint32Array;
-  private lon: Int32Array; private lat: Int32Array; private ele: Int16Array; private fel: Uint8Array;
+  private lon: Int32Array; private lat: Int32Array; private ele: Int32Array; private fel: Uint8Array;
   private lung: Float32Array;
   /** Vecinii nodului n: `vecini[capat[n]..capat[n+1]]`, fiecare muchie*2 + (1 dacă o parcurgem invers). */
   private capat: Uint32Array; private vecini: Uint32Array;
@@ -62,7 +62,7 @@ export class Graf {
     const cap = { noduri: 0, muchii: 0, puncte: 0 }, parti = date.map((d) => citeste(d));
     for (const p of parti) { cap.muchii += p.a.length; cap.puncte += p.lon.length; }
     this.a = new Uint32Array(cap.muchii); this.b = new Uint32Array(cap.muchii); this.start = new Uint32Array(cap.muchii + 1);
-    this.lon = new Int32Array(cap.puncte); this.lat = new Int32Array(cap.puncte); this.ele = new Int16Array(cap.puncte); this.fel = new Uint8Array(cap.muchii);
+    this.lon = new Int32Array(cap.puncte); this.lat = new Int32Array(cap.puncte); this.ele = new Int32Array(cap.puncte); this.fel = new Uint8Array(cap.muchii);
     const locuri = new Map<number, number[]>();
     let m0 = 0, p0 = 0;
     for (const p of parti) {
