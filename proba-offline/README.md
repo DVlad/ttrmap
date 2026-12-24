@@ -25,6 +25,12 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/greu.ts`, `date/dificil.py`, `date/greu.py` | lanțuri, scări, via ferrata și gradul potecii (SAC), din OpenStreetMap, în `public/dificil.json` |
 | `date/inchideri.py` | potecile închise, scrise de mână după anunțurile Salvamont, în `public/inchideri.json`; telefoanele iau singure lista nouă de pe site |
 | `src/main.ts` | ecranele |
+| `src/stil.css`, `src/tema.ts`, `src/ui.ts`, `src/fonturi/` | stilul TTR („Apus”): culorile temei închise și deschise, cerul din capul ecranelor, meniul, fonturile Manrope și Sora (OFL), doar cu literele de aici |
+| `src/iconita.svg`, `native/iconita/` | iconița, pentru browser și pentru Android; **același desen în două forme, se schimbă împreună** |
+| `src/an.ts` | „Anul tău pe munte”: turele înregistrate și ieșirile la care ai fost, desenate ca o creastă; profilele lor stau doar pe telefon, în `amprente.json` |
+| `src/varfuri.ts` | vârfurile atinse, din `public/nume.json`, la cel mult 75 m de drum; deocamdată doar din România |
+| `src/soare.ts` | răsăritul și apusul, calculate pe telefon, și cu cât ajungi înainte de întuneric |
+| `src/afis.ts` | afișul unei ture: creasta și trei cifre, fără hartă |
 
 Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele (57, toți munții din România și câteva zone de deal) se descarcă din „Hărți” (5-22 MB fiecare, 750 MB toate): bază, relief,
 rețeaua de poteci, marcaje, trasee și puncte (cabane, izvoare). Descărcarea o face codul nativ, direct pe disc: continuă de unde a rămas, verifică amprenta

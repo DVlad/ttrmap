@@ -1,5 +1,6 @@
 import { LngLatBounds, Marker, type Map as Harta } from "maplibre-gl";
 import "./stil.css";
+import "./tema";
 import { salveazaFisier } from "./fisiere";
 import type { Punct } from "./geo";
 import { scrieGpx } from "./gpx";

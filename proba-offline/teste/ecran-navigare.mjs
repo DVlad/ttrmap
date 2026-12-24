@@ -18,7 +18,7 @@ const p = await ctx.newPage();
 const pas = async (ce, f) => { try { await f(); console.log(`✓ ${ce}`); } catch (e) { rau++; console.log(`✗ ${ce}\n    ${String(e.message).split("\n").slice(0, 4).join("\n    ")}`); } await p.screenshot({ path: join(capturi, `${++n}.png`) }); };
 const erori = []; p.on("pageerror", (e) => erori.push(e.message));
 p.setDefaultTimeout(6000);
-const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`#jos [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}`).first();
+const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}:visible`).first();
 try {
   await p.goto(web.resolvedUrls.local[0]);
   await f("harti").click(); await f("descarca", "bucegi").click(); await f("inregistreaza").waitFor({ timeout: 60000 });
@@ -28,7 +28,7 @@ try {
   await pas("pornește și cu lipsuri", async () => { await f("cuGps").click(); await f("opreste").waitFor(); });
   await pas("raportul turei", async () => { await p.waitForTimeout(1500); await f("opreste").click(); await f("opreste").click(); await p.locator("#probaGps").waitFor(); sigur(/Poziții: \d/.test(await jos()), await jos()); });
   await pas("fără lipsuri pornește direct", async () => { await p.evaluate(() => { window.probaPregatire = {}; }); await f("inapoi").click(); await f("inregistreaza").click(); await f("opreste").waitFor(); await f("opreste").click(); await f("opreste").click(); await p.locator("#probaGps").waitFor(); await f("inapoi").click(); });
-  await pas("setările spun că telefonul e pregătit", async () => { await f("setari").click(); await p.locator("h2", { hasText: "Cu ecranul stins" }).scrollIntoViewIfNeeded(); await p.waitForFunction(() => /Telefonul e pregătit/.test(document.querySelector("#pregatire")?.textContent ?? "")); });
+  await pas("setările spun că telefonul e pregătit", async () => { await f("istoric").click(); await f("setari").click(); await p.locator("h2", { hasText: "Cu ecranul stins" }).scrollIntoViewIfNeeded(); await p.waitForFunction(() => /Telefonul e pregătit/.test(document.querySelector("#pregatire")?.textContent ?? "")); });
   await pas("fără erori în pagină", async () => sigur(!erori.length, erori.join("; ")));
 } finally { await br.close(); await web.close(); }
 console.log(rau ? `${rau} greșite` : "Toate au trecut."); process.exit(rau ? 1 : 0);
