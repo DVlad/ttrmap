@@ -37,7 +37,7 @@ try {
     await p.goto(adresa); await p.locator('[data-f="harti"]').first().click();
     await p.locator('[data-f="descarca"][data-v="bucegi"]').click();
     // După descărcare aplicația se reîncarcă singură, cu ecranul de start.
-    await p.locator('[data-f="raporteaza"]').waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta);
+    await p.locator('#b-raport').waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta);
     await p.evaluate(() => window.harta.jumpTo({ center: [25.455, 45.41], zoom: 13 }));
     await p.waitForTimeout(1500);
     return p;
@@ -46,7 +46,7 @@ try {
   const jos = (p) => p.locator("#jos").innerText();
   /** Pleacă și revine semnalul: momentul în care aplicația trebuie să sincronizeze singură. */
   const semnal = async (p) => { await p.context().setOffline(true); await p.waitForTimeout(150); await p.context().setOffline(false); };
-  const deschideRaportarea = async (p) => { if (await p.locator('[data-f="inchidePeste"]').count()) await p.locator('[data-f="inchidePeste"]').click(); await p.locator('[data-f="raporteaza"]').click(); };
+  const deschideRaportarea = async (p) => { if (await p.locator('[data-f="inchidePeste"]').count()) await p.locator('[data-f="inchidePeste"]').click(); await p.locator('#b-raport').click(); };
   async function raporteaza(p, tip, nota, x = 195, y = 250) {
     await deschideRaportarea(p); await p.locator(`[data-f="tip"][data-v="${tip}"]`).click();
     await p.touchscreen.tap(x, y); await p.locator("#nota").fill(nota); await p.locator('[data-f="salveazaEveniment"]').click();
@@ -87,7 +87,7 @@ try {
     await semnal(b); await b.waitForTimeout(2000); sigur(!(await semn(b, "Copac căzut").count()), "raportul șters e încă pe hartă la B");
   });
   await pas("raport nou cât B lucrează la un traseu: punctele și harta rămân pe loc", async () => {
-    await b.locator('[data-f="nou"]').click(); await b.waitForTimeout(500); await b.touchscreen.tap(130, 180); await b.waitForTimeout(700); await b.touchscreen.tap(250, 300); await b.waitForTimeout(1500);
+    await b.locator('#meniu [data-f="trasee"]').click(); await b.locator('[data-f="nou"]').click(); await b.waitForTimeout(500); await b.touchscreen.tap(130, 180); await b.waitForTimeout(700); await b.touchscreen.tap(250, 300); await b.waitForTimeout(1500);
     const stare = () => b.evaluate(() => ({ r: document.querySelectorAll(".reper").length, c: window.harta.getCenter().toArray().map((x) => x.toFixed(5)).join(), z: window.harta.getZoom().toFixed(3), j: document.querySelector("#jos").scrollTop }));
     await b.evaluate(() => { document.querySelector("#jos").scrollTop = 60; }); const inainte = await stare(); sigur(inainte.r >= 2, `doar ${inainte.r} repere`);
     await raporteaza(a, "caini", "La stână", 330, 130); await a.waitForTimeout(2500); await semnal(b); await semn(b, "Câini de stână").waitFor(); await b.waitForTimeout(500);
@@ -97,7 +97,7 @@ try {
   await pas("după reîncărcare B are aceleași semne", async () => { const n = await b.locator(".ev-semn").count(); await b.reload(); await b.waitForTimeout(4000); const m = await b.locator(".ev-semn").count(); await poza(b, "10-reincarcat"); sigur(n === m, `${n} → ${m}`); });
   await pas("două taburi: niciunul nu pierde raportul celuilalt", async () => {
     const a2 = await a.context().newPage(); await a2.goto(adresa); a2.setDefaultTimeout(15000);
-    await a2.locator('[data-f="raporteaza"]').waitFor(); await a2.waitForFunction(() => window.harta?.loaded()); await a2.waitForTimeout(2000);
+    await a2.locator('#b-raport').waitFor(); await a2.waitForFunction(() => window.harta?.loaded()); await a2.waitForTimeout(2000);
     await a.context().setOffline(true); await a.bringToFront(); await raporteaza(a, "marcaj", "din primul", 150, 380); await semn(a, "Marcaj lipsă").waitFor();
     await a2.bringToFront(); await raporteaza(a2, "inchis", "din al doilea", 280, 420); await semn(a2, "Traseu închis").waitFor(); await a2.close();
     await a.bringToFront(); await a.context().setOffline(false); await a.waitForTimeout(3000); await a.reload();

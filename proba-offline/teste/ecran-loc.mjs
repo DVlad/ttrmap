@@ -25,7 +25,7 @@ const pas = async (ce, f) => { try { await f(); console.log(`✓ ${ce}`); } catc
 for (const x of [p, a]) { x.setDefaultTimeout(10000); x.on("pageerror", (e) => erori.push(e.message)); }
 p.on("request", (r) => { if (r.url().includes("/api/loc/")) cereri.push(r.postData()); });
 a.on("request", (r) => { cereri.push(r.url() + (r.postData() ?? "")); });
-const f = (x) => p.locator(`#jos [data-f="${x}"]`).first(), acasa = (t) => a.locator("#jos", { hasText: t }).waitFor();
+const f = (x) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]:visible`).first(), acasa = (t) => a.locator("#jos", { hasText: t }).waitFor();
 // Dintr-o mișcare: ecranul de navigare se redesenează la fiecare poziție.
 const apasa = (x) => p.evaluate((s) => document.querySelector(s).click(), x);
 const revad = () => a.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

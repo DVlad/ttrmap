@@ -16,7 +16,7 @@ let rau = 0, n = 0;
 const sigur = (b, t) => { if (!b) throw new Error(t); };
 const pas = async (ce, f) => { try { await f(); console.log(`✓ ${ce}`); } catch (e) { rau++; console.log(`✗ ${ce}\n    ${String(e.message).split("\n").slice(0, 5).join("\n    ")}`); } await p.screenshot({ path: join(capturi, `${++n}.png`) }); };
 const erori = []; p.on("pageerror", (e) => erori.push(e.message)); p.setDefaultTimeout(12000);
-const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`#jos [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}`).first();
+const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}:visible`).first();
 const du = async (lon, lat, zoom) => { await p.evaluate((c) => window.harta.jumpTo({ center: [c[0], c[1]], zoom: c[2], padding: { top: 0, bottom: 0, left: 0, right: 0 } }), [lon, lat, zoom]); await p.waitForTimeout(300); await p.waitForFunction(() => window.harta.loaded()); await p.waitForTimeout(300); };
 const apasa = async (lon, lat) => { const q = await p.evaluate((c) => window.harta.project(c), [lon, lat]); await p.touchscreen.tap(q.x, q.y); };
 const rute = () => p.evaluate(() => JSON.parse(localStorage.puse).map((m) => [m.id, m.tara]));
@@ -29,9 +29,9 @@ try {
   await pas("Tatra se vede cu poteci și marcaje", async () => { await du(20.13, 49.17, 13); const s = await p.evaluate(() => ({ linii: window.harta.queryRenderedFeatures({ layers: ["marcaje"] }).length, relief: window.harta.queryRenderedFeatures({ layers: ["poteca"] }).length })); sigur(s.linii && s.relief, JSON.stringify(s)); });
   await pas("apăs pe Austria și îmi dă harta de acolo", async () => { await du(13.7, 46.8, 7); await apasa(13.7, 46.8); await p.locator("h1", { hasText: "Harta de aici" }).waitFor(); sigur(/Villach/.test(await jos()), await jos()); await f("descarca").click(); await f("ruta").waitFor({ timeout: 60000 }); sigur((await rute()).length === 2, "nu s-a pus"); });
   await pas("traseele cu semn neștiut nu arată un marcaj", async () => { await du(13.75, 46.8, 13); await f("trasee").click(); await p.locator("#jos .semn").first().waitFor(); });
-  await pas("iau și vecina din Slovacia", async () => { await f("inapoi").click(); await f("harti").click(); await f("tara", "sk").click(); await f("descarca", "l9-283-175").click(); await f("ruta").waitFor({ timeout: 60000 }); });
+  await pas("iau și vecina din Slovacia", async () => { await f("harti").click(); await f("tara", "sk").click(); await f("descarca", "l9-283-175").click(); await f("ruta").waitFor({ timeout: 60000 }); });
   await pas("un traseu trece dintr-o bucată în alta", async () => {
-    await f("nou").click(); await du(19.6875, 49.0, 9.8); const c = [[19.55, 48.95], [19.8, 48.96]];
+    await f("trasee").click(); await f("nou").click(); await du(19.6875, 49.0, 9.8); const c = [[19.55, 48.95], [19.8, 48.96]];
     await apasa(...c[0]); await p.locator(".reper").first().waitFor(); await p.waitForTimeout(800); await apasa(...c[1]); await p.locator(".cifre").waitFor(); await p.waitForTimeout(2500);
     const t = await jos(); console.log(`    ${JSON.stringify(t.slice(0, 160))}`); sigur(!/Linie dreaptă/.test(t), "linie dreaptă");
   });

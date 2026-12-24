@@ -1,7 +1,10 @@
 import "./stil.css";
-import { adresaIntrarii, dinIntoarcere, euIn, iesiDinCont, intreabaIntrarea, raspundeIstoricul, sincronizeazaIstoricul, terminaIntrarea, tineMinteEu, uitaContul } from "./cont";
+import "./tema";
+import { toateIesirile } from "./an";
+import { adresaIntrarii, dinIntoarcere, euIn, iesiDinCont, intreabaIntrarea, istoricul, raspundeIstoricul, sincronizeazaIstoricul, terminaIntrarea, tineMinteEu, uitaContul } from "./cont";
 import { trimiteRaspunsul } from "./iesire";
-import { istoricHtml, sigur } from "./istoric";
+import { cuCer } from "./ui";
+import { contulHtml, istoricHtml, sigur } from "./istoric";
 
 // Istoricul în browser, pentru iPhone și calculator. Tot aici se întoarce omul din TTR.
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
@@ -9,7 +12,7 @@ const radacina = new URL(".", document.baseURI).href.replace(/\/$/, "");
 const motiv = (e: unknown) => (e instanceof TypeError || (e as Error).name === "TimeoutError" ? "Nu ajung la server. Încearcă din nou." : (e as Error).message);
 let ceas = 0;
 function mesaj(t: string) { const e = $("#mesaj"); e.textContent = t; e.hidden = false; clearTimeout(ceas); ceas = window.setTimeout(() => { e.hidden = true; }, 7000); }
-const arata = () => { $("#jos").innerHTML = `<h1>Istoricul meu</h1>${istoricHtml((id) => !!euIn(id)?.secret)}<p><a href="./">Harta</a></p>`; };
+const arata = () => { $("#jos").innerHTML = `${cuCer("Istoricul meu", "<p>Ieșirile de grup la care ai fost.</p>")}<div style="padding-top:20px">${istoricHtml(toateIesirile(istoricul(), [], []), (id) => !!euIn(id)?.secret)}${contulHtml()}</div><p><a href="./">Harta</a></p>`; };
 const ia = async () => { await intreabaIntrarea(radacina); return sincronizeazaIstoricul(radacina).then(arata, (e: unknown) => { arata(); mesaj(motiv(e)); }); };
 
 /** Și organizatorul află, dacă am răspuns din browserul ăsta. */

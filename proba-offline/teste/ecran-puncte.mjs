@@ -19,8 +19,8 @@ const p = await (await br.newContext({ viewport: { width: 390, height: 844 }, de
 const erori = [], luate = [];
 p.on("pageerror", (e) => erori.push(e.message)); p.on("request", (r) => { if (r.url().includes("/harti/")) luate.push(r.url().split("/").pop()); });
 p.setDefaultTimeout(15000);
-const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`#jos [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}`).first();
-const gata = async () => { await f("raporteaza").waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.loaded()); };
+const jos = () => p.locator("#jos").innerText(), f = (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}:visible`).first();
+const gata = async () => { await f("ruta").waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.loaded()); };
 const du = async (lon, lat, zoom) => { await p.evaluate((c) => window.harta.jumpTo({ center: [c[0], c[1]], zoom: c[2], padding: { top: 0, bottom: 0, left: 0, right: 0 } }), [lon, lat, zoom]); await p.waitForTimeout(400); await p.waitForFunction(() => window.harta.loaded()); await p.waitForTimeout(300); };
 const mijloc = async () => { const b = await p.locator("#harta").boundingBox(); await p.touchscreen.tap(b.width / 2, b.height / 2); };
 const vazute = (strat) => p.evaluate((s) => window.harta.queryRenderedFeatures({ layers: [s] }).map((x) => x.properties.scris), strat);
@@ -35,9 +35,9 @@ try {
   await pas("de la cabană pornește un traseu", async () => { await f("traseuLa").click(); await p.locator(".reper").waitFor(); sigur(/următorul punct/.test(await jos()), await jos()); });
   await pas("căutarea găsește refugii, după fel", async () => { await p.locator('#sus [data-f="goleste"]').click(); await p.locator('#sus [data-f="inapoi"]').click(); await f("trasee").click(); await p.locator("#caut").fill("refugiu"); sigur(/Refugiul Țigănești/.test(await jos()), await jos()); });
   await pas("din căutare la loc și înapoi la căutare", async () => { await p.locator('[data-f="loc"]').first().click(); await p.waitForTimeout(900); sigur(/Refugiu/.test(await jos()), await jos()); await p.screenshot({ path: join(capturi, "6-loc.png") }); await f("inchidePeste").click(); await p.locator("#caut").waitFor(); });
-  await pas("traseul marcat spune ce e pe drum", async () => { await p.locator("#caut").fill("Omu"); await p.locator('[data-f="veziMarcat"]').first().click(); await p.locator("h2", { hasText: /^Pe drum$/ }).waitFor(); await p.locator("h2", { hasText: /^Pe drum$/ }).scrollIntoViewIfNeeded(); console.log(`    ${JSON.stringify((await jos()).match(/Pe drum[\s\S]{0,300}/)?.[0])}`); });
+  await pas("traseul marcat spune ce e pe drum", async () => { await p.locator("#caut").fill("Omu"); await p.locator('[data-f="veziMarcat"]').first().click(); await f("detalii").click(); await p.locator("h2", { hasText: /^Pe drum$/ }).waitFor(); await p.locator("h2", { hasText: /^Pe drum$/ }).scrollIntoViewIfNeeded(); console.log(`    ${JSON.stringify((await jos()).match(/Pe drum[\s\S]{0,300}/)?.[0])}`); });
   await pas("izvorul spune dacă e potabil și se poate raporta secat", async () => {
-    await f("inapoi").click(); await f("inapoi").click(); await gata(); await du(...izvor.c, 15); await mijloc(); sigur(/potabilă/.test(await jos()), await jos()); await p.screenshot({ path: join(capturi, "8-izvor.png") });
+    await f("inapoi").click(); await f("inapoi").click(); await f("acasa").click(); await gata(); await du(...izvor.c, 15); await mijloc(); sigur(/potabilă/.test(await jos()), await jos()); await p.screenshot({ path: join(capturi, "8-izvor.png") });
     await f("izvorSecat").click(); await f("salveazaEveniment").click(); await p.locator('.ev-semn[aria-label="Izvor secat"]').waitFor(); await du(izvor.c[0], izvor.c[1] , 15); await p.locator('.ev-semn').evaluate((e) => { e.style.display = "none"; }); await p.locator("#mesaj").waitFor({ state: "hidden" }); await mijloc(); sigur(/Raportat secat acum/.test(await jos()), await jos()); await f("inchidePeste").click();
   });
   await pas("o hartă descărcată înainte merge ca până acum și se completează doar cu fișierul nou", async () => {

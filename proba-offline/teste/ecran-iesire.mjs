@@ -31,20 +31,20 @@ const om = async (peste = {}) => {
   await c.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined }));
   await p.route("https://api.open-meteo.com/**", prognoza);
   p.setDefaultTimeout(12000); p.on("pageerror", (e) => erori.push(e.message)); p.on("request", (r) => { if (!r.url().includes("open-meteo")) cereri.push(r.url() + (r.url().includes("/api/") ? r.postData() ?? "" : "")); });
-  return { c, p, f: (x, v) => p.locator(`#jos [data-f="${x}"]${v !== undefined ? `[data-v="${v}"]` : ""}`).first(), jos: () => p.locator("#jos").innerText(), are: (t) => p.locator("#jos", { hasText: t }).first().waitFor(), zice: (t) => p.locator("#mesaj", { hasText: t }).waitFor(), apasa: (x) => p.evaluate((s) => document.querySelector(s).click(), x), lipit: () => p.evaluate(() => navigator.clipboard.readText()) };
+  return { c, p, f: (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v !== undefined ? `[data-v="${v}"]` : ""}:visible`).first(), jos: () => p.locator("#jos").innerText(), are: (t) => p.locator("#jos", { hasText: t }).first().waitFor(), zice: (t) => p.locator("#mesaj", { hasText: t }).waitFor(), apasa: (x) => p.evaluate((s) => document.querySelector(s).click(), x), lipit: () => p.evaluate(() => navigator.clipboard.readText()) };
 };
 const org = await om(), dan = await om(), ema = await om({ userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" });
 const toti = { org, dan, ema };
 const pas = async (ce, f) => { n++; try { await f(); console.log(`✓ ${ce}`); } catch (e) { rau++; console.log(`✗ ${ce}\n    ${String(e.message).split("\n").slice(0, 6).join("\n    ")}`); } for (const [k, x] of Object.entries(toti)) if (x.p.url() !== "about:blank") await x.p.screenshot({ path: join(capturi, `${String(n).padStart(2, "0")}-${k}.png`) }); };
 const revad = (x) => x.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-const iaBucegi = async (x) => { await x.f("harti").click(); await x.f("descarca", "bucegi").click(); await x.f("trasee").waitFor({ timeout: 60000 }); };
+const iaBucegi = async (x) => { await x.f("harti").click(); await x.f("descarca", "bucegi").click(); await x.f("ruta").waitFor({ timeout: 60000 }); };
 let link = "";
 try {
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`${API}/api/sanatate`)).ok) break; } catch { /* pornește */ } await new Promise((ok) => setTimeout(ok, 100)); }
   await org.p.goto(adresa); await iaBucegi(org);
   await pas("din drumul găsit fac o ieșire, cu planul A deja pus", async () => {
     await org.f("ruta").click(); await org.f("capat", "la").click(); await org.p.locator("#cautTot").fill("omu"); await org.p.locator('#gasiteTot [data-f="gasit"]', { hasText: "Omu" }).first().click();
-    await org.f("salveazaRuta").click(); await org.f("iesireNoua").click(); await org.are("A. "); await org.are("Adaugă planul B");
+    await org.f("salveazaRuta").click(); await org.f("detalii").click(); await org.f("iesireNoua").click(); await org.are("A. "); await org.are("Adaugă planul B");
   });
   await pas("rezervele se propun singure, planurile B și C intră din listă", async () => {
     await org.f("adaugaPlan").click(); await org.are("Rezerve pentru planul A"); await org.are("Trasee marcate din apropiere");

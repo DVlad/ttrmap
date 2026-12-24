@@ -65,7 +65,7 @@ const om = async (cine) => {
   await c.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined })); await ttr(c, cine);
   await c.route("https://api.open-meteo.com/**", (r) => r.abort());
   p.setDefaultTimeout(12000); p.on("pageerror", (e) => { if (!p.url().startsWith("https://ttr.quest")) erori.push(e.message); });
-  return { c, p, cine, f: (x, v) => p.locator(`#jos [data-f="${x}"]${v !== undefined ? `[data-v="${v}"]` : ""}`).first(), jos: () => p.locator("#jos").innerText(), are: (t) => p.locator("#jos", { hasText: t }).first().waitFor(), zice: (t) => p.locator("#mesaj", { hasText: t }).waitFor() };
+  return { c, p, cine, f: (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v !== undefined ? `[data-v="${v}"]` : ""}:visible`).first(), jos: () => p.locator("#jos").innerText(), are: (t) => p.locator("#jos", { hasText: t }).first().waitFor(), zice: (t) => p.locator("#mesaj", { hasText: t }).waitFor() };
 };
 const org = await om("ana"), dan = await om("dan"), altul = await om("dan"), toti = { org, dan, altul };
 const pas = async (ce, f) => { n++; try { await f(); console.log(`✓ ${ce}`); } catch (e) { rau++; console.log(`✗ ${ce}\n    ${String(e.message).split("\n").slice(0, 6).join("\n    ")}`); } for (const [k, x] of Object.entries(toti)) if (x.p.url() !== "about:blank") await x.p.screenshot({ path: join(capturi, `${String(n).padStart(2, "0")}-${k}.png`) }); if (rau) throw new Error("Pașii următori pornesc de aici, deci mă opresc."); };
@@ -80,14 +80,14 @@ try {
     await org.p.goto(adresa);
     // Cât timp serverul nu are cheia lui TTR, butonul lipsește; apare singur după aceea.
     await org.c.route("**/api/cont", (r) => r.fulfill({ body: "nu" }));
-    await org.f("iesiri").click(); await org.f("istoric").click(); await org.are("Aici apar ieșirile de grup"); await org.are("În curând"); await org.p.goto(`${adresa}cont.html`); await org.are("În curând"); await org.p.waitForTimeout(300);
+    await org.f("istoric").click(); await org.are("Aici apar ieșirile de grup"); await org.are("În curând"); await org.p.goto(`${adresa}cont.html`); await org.are("În curând"); await org.p.waitForTimeout(300);
     sigur(!(await org.f("intraCuTtr").count()), "butonul apare prea devreme"); await org.c.unroute("**/api/cont");
-    await org.p.goto(adresa); await org.f("iesiri").click(); await org.f("istoric").click(); await org.f("intraCuTtr").waitFor(); await org.are("Merge totul și fără cont"); await org.f("inapoi").click(); await org.f("amLink").waitFor();
+    await org.p.goto(adresa); await org.f("istoric").click(); await org.f("intraCuTtr").waitFor(); await org.are("Merge totul și fără cont"); await org.f("iesiri").click(); await org.f("amLink").waitFor();
   });
   await pas("Ana face o ieșire, fără cont", async () => {
-    await org.f("inapoi").click(); await org.f("harti").click(); await org.f("descarca", "bucegi").click(); await org.f("trasee").waitFor({ timeout: 60000 });
+    await org.f("harti").click(); await org.f("descarca", "bucegi").click(); await org.f("ruta").waitFor({ timeout: 60000 });
     await org.f("ruta").click(); await org.f("capat", "la").click(); await org.p.locator("#cautTot").fill("omu"); await org.p.locator('#gasiteTot [data-f="gasit"]', { hasText: "Omu" }).first().click();
-    await org.f("salveazaRuta").click(); await org.f("iesireNoua").click(); await org.p.locator('[data-g="nume"]').fill("Omu cu gașca"); await org.p.locator('[data-g="om"]').fill("Ana"); await org.p.locator('[data-g="unde"]').fill("Gara Bușteni"); await org.f("gataIesirea").click(); await org.zice("Trimite linkul");
+    await org.f("salveazaRuta").click(); await org.f("detalii").click(); await org.f("iesireNoua").click(); await org.p.locator('[data-g="nume"]').fill("Omu cu gașca"); await org.p.locator('[data-g="om"]').fill("Ana"); await org.p.locator('[data-g="unde"]').fill("Gara Bușteni"); await org.f("gataIesirea").click(); await org.zice("Trimite linkul");
     await org.f("trimiteIesirea").click(); await org.zice("Am copiat"); link = (await org.p.evaluate(() => navigator.clipboard.readText())).match(/http\S+/)[0];
   });
   await pas("ieșirea ajunge la Dan", async () => {
@@ -112,15 +112,15 @@ try {
   });
   await pas("pe alt telefon, Dan își vede istoricul", async () => { await altul.p.goto(`${adresa}cont.html`); await altul.f("intraCuTtr").click(); await prinTtr(altul.p, "dan"); await altul.are("Omu cu gașca"); await altul.are("O ieșire, "); sigur(!/Ana/.test(await altul.jos()), "se văd și alții"); });
   if (!TTR_WEB) await pas("întoarcerea în aplicație prin ttrharta://cont", async () => {
-    await altul.f("iesiDinCont").click(); await altul.f("intraCuTtr").waitFor(); await altul.p.goto(adresa); await altul.f("iesiri").click(); await altul.f("istoric").click(); await altul.are("intri cu TTR");
+    await altul.f("iesiDinCont").click(); await altul.f("intraCuTtr").waitFor(); await altul.p.goto(adresa); await altul.f("istoric").click(); await altul.are("intri cu TTR");
     await altul.p.evaluate(async () => { localStorage.setItem("contInceput", JSON.stringify({ dovada: "d".repeat(43), stare: "s".repeat(22), inapoi: "" })); });
     const h = Buffer.from(await crypto.subtle.digest("SHA-256", Buffer.from("d".repeat(43)))).toString("base64url");
     await altul.p.goto("about:blank"); await altul.p.goto(`${adresa}#cont/${biletIntrare("dan", h)}/${"s".repeat(22)}`); await altul.zice("Ești intrat ca Dan Ionescu"); await altul.are("Omu cu gașca"); sigur(!altul.p.url().includes("cont/"), altul.p.url());
   });
-  else await altul.p.goto(adresa).then(async () => { await altul.f("iesiri").click(); await altul.f("istoric").click(); await altul.are("Omu cu gașca"); });
+  else await altul.p.goto(adresa).then(async () => { await altul.f("istoric").click(); await altul.are("Omu cu gașca"); });
   await pas("scoasă pe un telefon, dispare și de pe celălalt", async () => { await altul.f("uitaIesirea").click(); await altul.are("Sigur o scoți?"); await altul.f("uitaIesirea").click(); await altul.are("Aici apar ieșirile"); await altul.p.waitForTimeout(500); await dan.p.goto(`${adresa}cont.html`); await dan.p.waitForTimeout(500); await dan.are("Aici apar ieșirile"); await dan.p.goto(link); await dan.are("Istoricul tău"); await dan.p.goto(`${adresa}cont.html`); await dan.p.waitForTimeout(500); await dan.are("Aici apar ieșirile"); });
   await pas("Ana șterge tot; la reintrare nu se umple la loc", async () => {
-    const { cheie } = await cont(org.p); await org.p.goto(adresa); await org.f("iesiri").click(); await org.f("istoric").click(); await org.f("uitaContul").click(); await org.are("Sigur ștergi"); await org.f("uitaContul").click(); await org.zice("Am șters istoricul"); sigur((await cere("istoric", { cheie, pune: [] })).status === 401, "cheia încă merge");
+    const { cheie } = await cont(org.p); await org.p.goto(adresa); await org.f("istoric").click(); await org.f("uitaContul").click(); await org.are("Sigur ștergi"); await org.f("uitaContul").click(); await org.zice("Am șters istoricul"); sigur((await cere("istoric", { cheie, pune: [] })).status === 401, "cheia încă merge");
     await org.f("intraCuTtr").click(); await prinTtr(org.p, "ana"); await org.are("Ești intrat ca Ana Pop"); await org.are("Aici apar ieșirile");
   });
   if (TTR_WEB) await pas("contul TTR șters", async () => {
