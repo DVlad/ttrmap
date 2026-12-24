@@ -64,9 +64,15 @@ public class NavigatiePlugin extends Plugin {
         if (NavigatieService.ascultator == alMeu) NavigatieService.ascultator = null;
     }
 
+    @Override
+    protected void handleOnPause() {
+        NavigatieService.paginaSeVede = false;
+    }
+
     /** Întrebarea despre baterie apare peste aplicație și pagina nu află singură că ai răspuns. */
     @Override
     protected void handleOnResume() {
+        NavigatieService.paginaSeVede = true;
         notifyListeners("revenit", new JSObject());
     }
 
@@ -140,7 +146,7 @@ public class NavigatiePlugin extends Plugin {
         try {
             File f = new File(NavigatieService.dosar(getContext()), "traseu.json");
             org.json.JSONObject o = new org.json.JSONObject(NavigatieService.citeste(f));
-            for (String k : new String[] { "nume", "puncte", "evenimente" }) o.put(k, call.getData().get(k));
+            for (String k : new String[] { "nume", "puncte", "evenimente", "indicatii" }) o.put(k, call.getData().get(k));
             NavigatieService.scrie(f, o.toString());
             NavigatieService.traseuSchimbat();
             call.resolve();

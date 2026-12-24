@@ -80,10 +80,13 @@ public class NavigatieService extends Service implements LocationListener {
     private static final int ID_ALERTA = 2;
     private static final int ID_EVENIMENT = 3;
     private static final int ID_GPS = 4;
+    private static final int ID_INTERSECTIE = 5;
     private static final long O_ORA = 60 * 60 * 1000L;
 
     static volatile Ascultator ascultator;
     static volatile boolean activ;
+    /** Pagina arată singură intersecția; notificarea ar acoperi-o. */
+    static volatile boolean paginaSeVede;
     static volatile int baterieInceput = -1;
     /** Lista schimbată de pagină în timpul turei. Serviciul o ia la următoarea poziție. */
     static volatile JSONArray evenimenteNoi;
@@ -108,12 +111,14 @@ public class NavigatieService extends Service implements LocationListener {
     private boolean voceGata;
     private Urmarire traseu;
     private Apropiere apropiere = new Apropiere();
+    private Indicatii indicatii = new Indicatii(new ArrayList<>());
     private JSONObject optiuni = new JSONObject();
     private double simulare;
     private double mers;
     private boolean eraAfara;
     private boolean anuntatSosirea;
     private long ultimaAlarma;
+    private long ultimulSemnal;
     private int alarme;
     private long ultimaNotificare;
     private Paza paza;
@@ -584,6 +589,7 @@ public class NavigatieService extends Service implements LocationListener {
         traseu = new Urmarire(lon, lat, optiuni.optDouble("prag", 50));
         apropiere = new Apropiere();
         apropiere.pune(traseu, evenimente(optiuni.optJSONArray("evenimente")), false);
+        indicatii = new Indicatii(indicatii(optiuni.optJSONArray("indicatii")));
         simulare = optiuni.optDouble("simulare", 0);
         mers = 0;
         eraAfara = false;
@@ -597,6 +603,15 @@ public class NavigatieService extends Service implements LocationListener {
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
             if (o != null) l.add(new Apropiere.Eveniment(o.optString("id"), o.optDouble("lon"), o.optDouble("lat"), o.optString("nume"), o.optString("nota"), o.optBoolean("meu")));
+        }
+        return l;
+    }
+
+    private static List<Indicatii.Indicatie> indicatii(JSONArray a) {
+        List<Indicatii.Indicatie> l = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && !o.optString("text").isEmpty()) l.add(new Indicatii.Indicatie(o.optDouble("la"), o.optInt("parte"), o.optString("text")));
         }
         return l;
     }
@@ -665,7 +680,9 @@ public class NavigatieService extends Service implements LocationListener {
         }
         if (p[2] <= 60) {
             Apropiere.Anunt a = apropiere.verifica(traseu, p[0], p[1]);
-            if (a != null) alerta(a.metri < 20 ? a.e.nume + " aici" : a.e.nume + " la " + a.metri + " m", a.e.nota.isEmpty() ? "Raportat pe traseu." : a.e.nota, ID_EVENIMENT, true, deschide());
+            // Pe rând: două voci deodată nu se înțeleg. Intersecția așteaptă poziția următoare.
+            if (a == null) laIntersectie();
+            else alerta(a.metri < 20 ? a.e.nume + " aici" : a.e.nume + " la " + a.metri + " m", a.e.nota.isEmpty() ? "Raportat pe traseu." : a.e.nota, ID_EVENIMENT, true, deschide());
         }
         // Cu ecranul stins nu are cine citi: nici notificarea, nici pagina, care își ia pozițiile când revine.
         if (!ecran) return;
@@ -679,6 +696,20 @@ public class NavigatieService extends Service implements LocationListener {
         }
         Ascultator asculta = ascultator;
         if (asculta != null) asculta.pozitie(p);
+    }
+
+    /** O indicație veche pe ecranul blocat trimite greșit. */
+    private final Runnable uitaIntersectia = () -> manager().cancel(ID_INTERSECTIE);
+
+    private void laIntersectie() {
+        if (SystemClock.elapsedRealtime() - ultimulSemnal < 5000) return;
+        Indicatii.Anunt a = indicatii.verifica(traseu);
+        if (a == null) return;
+        noteaza("Intersecție: " + a.text() + (ecran ? "" : " (ecran stins)"));
+        if (!ecran || !paginaSeVede) notifica(a.text(), optiuni.optString("nume", ""), ID_INTERSECTIE, deschide());
+        ceas.removeCallbacks(uitaIntersectia);
+        ceas.postDelayed(uitaIntersectia, 120_000);
+        semnal(a.i.parte < 0 ? new long[] { 0, 150, 200, 150 } : a.i.parte > 0 ? new long[] { 0, 150, 200, 150, 200, 150 } : new long[] { 0, 150 }, false, a.spus());
     }
 
     private void vegheaza(double[] p) {
@@ -736,15 +767,22 @@ public class NavigatieService extends Service implements LocationListener {
     private void alerta(String titlu, String text, int id, boolean tare, PendingIntent laApasare) {
         alarmeDate++;
         noteaza("Alertă: " + titlu + (text == null ? "" : ". " + text) + (ecran ? "" : " (ecran stins)") + (optiuni.optBoolean("sunet", true) && volumAlarma(this) == 0 ? " (volumul alarmei e zero)" : ""));
-        if (text != null) {
-            manager().notify(id, new NotificationCompat.Builder(this, CANAL_ALERTE)
-                .setSmallIcon(android.R.drawable.ic_dialog_map).setContentTitle(titlu).setContentText(text)
-                .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_ALARM).setStyle(new NotificationCompat.BigTextStyle().bigText(text))
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(laApasare).build());
-        }
+        if (text != null) notifica(titlu, text, id, laApasare);
+        ultimulSemnal = SystemClock.elapsedRealtime();
+        semnal(tare ? new long[] { 0, 500, 200, 500, 200, 500 } : new long[] { 0, 200 }, tare, text == null ? titlu : titlu + ". " + text);
+    }
+
+    private void notifica(String titlu, String text, int id, PendingIntent laApasare) {
+        manager().notify(id, new NotificationCompat.Builder(this, CANAL_ALERTE)
+            .setSmallIcon(android.R.drawable.ic_dialog_map).setContentTitle(titlu).setContentText(text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_ALARM).setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(laApasare).build());
+    }
+
+    /** Vibrația, sunetul și vocea, după setări. */
+    private void semnal(long[] ritm, boolean tare, String spus) {
         if (optiuni.optBoolean("vibratii", true)) {
             Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-            long[] ritm = tare ? new long[] { 0, 500, 200, 500, 200, 500 } : new long[] { 0, 200 };
             // Ca alarmă: altfel telefonul ignoră vibrația din fundal când economisește bateria sau e pe silențios.
             if (v == null) noteaza("Telefonul nu vibrează");
             else if (Build.VERSION.SDK_INT >= 33) v.vibrate(VibrationEffect.createWaveform(ritm, -1), VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM));
@@ -762,7 +800,7 @@ public class NavigatieService extends Service implements LocationListener {
             }
         }
         if (voceGata && voce != null) {
-            ceas.postDelayed(() -> { if (voce != null) voce.speak(text == null ? titlu : titlu + ". " + text, TextToSpeech.QUEUE_FLUSH, null, "alerta"); }, 1300);
+            ceas.postDelayed(() -> { if (voce != null) voce.speak(spus, TextToSpeech.QUEUE_FLUSH, null, "alerta"); }, 1300);
         }
     }
 
@@ -796,6 +834,7 @@ public class NavigatieService extends Service implements LocationListener {
 
     private void curata() {
         ceas.removeCallbacksAndMessages(null);
+        manager().cancel(ID_INTERSECTIE);
         if (gps != null) gps.removeUpdates(this);
         gps = null;
         senzor(false);

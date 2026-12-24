@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import { DistribuireInBrowser, type Link } from "./distribuie";
 import type { Punct } from "./geo";
+import type { DeSpus } from "./indicatii";
 import { laDistanta } from "./raport";
 
 /** lon, lat, precizie (m), viteză (m/s, -1 = lipsă), azimut (-1 = lipsă), ora (ms). */
@@ -20,9 +21,9 @@ interface PluginNavigatie {
   continua(): Promise<void>;
   jurnal(): Promise<JurnalTura>;
   evenimente(o: { lista: DeAnuntat[] }): Promise<void>;
-  porneste(o: Optiuni & { puncte: number[]; evenimente: DeAnuntat[] }): Promise<void>;
+  porneste(o: Optiuni & { puncte: number[]; evenimente: DeAnuntat[]; indicatii: DeSpus[] }): Promise<void>;
   /** Alt drum în aceeași tură: urma și linkul rămân. */
-  traseuNou(o: { nume: string; puncte: number[]; evenimente: DeAnuntat[] }): Promise<void>;
+  traseuNou(o: { nume: string; puncte: number[]; evenimente: DeAnuntat[]; indicatii: DeSpus[] }): Promise<void>;
   distribuie(o: Link & { traseu: string }): Promise<void>;
   nuMaiDistribui(): Promise<void>;
   opreste(): Promise<void>;

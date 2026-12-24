@@ -13,6 +13,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/gpx.ts`, `src/fisiere.ts`, `native/FisierePlugin.java` | GPX: încărcare, „Deschide cu” din alte aplicații, salvare ca fișier |
 | `native/Paza.java` | observă când dispare GPS-ul și când stai pe loc |
 | `src/evenimente.ts` și `native/Apropiere.java` | evenimente raportate și avertizarea de apropiere; **și aici regula e în două limbi** |
+| `src/indicatii.ts` și `native/Indicatii.java` | ce faci la intersecții: pagina face lista la pornire, telefonul hotărăște când o spune, și cu ecranul stins |
 | `src/descarcare.ts`, `native/Descarcare.java`, `server/harti.mjs` | descărcarea masivelor și serverul de unde vin |
 | `src/marcaje.ts`, `date/marcaje.py` | marcajele turistice, din relațiile OSM: pe hartă, în raport și în navigare |
 | `src/marcate.ts`, `date/linie.py`, `date/sens.py` | traseele marcate gata de mers: bucățile legate, sensul după nume, căutarea |
@@ -145,5 +146,5 @@ cd android && ./gradlew assembleRelease
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
 - **Dificultatea.** Circa 2.800 km de poteci au un grad în OSM; pentru restul aplicația spune că nu știe. Închiderile sunt doar cele anunțate și trecute în `date/inchideri.py`: Prahova, Neamț și creasta Pietrei Craiului. Zăpada nu se știe.
-- **Indicații la intersecții.** Navigarea urmează linia și anunță abaterea, dar nu spune „la stânga”.
+- **Indicații la intersecții.** Se spun doar unde intersecția e în rețeaua descărcată. Pe linii drepte și în afara hărților de pe telefon nu există.
 - **iOS** și consumul de baterie.

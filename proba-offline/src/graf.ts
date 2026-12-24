@@ -11,6 +11,9 @@ export interface Segment { puncte: Punct[]; fel: number[] }
 /** Un loc de pe rețea: muchia, bucata dintre punctele i și i+1, și cât din ea. */
 export interface Loc { muchie: number; i: number; t: number; punct: Punct; distanta: number }
 
+/** O intersecție și drumurile care pleacă din ea: `punct` e la 25 m pe ramură, `din` e nodul. */
+export interface Rascruce { punct: Punct; ramuri: { din: Punct; punct: Punct; fel: number }[] }
+
 const CELULA = 0.003;
 // Cât „costă” un minut pe fiecare fel de drum, față de un minut pe potecă.
 const PENALIZARE = { poteci: [1, 1.35, 2, 4], usor: [1, 1.05, 1.2, 1.8], scurt: [1, 1, 1, 1] } as const;
@@ -147,6 +150,29 @@ export class Graf {
 
   /** Felul drumului de lângă un loc, sau `LIBER` dacă nu e niciunul la `maxim` metri. */
   felul(lon: number, lat: number, maxim: number): number { const l = this.prinde(lon, lat, maxim); return l ? this.fel[l.muchie]! : LIBER; }
+
+  /** Intersecțiile din locurile cerute, cu cel puțin trei ramuri. Capetele moarte sub 15 m nu se pun. */
+  rascruci(vrea: (lon: number, lat: number) => boolean, cat = 25): Rascruce[] {
+    const o: Rascruce[] = [];
+    for (let n = 0; n < this.nodLoc.length; n++) {
+      if (this.capat[n + 1]! - this.capat[n]! < 3) continue;
+      const din = this.p(this.nodLoc[n]!), ramuri: Rascruce["ramuri"] = [];
+      if (!vrea(din.lon, din.lat)) continue;
+      for (let k = this.capat[n]!; k < this.capat[n + 1]!; k++) {
+        const e = this.vecini[k]!, m = e >> 1, s = this.start[m]!, f = this.start[m + 1]! - 1, invers = (e & 1) === 1, alt = invers ? this.a[m]! : this.b[m]!;
+        if (this.lung[m]! < 15 && this.capat[alt + 1]! - this.capat[alt]! === 1) continue;
+        let i = invers ? f : s, d = 0, q = this.p(i);
+        while (invers ? i > s : i < f) {
+          const j = invers ? i - 1 : i + 1, l = this.pas(Math.min(i, j));
+          if (d + l >= cat) { q = intre(this.p(i), this.p(j), (cat - d) / l); break; }
+          d += l; i = j; q = this.p(i);
+        }
+        ramuri.push({ din, punct: q, fel: this.fel[m]! });
+      }
+      if (ramuri.length > 2) o.push({ punct: din, ramuri });
+    }
+    return o;
+  }
 
   /** Pune pe rețea ce e de ocolit. O muchie e atinsă dacă jumătate din ea merge pe lângă linie, în aceeași direcție. */
   noteaza(d: DeOcolit) {

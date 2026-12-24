@@ -10,6 +10,7 @@ import { laFisierPrimit, salveazaFisier, trimiteFisier } from "./fisiere";
 import { citesteGpx, scrieGpx, type TraseuGpx } from "./gpx";
 import { GRADE, citesteGreu, eIarna, inchideriNoi, type Bucata, type Greu } from "./greu";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
+import { deSpus, indicatii, langa, urmatoarea, type Indicatie } from "./indicatii";
 import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje";
 import { cauta, marcate, simplu, type LinieMarcata, type Marcat, type Ordine } from "./marcate";
 import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
@@ -38,7 +39,7 @@ const CAMPURI = {
 type Camp = keyof typeof CAMPURI;
 const setari = {
   pref: { mod: "poteci", faraSosele: false } as Preferinte, ritm: 1, campuri: ["ramas", "urcare", "timp", "altitudine"] as Camp[],
-  prag: 50, interval: 3000, vibratii: true, sunet: true, voce: false, sens: false, aprins: false, om: "", metoda: "punte" as Metoda, curbe: true,
+  prag: 50, interval: 3000, vibratii: true, sunet: true, voce: false, intersectii: true, sens: false, aprins: false, om: "", metoda: "punte" as Metoda, curbe: true,
 };
 try { Object.assign(setari, JSON.parse(localStorage.getItem("setari") ?? "{}")); } catch { /* setări stricate: rămân cele de bază */ }
 const tineMinte = () => localStorage.setItem("setari", JSON.stringify(setari));
@@ -470,12 +471,14 @@ fapte.refaDrumul = async (_, b) => {
   if (n !== N) return;
   if (typeof v === "string") { mesaj(v === "aproape" ? "Ești deja la destinație." : "Nu am găsit alt drum de aici."); return; }
   const nou: DeMers = { ...t, segment: v[0]!.segment };
-  await navigatie.traseuNou({ nume: nou.nume, puncte: nou.segment.puncte.flatMap((p) => [p.lon, p.lat]), evenimente: deAnuntat() });
+  const spune = await indicatiiPentru(nou);
+  if (n !== N) return;
+  await navigatie.traseuNou({ nume: nou.nume, puncte: nou.segment.puncte.flatMap((p) => [p.lon, p.lat]), evenimente: deAnuntat(), indicatii: deSpus(spune) });
   if (n !== N) return;
   const r = raport(nou.segment, setari.ritm);
-  Object.assign(n, { t: nou, r, u: new Urmarire(r, n.prag), treceri: treceri(r.puncte, r.dist, evenimente), urmareste: true });
+  Object.assign(n, { t: nou, r, u: new Urmarire(r, n.prag), treceri: treceri(r.puncte, r.dist, evenimente), indicatii: spune, urmareste: true });
   n.s = n.u!.pozitie(u[0], u[1], u[2]);
-  localStorage.setItem("nav", JSON.stringify({ t: nou, inceput: n.inceput, simulare: n.simulare, prag: n.prag }));
+  localStorage.setItem("nav", JSON.stringify({ t: nou, inceput: n.inceput, simulare: n.simulare, prag: n.prag, indicatii: spune }));
   const l = linkul();
   // Cei de acasă trebuie să vadă drumul cel nou.
   if (l) await navigatie.distribuie({ ...l, traseu: await sigileazaTraseul(l, setari.om, nou.nume, n.inceput, r) });
@@ -657,7 +660,7 @@ fapte.porneste = () => alegePornirea(vazut!);
 /** `tinta`: destinația cerută, dacă drumul a fost găsit de aplicație. Doar atunci se poate reface singur. */
 interface DeMers { nume: string; segment: Segment; tinta?: Capat }
 let dePornit: DeMers | null = null;
-let N: { t: DeMers | null; r: Raport | null; u: Urmarire | null; s: Stare | null; urma: Pozitie[]; inceput: number; simulare: number; prag: number; urmareste: boolean; opresc: number; trimisLa: number; treceri: Trecere[]; raspuns: Set<string> } | null = null;
+let N: { t: DeMers | null; r: Raport | null; u: Urmarire | null; s: Stare | null; urma: Pozitie[]; inceput: number; simulare: number; prag: number; urmareste: boolean; opresc: number; trimisLa: number; treceri: Trecere[]; raspuns: Set<string>; indicatii: Indicatie[] } | null = null;
 let eu: Marker | null = null, lacat: WakeLockSentinel | null = null;
 
 const PREGATIRE: Record<keyof Pregatire, { bun: string; rau: string; de: string; buton: string }> = {
@@ -692,23 +695,31 @@ function alegePornirea(t: DeMers | null) {
 fapte.cuGps = () => pornesteNav(dePornit, 0);
 fapte.simuleaza = () => pornesteNav(dePornit, 20);
 
+/** Fără ele se poate merge, deci o hartă care nu se citește nu oprește pornirea. */
+async function indicatiiPentru(t: DeMers | null): Promise<Indicatie[]> {
+  if (!t || !setari.intersectii) return [];
+  try {
+    const p = t.segment.puncte;
+    return indicatii(t.segment, (await graf.pentru(p)).rascruci(langa(p)), (lon, lat) => [...new Set(marcaje.la(lon, lat).map(cheia))], numeSemn);
+  } catch { return []; }
+}
 async function pornesteNav(t: DeMers | null, simulare: number) {
   // Un link rămas de la o tură care s-a pierdut nu trebuie să arate tura nouă. Fără așteptare: poate nu e semnal.
   if (linkul()) void opresteLinkul();
-  const trimise = evenimente;
+  const spune = await indicatiiPentru(t), trimise = evenimente;
   await navigatie.porneste({
     nume: t?.nume ?? "", prag: setari.prag, interval: setari.interval, vibratii: setari.vibratii, sunet: setari.sunet, voce: setari.voce, simulare,
-    puncte: t ? t.segment.puncte.flatMap((p) => [p.lon, p.lat]) : [], evenimente: deAnuntat(),
+    puncte: t ? t.segment.puncte.flatMap((p) => [p.lon, p.lat]) : [], evenimente: deAnuntat(), indicatii: deSpus(spune),
   });
   const inceput = Date.now();
-  localStorage.setItem("nav", JSON.stringify({ t, inceput, simulare, prag: setari.prag }));
-  intraInNav(t, inceput, simulare, setari.prag);
+  localStorage.setItem("nav", JSON.stringify({ t, inceput, simulare, prag: setari.prag, indicatii: spune }));
+  intraInNav(t, inceput, simulare, setari.prag, spune);
   // Au venit rapoarte cât telefonul cerea voie pentru GPS.
   if (trimise !== evenimente) await navigatie.evenimente({ lista: deAnuntat() });
 }
-function intraInNav(t: DeMers | null, inceput: number, simulare: number, prag: number) {
+function intraInNav(t: DeMers | null, inceput: number, simulare: number, prag: number, indicatii: Indicatie[]) {
   const r = t ? raport(t.segment, setari.ritm) : null;
-  N = { t, r, u: r ? new Urmarire(r, prag) : null, s: null, urma: [], inceput, simulare, prag, urmareste: true, opresc: 0, trimisLa: 0, treceri: r ? treceri(r.puncte, r.dist, evenimente) : [], raspuns: new Set() };
+  N = { t, r, u: r ? new Urmarire(r, prag) : null, s: null, urma: [], inceput, simulare, prag, urmareste: true, opresc: 0, trimisLa: 0, treceri: r ? treceri(r.puncte, r.dist, evenimente) : [], raspuns: new Set(), indicatii };
   deseneaza(h, "traseu", t ? [linie(t.segment.puncte)] : []); deseneaza(h, "urma", []);
   mergi("nav");
   if (t) incadreaza(t.segment.puncte);
@@ -786,15 +797,16 @@ function valoare(c: Camp): string {
   }
 }
 const semneleDe = (lon: number, lat: number, precizie: number) => [...new Set(marcaje.la(lon, lat, Math.min(35, Math.max(15, precizie))).map(cheia))].map(semnSvg).join("");
+const cardIndicatie = (i: Indicatie, d: number) => `<div class="cotitura"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${i.grade}deg)"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div><b>${d < 15 ? "Acum" : `În ${Math.round(d / 10) * 10} m`}, ${i.incotro}</b><p>${i.semne.map(semnSvg).join("")}${esc(i.pe)}${i.apoi ? `${i.pe ? ", " : ""}apoi ${i.apoi}` : ""}</p></div></div>`;
 function nav() {
   const n = N!, p = n.urma[n.urma.length - 1], s = n.s;
   if (p) void altitudine(p[0], p[1]).then((a) => { altAici = a || 0; });
-  const ap = aproape();
+  const ap = aproape(), u = s && !s.afara && !s.ajuns ? urmatoarea(n.indicatii, s.parcurs) : null;
   const cap = s?.afara
     ? `<div class="alarma" role="alert">Ești în afara traseului<p>La ${m(s.abatere)} de el. Linia roz arată pe unde continuă.</p>${n.t?.tinta ? `<div class="rand"><button data-f="refaDrumul">Găsește alt drum de aici</button></div>` : ""}</div>`
-    : ap ? `<div class="alarma ev" role="alert">${esc(TIPURI[ap.e.tip].nume)} ${ap.d < 20 ? "aici" : `la ${Math.round(ap.d / 10) * 10} m`}<p>${esc(ap.e.nota || `Raportat ${acum(ap.e.confirmat, oraLui(ap.e))}.`)}</p><div class="rand"><button data-f="maiE" data-v="${esc(ap.cheie)}">Mai e</button><button data-f="nuMaiE" data-v="${esc(ap.cheie)}">Nu mai e</button></div></div>`
+    : (u ? cardIndicatie(u.i, u.d) : "") + (ap ? `<div class="alarma ev" role="alert">${esc(TIPURI[ap.e.tip].nume)} ${ap.d < 20 ? "aici" : `la ${Math.round(ap.d / 10) * 10} m`}<p>${esc(ap.e.nota || `Raportat ${acum(ap.e.confirmat, oraLui(ap.e))}.`)}</p><div class="rand"><button data-f="maiE" data-v="${esc(ap.cheie)}">Mai e</button><button data-f="nuMaiE" data-v="${esc(ap.cheie)}">Nu mai e</button></div></div>`
     : s?.ajuns ? `<div class="pastila">Ai ajuns la capătul traseului</div>`
-    : `<span class="pastila">${!p ? "Caut sateliți…" : n.simulare ? "Simulare" : `GPS ±${Math.round(p[2])} m`}${p && !s?.afara ? semneleDe(p[0], p[1], p[2]) : ""}</span>`;
+    : `<span class="pastila">${!p ? "Caut sateliți…" : n.simulare ? "Simulare" : `GPS ±${Math.round(p[2])} m`}${p && !s?.afara ? semneleDe(p[0], p[1], p[2]) : ""}</span>`);
   if (cap !== capVechi || !sus.innerHTML) { sus.innerHTML = cap; capVechi = cap; }
   const campuri = n.r ? setari.campuri : (["parcurs", "altitudine", "viteza"] as Camp[]);
   foaie(`${cifre(campuri.map((c) => [CAMPURI[c], valoare(c)]), true)}${n.r && s ? profil(n.r, s.parcurs, semneProfil(n.treceri)) : ""}
@@ -1213,12 +1225,13 @@ function cadrulVechi(): Cadru {
 
 // ---------- setări ----------
 function ecranSetari() {
-  const comuta = (k: "vibratii" | "sunet" | "voce" | "sens" | "aprins" | "curbe", t: string) => `<label class="comuta">${t}<input type="checkbox" data-c="${k}" ${setari[k] ? "checked" : ""}/></label>`;
+  const comuta = (k: "vibratii" | "sunet" | "voce" | "intersectii" | "sens" | "aprins" | "curbe", t: string) => `<label class="comuta">${t}<input type="checkbox" data-c="${k}" ${setari[k] ? "checked" : ""}/></label>`;
   foaie(`<div class="cap"><h1>Setări</h1><button class="mic" data-f="inapoi">Închide</button></div>
     <h2>Ce vezi când mergi (alege patru)</h2><div class="alege" style="flex-wrap:wrap">${(Object.keys(CAMPURI) as Camp[]).map((c) => `<button style="flex:1 0 40%" data-f="camp" data-v="${c}" aria-pressed="${setari.campuri.includes(c)}">${CAMPURI[c]}</button>`).join("")}</div>
     <h2>Ritmul tău</h2>${alegeri("ritm", [[0.8, "Lejer"], [1, "Normal"], [1.3, "Rapid"]], setari.ritm)}
     <h2>Alarma sună când ieși de pe traseu cu</h2>${alegeri("prag", [[30, "30 m"], [50, "50 m"], [100, "100 m"]], setari.prag)}
     <div style="margin-top:12px">${comuta("vibratii", "Vibrație")}${comuta("sunet", "Sunet")}${comuta("voce", "Voce în română, dacă telefonul o are")}</div>
+    <h2>La intersecții</h2>${comuta("intersectii", "Spune-mi încotro s-o iau")}<p>Cu 80 m înainte și încă o dată la intersecție, și cu ecranul stins. Două vibrații scurte înseamnă stânga, trei dreapta, una înainte.</p>
     <h2>Cu ecranul stins</h2><div id="pregatire" data-gol="<p>Telefonul e pregătit: GPS-ul și alarma pot merge cu ecranul stins.</p>"></div>
     <div class="rand"><button data-f="probeaza">Probează alarma</button></div>
     <h2>GPS</h2>${alegeri("interval", [[1000, "Precis, 1 s"], [3000, "Normal, 3 s"], [10000, "Economic, 10 s"]], setari.interval)}
@@ -1347,7 +1360,7 @@ async function porneste() {
   try { const c = JSON.parse(localStorage.getItem("ciorna") ?? "null") as { repere: Reper[]; idEditat: string | null; numeEditat: string } | null; if (c) ({ repere, idEditat, numeEditat } = c); } catch { /* ciornă stricată */ }
   // Dacă pagina a fost închisă în timpul navigării, serviciul a mers mai departe: intrăm înapoi în ea.
   const veche = localStorage.getItem("nav"), st = await navigatie.stare({ de: 0 });
-  if (veche && (st.activ || st.total || st.intrerupt)) { const v = JSON.parse(veche) as { t: DeMers | null; inceput: number; simulare: number; prag: number }; intraInNav(v.t, v.inceput, v.simulare, v.prag); await trage(); }
+  if (veche && (st.activ || st.total || st.intrerupt)) { const v = JSON.parse(veche) as { t: DeMers | null; inceput: number; simulare: number; prag: number; indicatii?: Indicatie[] }; intraInNav(v.t, v.inceput, v.simulare, v.prag, v.indicatii ?? []); await trage(); }
   else {
     localStorage.removeItem("nav");
     // După ce ai descărcat harta care lipsea, drumul cerut se caută din nou.
