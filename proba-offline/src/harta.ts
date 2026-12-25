@@ -6,6 +6,7 @@ import { PMTiles, type Source } from "pmtiles";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { imagine, type Marcaje } from "./marcaje";
 import { desenPuncte, FELURI, imaginePunct, type Fel, type PunctMunte } from "./puncte";
+import { alb3d, tileZapada } from "./zapada";
 import { areLumea, BAZA_LUMII, instalate, masive, peTelefon, sursa, type Masiv, type Metoda } from "./pachet";
 
 /** Harta țării, la zoom mic. Peste ea vin masivele de pe telefon. */
@@ -124,6 +125,8 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaj
   const zxy = (url: string) => url.split("/").slice(-3).map(Number) as [number, number, number];
   for (const ce of ["harta", "relief"] as const) maplibregl.addProtocol(ce, async ({ url }) => ({ data: await tile(ce, ...zxy(url)) }));
 
+  maplibregl.addProtocol("zapada", ({ url }) => tileZapada(url));
+
   let curbeUrl: string | null = null;
   // Curbele se calculează pe telefon, din același relief care dă umbrele. Nu ocupă loc în pachet.
   const demManager = new contour.LocalDemManager({
@@ -180,6 +183,7 @@ export function relief3d(h: maplibregl.Map, da: boolean) {
     if (h.getPitch() > 60) h.setPitch(60);
     h.setMaxPitch(60);
   }
+  alb3d(h, da);
 }
 
 /** Vârful de săgeată de pe traseu: arată încotro mergi. */

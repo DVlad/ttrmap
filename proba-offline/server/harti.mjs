@@ -7,8 +7,8 @@ export function raspunde(dosar, cerere, raspuns) {
   const nume = new URL(cerere.url, "http://x").pathname.slice(1), cale = join(dosar, nume);
   const gata = (cod, text) => { raspuns.writeHead(cod, { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": "*" }); raspuns.end(text); };
   if (cerere.method !== "GET" && cerere.method !== "HEAD") return gata(405, "Doar citire.");
-  // Numele nu are voie să conțină „/” sau „..”: de aici ies doar fișierele de hartă.
-  if (!/^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(nume) || !existsSync(cale)) return gata(404, "Nu există.");
+  // Numele nu are voie să conțină „..” sau alt dosar decât „zapada/”: de aici ies doar fișierele de hartă.
+  if (!/^(zapada\/)?[a-z0-9-]+\.(pmtiles|bin|json)$/.test(nume) || !existsSync(cale)) return gata(404, "Nu există.");
   const total = statSync(cale).size, r = /^bytes=(\d+)-(\d*)$/.exec(cerere.headers.range ?? "");
   const de = r ? Number(r[1]) : 0, pana = r?.[2] ? Math.min(Number(r[2]), total - 1) : total - 1;
   if (r && (de >= total || pana < de)) return gata(416, "Interval greșit.");

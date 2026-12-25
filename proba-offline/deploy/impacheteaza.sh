@@ -23,7 +23,7 @@ file -b "$api/Rapoarte" | grep -q 'ELF 64-bit.*x86-64' || stop "rapoarte/publica
 # Se copiază doar ce e numit aici, nu dosare întregi: așa nu ajunge în pachet o bază de date rămasă de la probe.
 umask 022
 mkdir -p "$p/site/apk" "$p/api"
-cp "$rad/deploy/docker-compose.yml" "$rad/deploy/Caddyfile" "$p/"
+cp "$rad/deploy/docker-compose.yml" "$rad/deploy/Caddyfile" "$rad/deploy/zapada.sh" "$p/"
 cp "$rad/dist/index.html" "$rad/dist/loc.html" "$rad/dist/iesire.html" "$rad/dist/cont.html" "$rad/dist/nume.json" "$rad/dist/dificil.json" "$rad/dist/inchideri.json" "$p/site/"
 cp -r "$rad/dist/assets" "$rad/dist/maplibre" "$p/site/"
 cp "$apk" "$p/site/apk/harta.apk"

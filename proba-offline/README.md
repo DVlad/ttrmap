@@ -19,6 +19,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/marcate.ts`, `date/linie.py`, `date/sens.py` | traseele marcate gata de mers: bucățile legate, sensul după nume, căutarea |
 | `src/puncte.ts`, `date/puncte.py` | cabane, refugii, stâne și izvoare: pe hartă, în căutare și „Pe drum” în raport |
 | `src/vreme.ts` | prognoza la pornire, sus și la capăt, direct de la Open-Meteo (gratuit doar necomercial, CC BY 4.0); ultima rămâne pe telefon |
+| `src/zapada.ts`, `date/zapada.py` | zăpada văzută din satelit (Sentinel-2, gratuit, fără cont), pe hartă și pe relief, cu ziua imaginii; grosimea estimată pe traseu, din trei modele de la Open-Meteo |
 | `src/loc.ts`, `src/distribuie.ts`, `native/Distribuire.java` | locul tău văzut de cei de acasă, sigilat pe telefon; **regulile sunt în două limbi**, înțelegerea cu serverul în `rapoarte/LOCURI.md` |
 | `loc.html`, `src/acasa.ts` | pagina pe care o deschid ei din link |
 | `src/ruta.ts` | drumul de la un punct la altul: capetele prinse pe aceeași rețea, variantele, refacerea din mers (`traseuNou` în serviciul nativ) |
@@ -85,6 +86,21 @@ sleep 3; curl -s https://harta.ttr.quest/api/sanatate   # ok
 Înapoi la ce era, cu `b` de mai sus: `docker compose rm -sf api`, apoi `cp -a $b/docker-compose.yml $b/Caddyfile $b/SHA256SUMS .`,
 `cp -a $b/index.html $b/assets $b/maplibre $b/apk site/`, cele două `manifest.json` la locul lor și `docker compose up -d --force-recreate site`. Dacă în `$b` e și `api/`:
 `cp -a $b/api .` înainte de ultima comandă, care devine `docker compose up -d --force-recreate`. `date-rapoarte/` rămâne pe loc.
+
+## Zăpada
+
+`.github/workflows/zapada.yml` rulează zilnic `date/zapada.py` pe calculatoarele GitHub și pune arhiva la release-ul `zapada`. Pe server, `zapada.sh` (vine în pachet) o desface
+în `site/harti/zapada/`; are nevoie de un rând în cron, scris la începutul lui. Telefonul ia harta mică a țării și câte un fișier pentru fiecare masiv descărcat când pornești stratul sau deschizi „Zăpada pe traseu”, întreabă de altele cel mult o dată la trei ore și le păstrează pentru munte.
+
+Pentru fiecare loc se arată ultima zi senină din ultimele 40. Regula: indice de zăpadă (NDSI) peste 0,4 și destulă lumină, în afara norilor din clasificarea Sentinel. În umbră adâncă nu se pronunță,
+iar sub copaci nu vede. GitHub oprește rulările programate după 60 de zile fără nicio schimbare în repo; se pornesc iar din „Actions”. De pe calculator:
+
+```sh
+pip install -r date/zapada-cerinte.txt
+python date/zapada.py date/masive.json harti/zapada
+```
+
+Proba: `node teste/ecran-zapada.mjs`, cu fișierele în `harti/zapada/`.
 
 ## Rapoartele comune
 
@@ -163,6 +179,6 @@ cd android && ./gradlew assembleRelease
 - **Istoricul ieșirilor și „Intră cu TTR”** (`src/cont.ts`, `src/istoric.ts`, pagina `cont.html`; înțelegerea cu serverul și cu TTR e în `rapoarte/CONTURI.md`). Merge și fără cont, doar pe telefon. Serverul cere `TTR_CHEIE`, cheia publică din TTR, în `/opt/ttrmap/.env` (pașii: `docs/PRODUCTION_RELEASE.md` din TTR); fără ea, butonul „Intră cu TTR” nu apare, iar restul merge. Cheia se pune după ce e publicat TTR, apoi `docker compose up -d --force-recreate --wait api`; nu trebuie APK nou. Proba: `node teste/ecran-cont.mjs`; cu un TTR pornit local, `TTR_WEB=http://127.0.0.1:5173`.
 - **Trasee marcate întrerupte.** Unde OSM are goluri sau traseul iese din masiv, apare doar partea cea mai lungă, cu mențiune.
 - **Drumuri între masive depărtate.** Rețelele masivelor vecine se leagă singure dacă sunt pe telefon; peste o zonă fără hartă traseul e linie dreaptă.
-- **Dificultatea.** Circa 2.800 km de poteci au un grad în OSM; pentru restul aplicația spune că nu știe. Închiderile sunt doar cele anunțate și trecute în `date/inchideri.py`: Prahova, Neamț și creasta Pietrei Craiului. Zăpada nu se știe.
+- **Dificultatea.** Circa 2.800 km de poteci au un grad în OSM; pentru restul aplicația spune că nu știe. Închiderile sunt doar cele anunțate și trecute în `date/inchideri.py`: Prahova, Neamț și creasta Pietrei Craiului. Zăpada se vede separat, din satelit, și nu schimbă drumurile găsite.
 - **Indicații la intersecții.** Se spun doar unde intersecția e în rețeaua descărcată. Pe linii drepte și în afara hărților de pe telefon nu există.
 - **iOS** și consumul de baterie.

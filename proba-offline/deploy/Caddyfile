@@ -60,6 +60,7 @@
 		header @rest Cache-Control "no-cache"
 		# Aplicația o citește de pe telefon, din altă origine.
 		header /inchideri.json Access-Control-Allow-Origin *
+		header /harti/zapada/* Access-Control-Allow-Origin *
 		header /apk/*.apk Content-Type application/vnd.android.package-archive
 		file_server
 	}

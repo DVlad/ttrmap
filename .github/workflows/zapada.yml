@@ -1,0 +1,26 @@
+# Zăpada văzută din satelit, refăcută o dată pe zi și pusă ca arhivă la release-ul „zapada”. De acolo o ia serverul (proba-offline/deploy/zapada.sh).
+name: Zăpada din satelit
+on:
+  schedule:
+    # Imaginile de peste România ajung în arhivă între 12 și 16 UTC.
+    - cron: "20 17 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: zapada
+jobs:
+  fa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r proba-offline/date/zapada-cerinte.txt
+      - run: python proba-offline/date/zapada.py proba-offline/date/masive.json zapada
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view zapada >/dev/null 2>&1 || gh release create zapada --latest=false --title "Zăpada din satelit" --notes "Fișiere refăcute zilnic din imagini Sentinel-2. Conține date Copernicus Sentinel modificate."
+          tar czf zapada.tar.gz zapada
+          gh release upload zapada zapada.tar.gz --clobber
