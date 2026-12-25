@@ -30,6 +30,7 @@ raport cu elevație și navigare pe traseu cu ecranul stins. E separată de apli
 | `src/an.ts` | „Anul tău pe munte”: turele înregistrate și ieșirile la care ai fost, desenate ca o creastă; profilele lor stau doar pe telefon, în `amprente.json` |
 | `src/varfuri.ts` | vârfurile atinse, din `public/nume.json`, la cel mult 75 m de drum; deocamdată doar din România |
 | `src/soare.ts` | răsăritul și apusul, calculate pe telefon, și cu cât ajungi înainte de întuneric |
+| `src/cadru.ts`, `relief3d` din `src/harta.ts` | vederea 3D a unui traseu, din butonul „3D”: relieful de pe telefon, fără internet, înălțat de 1,3 ori; harta plată rămâne cea obișnuită. Proba: `node teste/ecran-3d.mjs` |
 | `src/afis.ts` | afișul unei ture: creasta și trei cifre, fără hartă |
 
 Aplicația vine doar cu harta țării la zoom mic (4,2 MB). Masivele (57, toți munții din România și câteva zone de deal) se descarcă din „Hărți” (5-22 MB fiecare, 750 MB toate): bază, relief,
