@@ -38,6 +38,7 @@ import { campCauta, cap, cuCer, FILE, ic, inchide, lumina, MARCA, mare, meniul, 
 import { Urmarire, type Stare } from "./urmarire";
 import { colectia, varfurileDin, type Atins, type Varf } from "./varfuri";
 import { avertizari, cer, ia as iaVremea, laOra, locuriVreme, pastrata, SEMNE, type LocVreme, type Ora, type Prognoza } from "./vreme";
+import { aratZapada, grosimePastrata, iaGrosime, iaZapada, intreZile, scrieGrosime, varsta, VECHE, zilePeEcran, type Estimare, type PeTraseu, type Zapada } from "./zapada";
 
 type Mod = "acasa" | "ruta" | "cauta" | "editor" | "vezi" | "nav" | "gata" | "lista" | "trasee" | "harti" | "setari" | "iesiri" | "iesire" | "iesireNoua" | "istoric" | "varfuri";
 
@@ -54,7 +55,7 @@ type Camp = keyof typeof CAMPURI;
 const UNITATI: Record<Camp, string> = { ramas: "până la capăt", urcare: "de urcat", timp: "timp rămas", sosire: "ora sosirii", parcurs: "ai mers", altitudine: "altitudine", viteza: "viteză", panta: "panta acum" };
 const setari = {
   pref: { mod: "poteci", faraSosele: false } as Preferinte, ritm: 1, campuri: ["ramas", "urcare", "timp", "altitudine"] as Camp[],
-  prag: 50, interval: 3000, vibratii: true, sunet: true, voce: false, intersectii: true, sens: false, aprins: false, om: "", metoda: "punte" as Metoda, curbe: true, tema: "auto" as Tema,
+  prag: 50, interval: 3000, vibratii: true, sunet: true, voce: false, intersectii: true, sens: false, aprins: false, om: "", metoda: "punte" as Metoda, curbe: true, zapada: false, tema: "auto" as Tema,
 };
 try { Object.assign(setari, JSON.parse(localStorage.getItem("setari") ?? "{}")); } catch { /* setări stricate: rămân cele de bază */ }
 puneTema(setari.tema);
@@ -85,7 +86,7 @@ function foaie(html: string, plin = false, flota = false) {
   const f = peste || descarc ? null : fila();
   jos.innerHTML = html; jos.classList.toggle("plin", plin); jos.classList.toggle("flota", flota); jos.classList.toggle("cu-meniu", plin && !!f);
   jos.classList.toggle("scund", !plin && (mod === "editor" || mod === "nav")); jos.scrollTop = 0;
-  $("#lateral").hidden = plin; $("#mesaj").classList.toggle("peste-meniu", plin && !!f);
+  $("#lateral").hidden = plin; $("#z-data").hidden = plin || !zapada || !CU_ZAPADA.has(mod); $("#mesaj").classList.toggle("peste-meniu", plin && !!f);
   meniu.hidden = !f || (!plin && !flota); if (f) meniu.innerHTML = meniul(f);
   subBara(!!jos.querySelector(".cer"), !plin); masoara();
 }
@@ -162,6 +163,7 @@ function arata() {
   if (mod === "vezi" || (mod === "nav" && N?.r)) capete(mod === "vezi" ? vazut!.segment.puncte : N!.r!.puncte);
   if (in3d && mod !== "vezi" && mod !== "ruta") { pune3d(false); h.jumpTo({ pitch: 0, bearing: 0 }); }
   $("#b-3d").hidden = !traseulDeVazut().some((p) => areHarta(p.lon, p.lat));
+  $("#b-zapada").hidden = !CU_ZAPADA.has(mod) || !instalate().length;
   $("#b-raport").hidden = mod !== "acasa" || !instalate().length;
   $("#b-cauta").hidden = mod !== "editor" && mod !== "vezi";
   $("#b-vreme").hidden = mod !== "nav" || !N?.r;
@@ -182,11 +184,13 @@ function capete(p: readonly Punct[]) {
     semne.push(new Marker({ element: e }).setLngLat([q.lon, q.lat]).addTo(h));
   }
 }
+/** Cât ocupă data zăpezii de deasupra foii, ca să nu acopere capătul traseului. */
+const locZ = () => (zapada ? 66 : 0);
 function incadreaza(p: readonly Punct[]) {
   if (!p.length) return;
   const b = new LngLatBounds();
   for (const q of p) b.extend([q.lon, q.lat]);
-  const padding = { top: Math.max(90, sus.getBoundingClientRect().bottom + 24), left: 40, right: 84, bottom: Math.min(inaltJos() + 30, innerHeight * 0.65) };
+  const padding = { top: Math.max(90, sus.getBoundingClientRect().bottom + 24), left: 40, right: 84, bottom: Math.min(inaltJos() + 30 + locZ(), innerHeight * 0.65) };
   if (!in3d) { h.fitBounds(b, { padding, maxZoom: 15, duration: 600, bearing: 0, pitch: 0 }); return; }
   void incadreaza3d(p).catch((x: unknown) => mesaj(motiv(x)));
 }
@@ -201,7 +205,7 @@ async function incadreaza3d(p: readonly Punct[]) {
   // Privim dinspre vale spre creastă, ca urcarea să se vadă în față.
   const vale = p.reduce((a, q) => (q.ele < a.ele ? q : a)), varf = p.reduce((a, q) => (q.ele > a.ele ? q : a));
   const rotire = metri(vale.lon, vale.lat, varf.lon, varf.lat) > 200 ? azimut(vale, varf) : 0;
-  const loc = { latime: innerWidth, inaltime: innerHeight, sus: Math.max(110, sus.getBoundingClientRect().bottom + 40), jos: inaltJos() + 40, stanga: 40, dreapta: 84 };
+  const loc = { latime: innerWidth, inaltime: innerHeight, sus: Math.max(110, sus.getBoundingClientRect().bottom + 40), jos: inaltJos() + 40 + locZ(), stanga: 40, dreapta: 84 };
   // Camera se sprijină pe solul din mijlocul ecranului, iar mijlocul depinde de sol: le potrivim pe rând, din ce în ce mai aproape.
   let c: Vedere | undefined, bun: Vedere | undefined, eroare = Infinity, sol = p.reduce((a, q) => a + q.ele, 0) / p.length;
   for (let i = 0; i < 12 && eroare > 10; i++) {
@@ -548,7 +552,7 @@ function ecranRuta() {
   foaie(`${D.stare ? `<p role="status">${esc(D.stare)}</p>${D.sfat}` : !v ? `<p>Caută destinația sau apasă pe hartă unde vrei să ajungi.</p>` : ""}
     ${v ? `${D.variante.length > 1 ? `<div class="alege variante" style="margin-top:0">${D.variante.map((x, i) => `<button data-f="varianta" data-v="${i}" aria-pressed="${i === D.care}">${NUME_MOD[x.mod]}${greu.peTraseu(x.r.puncte, x.r.dist).inchise.some((y) => y.acum) ? ` <em>închis</em>` : ""}<small>${durata(x.r.minute)}, ${km(x.r.lungime)}</small></button>`).join("")}</div>` : ""}
       <div class="cap" style="margin-top:16px">${mare(durata(v.r.minute), "")}${butonDetalii}</div>${cifre([[km(v.r.lungime), "lungime"], [m(v.r.urcare), "urcare"], [m(v.r.coborare), "coborâre"]])}
-      ${lumina(pornestePana(v.r.minute, capatul(v.r)))}${griji(v.r)}${profil(v.r, undefined, semneProfil(treceri(v.r.puncte, v.r.dist, evenimente)))}
+      ${lumina(pornestePana(v.r.minute, capatul(v.r)))}${randZapada(v.r)}${griji(v.r)}${profil(v.r, undefined, semneProfil(treceri(v.r.puncte, v.r.dist, evenimente)))}
       <div class="rand jos-fix"><button class="tare" data-f="pornesteRuta">Pornește</button><button class="icoana" data-f="vremea" aria-label="Vremea pe traseu">${ic("vreme")}</button><button class="icoana" data-f="salveazaRuta" aria-label="Salvează traseul">${ic("stea")}</button></div>` : ""}`);
   if (v) atingeProfil(jos, v.r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
 }
@@ -635,7 +639,7 @@ const butonDetalii = `<button class="mic cu-ic" style="background:none;padding:0
 function ecranIntreg(titlu: string, r: Raport, butoane: string, nota = "") {
   const pe = treceri(r.puncte, r.dist, evenimente);
   foaie(`${cuCer(esc(titlu), `${mare(km(r.lungime).replace(" km", ""), "km")}${orizont(r, semneProfil(pe))}`, { inapoi: "Harta", creasta: true })}${rigla(r)}
-    ${cifre([[m(r.urcare), "urcare"], [m(r.coborare), "coborâre"], [durata(r.minute), "timp, fără pauze"]])}${lumina(pornestePana(r.minute, capatul(r)))}
+    ${cifre([[m(r.urcare), "urcare"], [m(r.coborare), "coborâre"], [durata(r.minute), "timp, fără pauze"]])}${lumina(pornestePana(r.minute, capatul(r)))}${randZapada(r)}
     ${butoane}${nota}${pericole(r)}${raportate(pe)}${pePoteca(r)}${detalii(r)}`, true);
   atingeOrizontul(jos, r);
 }
@@ -777,7 +781,7 @@ function vezi() {
     return;
   }
   if (in3d) { foaie3d(t.nume, r); return; }
-  foaie(`${cap(esc(t.nume), "inapoi")}${cifreTraseu(r)}${lumina(pornestePana(r.minute, capatul(r)))}${griji(r)}${profil(r, undefined, semneProfil(pe))}
+  foaie(`${cap(esc(t.nume), "inapoi")}${cifreTraseu(r)}${lumina(pornestePana(r.minute, capatul(r)))}${randZapada(r)}${griji(r)}${profil(r, undefined, semneProfil(pe))}
     <div class="rand jos-fix"><button class="tare" data-f="porneste">Pornește</button><button data-f="detalii">Detalii</button>${nou ? `<button class="icoana" data-f="salveazaMarcat" aria-label="Salvează traseul">${ic("stea")}</button>` : ""}<button class="icoana" data-f="vremea" aria-label="Vremea pe traseu">${ic("vreme")}</button></div>`);
   atingeProfil(jos, r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
   if (vazutPeHarta !== t.id) incadreaza(t.segment.puncte);
@@ -1040,7 +1044,7 @@ fapte.trimiteAfisul = async () => { if (await trimiteAfisul(afisul!.b, afisul!.n
 // ---------- evenimente ----------
 let evenimente: Eveniment[] = [];
 /** Foaia deschisă peste ecranul curent: raportarea sau un eveniment. Cât e deschisă, navigarea nu o redesenează. */
-let peste: { pas: "tip" | "loc" | "formular" | "eveniment" | "punct" | "vreme" | "acasa" | "link" | "adunare" | "plan" | "qr" | "anunt" | "altPlan" | "afis"; tip?: Tip; lon?: number; lat?: number; e?: Eveniment } | null = null;
+let peste: { pas: "tip" | "loc" | "formular" | "eveniment" | "punct" | "vreme" | "acasa" | "link" | "adunare" | "plan" | "qr" | "anunt" | "altPlan" | "afis" | "zapada"; tip?: Tip; lon?: number; lat?: number; e?: Eveniment } | null = null;
 const semneEv = new Map<string, { cum: string; semn: Marker }>();
 const CULORI = ["#475c67", "#e6bb63", "#b33b47"] as const;
 const culoare = (t: Tip) => CULORI[TIPURI[t].grav];
@@ -1323,6 +1327,86 @@ function ecranVreme() {
   jos.scrollTop = y;
   for (const e of jos.querySelectorAll<HTMLElement>(".vreme, .zile")) { const a = e.querySelector<HTMLElement>('.aici, [aria-pressed="true"]'); if (a) e.scrollLeft = a.offsetLeft - e.offsetLeft - 90; }
 }
+
+// ---------- zăpada ----------
+/** Ecranele cu hartă pe care are rost: la navigare sunt deja destule butoane, iar stratul rămâne oricum. */
+const CU_ZAPADA: ReadonlySet<Mod> = new Set<Mod>(["acasa", "vezi", "ruta", "editor", "nav"]);
+/** Stratul de pe hartă, cât e pornit. */
+let zapada: Zapada | null = null;
+async function pornesteZapada() {
+  const z = await iaZapada(instalate().map((x) => x.id));
+  if (!setari.zapada) return;
+  zapada = z; aratZapada(h, z); butonZapada();
+  await dataZapezii();
+}
+function butonZapada() { $("#b-zapada").classList.toggle("pornit", setari.zapada); $("#b-zapada").setAttribute("aria-pressed", String(setari.zapada)); $("#z-data").hidden = !zapada || $("#lateral").hidden || !CU_ZAPADA.has(mod); }
+fapte.zapada = async () => {
+  setari.zapada = !setari.zapada; tineMinte(); butonZapada();
+  if (!setari.zapada) { zapada = null; aratZapada(h, null); butonZapada(); return; }
+  mesaj("Aduc zăpada văzută din satelit…", 60000);
+  try { await pornesteZapada(); $("#mesaj").hidden = true; } catch (e) { setari.zapada = false; tineMinte(); butonZapada(); throw e; }
+};
+let turaZ = 0;
+/** Data imaginilor din ce se vede acum pe ecran: fiecare loc are ultima lui zi senină. */
+async function dataZapezii() {
+  const z = zapada, eu = ++turaZ;
+  if (!z) return;
+  const l = await zilePeEcran(h, z);
+  if (eu !== turaZ || z !== zapada) return;
+  $("#z-data").innerHTML = `${ic("fulg")}<span>${l ? `${l.zapada ? "Zăpada văzută" : "Fără zăpadă la vedere"} pe ${intreZile([l.cele])}` : "Zăpada nu se știe aici"}<small>${!l ? "Nori sau zonă neacoperită" : l.veche !== l.cele ? `Pe alocuri mai veche, până la ${intreZile([l.veche])}` : "Din satelit, Copernicus Sentinel-2"}</small></span>`;
+}
+/** Ce s-a văzut pe traseu. `cheie`: același traseu nu se socotește de două ori. */
+const pentruZapada = (r: Raport) => `${r.puncte.length},${r.lungime.toFixed(0)},${r.puncte[0]!.lon},${r.puncte[0]!.lat}`;
+let peDrumZ: { cheie: string; o: PeTraseu | null } = { cheie: "", o: null };
+const procent = (o: PeTraseu) => Math.round((100 * o.zapada) / Math.max(1, o.zapada + o.fara + o.nestiut));
+function scurtZapada(o: PeTraseu | null): string {
+  if (!o) return "Zăpada pe traseu";
+  if (o.zapada + o.fara < 0.2 * (o.zapada + o.fara + o.nestiut)) return "Zăpada pe traseu: norii au acoperit zona";
+  const p = procent(o), zile = intreZile(o.zile);
+  // O imagine veche fără zăpadă nu are voie să sune ca „e curat acum”.
+  return p ? `Zăpadă pe ${p}% din traseu, văzută ${intreZile(o.zileZapada)}` : varsta(o.zile[0]!) > VECHE ? `Fără zăpadă la vedere pe ${zile} De atunci nu se știe` : `Fără zăpadă la vedere pe ${zile}`;
+}
+/** Rândul din foaia traseului. Se umple după ce se citește fișierul de pe telefon; nu cere nimic de pe internet cât stratul e oprit. */
+function randZapada(r: Raport): string {
+  const cheie = pentruZapada(r);
+  if (peDrumZ.cheie !== cheie) {
+    peDrumZ = { cheie, o: null };
+    if (zapada) void zapada.peTraseu(r.puncte, r.dist).then((o) => { if (peDrumZ.cheie !== cheie) return; peDrumZ.o = o; const e = document.querySelector("#randZ"); if (e) e.textContent = scurtZapada(o); }).catch(() => {});
+  }
+  return `<button class="peScurt ninge" data-f="zapadaPeTraseu">${ic("fulg")}<span id="randZ">${scurtZapada(peDrumZ.o)}</span>${ic("dreapta")}</button>`;
+}
+let Z: { l: LocVreme[]; o: PeTraseu | null; g: Estimare | null; eroareZ: string; eroareG: string; cere: boolean } | null = null;
+fapte.zapadaPeTraseu = async () => {
+  const r = mod === "ruta" ? D.variante[D.care]!.r : raport(vazut!.segment, setari.ritm), l = locuriVreme(r);
+  const z: NonNullable<typeof Z> = { l, o: null, g: grosimePastrata(l), eroareZ: "", eroareG: "", cere: true };
+  Z = z;
+  ecranZapada();
+  await Promise.all([
+    iaZapada(instalate().map((x) => x.id)).then((x) => x.peTraseu(r.puncte, r.dist)).then((o) => { z.o = o; peDrumZ = { cheie: pentruZapada(r), o }; }, (e: unknown) => { z.eroareZ = motiv(e); }),
+    z.g && Date.now() - z.g.luata < 3600000 ? null : iaGrosime(l).then((g) => { z.g = g; }, (e: unknown) => { z.eroareG = !navigator.onLine || e instanceof TypeError || (e as Error).name === "TimeoutError" ? "Nu ai semnal." : motiv(e); }),
+  ]);
+  z.cere = false;
+  if (Z === z && peste?.pas === "zapada") ecranZapada();
+};
+function ecranZapada() {
+  const { l, o, g, eroareZ, eroareG, cere } = Z!, bucata = (v: number, culoare: string, ce: string) => (v > 20 ? { v, culoare, ce } : null);
+  const b = o ? [bucata(o.zapada, "#7abef0", "cu zăpadă"), bucata(o.fara, "#a8a48f", "fără zăpadă la vedere"), bucata(o.nestiut, "#d9d6cf", "nu se știe, nori")].filter((x) => x !== null) : [];
+  const vechi = o?.zile.length ? varsta(o.zile[0]!) : 0;
+  deschide({ pas: "zapada" }, `${cap("Zăpada pe traseu")}
+    <h2>Văzută din satelit</h2>
+    ${o ? `<p><b>${o.zile.length ? `Imagini din ${intreZile(o.zile)}` : "Nicio imagine senină în ultimele săptămâni"}</b>${vechi > VECHE ? ` Cea mai veche are ${vechi} zile, deci poate s-a schimbat.` : ""}</p>
+      <div class="bara">${b.map((x) => `<i style="flex:${x.v};background:${x.culoare}"></i>`).join("")}</div><ul class="legenda" style="grid-template-columns:1fr">${b.map((x) => `<li><i style="background:${x.culoare}"></i>${x.ce}, ${km(x.v)}</li>`).join("")}</ul>
+      ${o.zapada && !setari.zapada ? `<div class="rand"><button data-f="zapadaPeHarta">Arat-o pe hartă</button></div>` : ""}` : `<p>${cere ? "Caut în imagini…" : eroareZ}</p>`}
+    <h2>Cât de groasă ar fi</h2>
+    ${eroareG ? `<p>${eroareG}${g ? " Vezi estimarea luată mai devreme." : ""}</p>` : ""}
+    ${g ? `<ul class="lista">${l.map((x, i) => `<li style="display:flex;justify-content:space-between;gap:12px;padding:12px 0"><span>${x.nume}, ${m(x.alt)}</span><b>${scrieGrosime(g.l[i] ?? null)}</b></li>`).join("")}</ul>
+      <p>Estimare luată ${new Date(g.luata).toLocaleString("ro-RO", { weekday: "long", hour: "2-digit", minute: "2-digit" })}. Cele două cifre sunt cel mai mic și cel mai mare dintre trei modele meteo.</p>` : cere ? "<p>Iau estimarea…</p>" : ""}
+    <ul class="grija"><li>E doar informativ și nu spune că traseul e sigur. Vântul adună zăpada în văi și sub creste, unde poate fi mult mai mare decât scrie aici.</li></ul>
+    ${inRomania(l[0]!.lon, l[0]!.lat) ? `<div class="rand"><a class="buton" href="https://www.meteoromania.ro/Upload-Produse/nivologie/nivologie.pdf" target="_blank" rel="noopener">Riscul de avalanșă, la ANM</a></div>` : ""}
+    <p class="nota">Satelitul trece la câteva zile, nu vede prin nori și nici sub copaci, deci în pădure poate fi zăpadă unde scrie „fără zăpadă la vedere”. Conține date Copernicus Sentinel modificate. Grosimea: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, CC BY 4.0, pe pătrate de câțiva kilometri; pentru ea trimitem doar coordonatele acestor ${l.length === 1 ? "loc" : "locuri"}, rotunjite la vreo 100 m.</p>`, true);
+}
+fapte.zapadaPeHarta = async () => { inchidePeste(); if (!setari.zapada) await fapte.zapada!("", jos); };
+fapte.despreZapada = () => mesaj("Bleu e zăpada văzută din satelit în ultima zi senină din fiecare loc; mai șters, dacă imaginea are peste 10 zile. Hașurat: norii l-au acoperit mereu. Sub copaci nu se vede. E informativ, nu arată dacă un traseu e sigur.", 12000);
 
 // ---------- ieșiri de grup ----------
 /** Ieșirea deschisă: ce e ținut pe telefon și, pentru fiecare plan, traseul și raportul în ritmul omului. `vreme`: null = nu se știe încă. */
@@ -1841,7 +1925,7 @@ jos.addEventListener("change", (e) => {
   if (c === "curbe") location.reload();
 });
 fapte.metoda = () => { setari.metoda = setari.metoda === "punte" ? "direct" : "punte"; tineMinte(); location.reload(); };
-fapte.stergeTot = async (_, b) => { if (b.dataset.sigur) { await stergeTot(); location.reload(); } else { b.dataset.sigur = "1"; b.textContent = "Sigur le ștergi?"; } };
+fapte.stergeTot = async (_, b) => { if (b.dataset.sigur) { await stergeTot(); await caches.delete("zapada").catch(() => {}); location.reload(); } else { b.dataset.sigur = "1"; b.textContent = "Sigur le ștergi?"; } };
 fapte.tur = async () => { if (!peTelefon("fagaras")) { mesaj("Testul se plimbă prin Făgăraș. Descarcă-l întâi, din Descărcate."); return; } mergi("acasa"); foaie(`<p id="t">Test…</p>`); await tur(h, (t) => { const e = document.querySelector("#t"); if (e) e.textContent = t; }); mergi("setari"); $("#rezultate").scrollIntoView(); };
 
 // ---------- unde sunt ----------
@@ -1892,12 +1976,13 @@ async function porneste() {
   t = performance.now();
   const [lon, lat, zoom] = cadrulVechi();
   h = monteaza($("#harta"), { marcaje, puncte: locuri, cuCabane: cuPuncte.length < instalate().length, metoda: setari.metoda, curbe: setari.curbe, centru: [lon, lat], zoom });
-  h.on("moveend", tineLocul);
+  h.on("moveend", tineLocul); h.on("moveend", () => void dataZapezii());
   let erori = 0;
   h.on("error", (e) => { erori++; nota("Erori hartă", `${erori}, ultima: ${e.error?.message ?? "necunoscută"}`); });
   void desenata(h).then((ok) => nota("Hartă completă", ok ? `${ms(performance.now() - t)} (${ms(performance.now())} de la pornire)` : "nu s-a terminat în 20 s"));
   await new Promise<void>((ok) => { if (h.isStyleLoaded()) ok(); else h.once("load", () => ok()); });
   arataInchise(h, greu.inchise());
+  if (setari.zapada) void pornesteZapada().catch(() => {});
   h.on("click", (e) => {
     if ((e.originalEvent.target as HTMLElement).closest(".reper, .ev-semn")) return;
     if (peste?.pas === "adunare") { F!.loc = { lon: Math.round(e.lngLat.lng * 1e5) / 1e5, lat: Math.round(e.lngLat.lat * 1e5) / 1e5 }; inchidePeste(); return; }

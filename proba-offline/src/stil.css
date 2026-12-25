@@ -30,6 +30,11 @@ svg.ic { width: 22px; height: 22px; flex: none; display: block; fill: none; stro
 #lateral button { width: 48px; padding: 0; border-radius: 16px; background: var(--sticla); box-shadow: var(--umbra); }
 #lateral svg { width: 22px; margin: auto; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #lateral button.pornit { background: #2f6b3a; color: #fff; }
+#lateral #b-zapada.pornit { background: #2b6c9b; }
+/* Din ce zi e zăpada de pe hartă: se vede mereu cât e stratul pornit. */
+#z-data { position: absolute; left: 12px; bottom: calc(var(--jos, 0px) + 28px); max-width: calc(100% - 96px); min-height: 48px; padding: 7px 12px; display: flex; align-items: center; gap: 9px; border-radius: 16px; background: var(--sticla); box-shadow: var(--umbra); font-size: 13.5px; line-height: 1.25; text-align: left; }
+#z-data svg { width: 19px; height: 19px; color: #4a9fd6; }
+#z-data small { display: block; font-size: 11.5px; font-weight: 600; opacity: .75; }
 
 /* Foaia de jos, ecranul întreg și cartonașele de pe hartă */
 #jos { position: absolute; left: 0; right: 0; bottom: 0; background: var(--fond); border-radius: 28px 28px 0 0; padding: 20px 24px calc(env(safe-area-inset-bottom) + 20px); max-height: 62dvh; overflow: auto; overscroll-behavior: contain; }
@@ -257,6 +262,8 @@ small b.noi { color: var(--accent); }
 .grija { list-style: none; margin: 8px 0 0; padding: 0; }
 .grija li { color: var(--text); font-weight: 600; font-size: 15px; }
 .peScurt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 8px; padding: 6px 0; background: none; border-radius: 0; text-align: left; font-size: 15px; color: var(--atentie); }
+.peScurt.ninge { color: var(--text); }
+.peScurt.ninge svg:first-child { color: #4a9fd6; }
 .peScurt.inchis { color: var(--rau); }
 .peScurt span { flex: 1; }
 
