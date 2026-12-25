@@ -4,8 +4,8 @@ import type { Raport } from "./raport";
 // Locul văzut de cei de acasă: ce au în comun aplicația și pagina lor. Înțelegerea e în rapoarte/LOCURI.md,
 // iar partea care rulează cu ecranul stins, cu aceleași reguli, în native/Distribuire.java.
 
-/** „iesire” și `raspuns:` sunt ale ieșirilor de grup (src/iesire.ts), sigilate la fel. */
-export type Fel = "viu" | "traseu" | "iesire" | `raspuns:${string}`;
+/** „iesire”, `raspuns:` și `mesaj:` sunt ale ieșirilor de grup (src/iesire.ts, src/chat.ts), sigilate la fel. */
+export type Fel = "viu" | "traseu" | "iesire" | `raspuns:${string}` | `mesaj:${string}`;
 export interface Viu { t: number; lon: number; lat: number; p: number; b: number; gata: boolean; u: number[] }
 export interface TraseuTrimis { om: string; nume: string; inceput: number; p: number[]; alt: number[]; timp: number[] }
 

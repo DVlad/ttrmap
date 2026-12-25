@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import { dinIesire, noteaza } from "./cont";
+import { areDeTrimis, chatul, schimbaMesaje, uitaChatul } from "./chat";
 import { depozit } from "./depozit";
 import { RADACINA } from "./distribuie";
 import { candva, cereIesire, iaIesirea, LITERE, omNou, pana, trimiteRaspunsul, type Ce, type Iesire, type RaspunsVenit } from "./iesire";
@@ -20,7 +21,7 @@ export interface Tinuta {
 const cutie = depozit<Tinuta>("iesiri.json");
 export const iesirile = async () => [...await cutie.lista()].sort((a, b) => a.d.start - b.d.start);
 export const iesirea = async (id: string) => (await cutie.lista()).find((x) => x.id === id) ?? null;
-export const scoateIesirea = cutie.scoate;
+export const scoateIesirea = async (id: string) => { await cutie.scoate(id); uitaChatul(id); };
 const modifica = (id: string, f: (t: Tinuta) => Tinuta) => cutie.schimba((l) => { const i = l.findIndex((x) => x.id === id); if (i < 0) return l; const n = f(l[i]!); return n === l[i] ? l : l.map((x, k) => (k === i ? n : x)); });
 export const eTrecuta = (d: Iesire, acum = Date.now()) => acum > d.start + 2 * 86400000;
 
@@ -87,6 +88,15 @@ export const tineToate = () => (merge ??= (async () => {
   }
   return o;
 })().finally(() => { merge = null; }));
+/** Mesajele ieșirii. `false`: nu e (încă) pe server. */
+export const iaChatul = (t: Tinuta) => schimbaMesaje(RADACINA, t.secret, t.id, { om: t.eu.om, scriere: t.eu.scriere, sef: t.scriere });
+/** Ce s-a scris la ieșirile de acum. La cele trecute de o săptămână, abia când deschizi chatul. */
+export async function chaturiNoi() {
+  for (const t of await iesirile()) {
+    if (Date.now() > pana(t.d) || (Date.now() > t.d.start + 7 * 86400000 && !areDeTrimis(chatul(t.id)))) continue;
+    try { await iaChatul(t); } catch { /* fără semnal: data viitoare */ }
+  }
+}
 export async function scoateOmul(t: Tinuta, om: string) {
   const r = await cereIesire(RADACINA, "scoate", { id: t.id, om, scriere: t.scriere });
   if (!r.ok) throw new Error(`Nu l-am putut scoate (${r.status}).`);

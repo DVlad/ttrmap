@@ -29,7 +29,29 @@ sealed class RaspundeIesire
     public string? Date { get; set; }
 }
 
+sealed class MesajNou
+{
+    public string? Id { get; set; }
+    public string? Date { get; set; }
+}
+
+/// Trimite și ia mesaje dintr-o singură cerere. `om` și `scriere` sunt cele de la răspuns.
+sealed class CereChat
+{
+    public string? Id { get; set; }
+    public long Dupa { get; set; }
+    public string? Om { get; set; }
+    public string? Scriere { get; set; }
+    /// Codul de scriere al ieșirii: organizatorul poate șterge orice mesaj.
+    public string? Sef { get; set; }
+    public List<MesajNou>? Pune { get; set; }
+    public List<string>? Sterge { get; set; }
+}
+
 sealed record OraIesire(long Ora);
+/// `Date` null: mesajul s-a șters.
+sealed record MesajVazut(string Id, long Nr, long Ora, string Om, string? Date);
+sealed record VazutChat(long Ora, bool Mai, IReadOnlyList<MesajVazut> Mesaje);
 sealed record RaspunsIesire(string Om, long Nr, string Date);
 sealed record VazutIesire(long Ora, long Nr, string? Date, IReadOnlyList<RaspunsIesire> Raspunsuri);
 
@@ -37,6 +59,7 @@ sealed record VazutIesire(long Ora, long Nr, string? Date, IReadOnlyList<Raspuns
 sealed class Iesiri : IDisposable
 {
     public const int MaxDate = 48 * 1024, MaxRaspuns = 1024, MaxOameni = 60, MaxZile = 180, MaxIesiri = 1000;
+    public const int MaxMesaj = 5 * 1024, MaxMesaje = 1000, MaxPune = 10, PaginaChat = 200;
 
     readonly SqliteConnection _c;
     readonly TimeProvider _timp;
@@ -52,6 +75,9 @@ sealed class Iesiri : IDisposable
         Fa("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA secure_delete = ON; PRAGMA foreign_keys = ON");
         Fa("CREATE TABLE IF NOT EXISTS iesiri (id TEXT PRIMARY KEY, scriere BLOB NOT NULL, creat INTEGER NOT NULL, pana INTEGER NOT NULL, nr INTEGER NOT NULL, date TEXT NOT NULL) WITHOUT ROWID");
         Fa("CREATE TABLE IF NOT EXISTS raspunsuri (iesire TEXT NOT NULL REFERENCES iesiri (id) ON DELETE CASCADE, om TEXT NOT NULL, scriere BLOB NOT NULL, creat INTEGER NOT NULL, nr INTEGER NOT NULL, date TEXT NOT NULL, PRIMARY KEY (iesire, om)) WITHOUT ROWID");
+        // `nr` crește la fiecare schimbare, și la ștergere, ca telefoanele să ceară doar ce e nou.
+        Fa("CREATE TABLE IF NOT EXISTS mesaje (iesire TEXT NOT NULL REFERENCES iesiri (id) ON DELETE CASCADE, id TEXT NOT NULL, nr INTEGER NOT NULL, om TEXT NOT NULL, scriere BLOB NOT NULL, creat INTEGER NOT NULL, date TEXT, PRIMARY KEY (iesire, id)) WITHOUT ROWID");
+        Fa("CREATE UNIQUE INDEX IF NOT EXISTS mesaje_nr ON mesaje (iesire, nr)");
     }
 
     long Acum => _timp.GetUtcNow().ToUnixTimeMilliseconds();
@@ -118,6 +144,8 @@ sealed class Iesiri : IDisposable
                     Fa("UPDATE raspunsuri SET nr = $nr, date = $d WHERE iesire = $id AND om = $om AND nr < $nr", ("$id", c.Id), ("$om", c.Om), ("$nr", c.Nr), ("$d", c.Date));
                     return 200;
                 }
+            // A scris deja în chat: numărul lui e al lui și aici.
+            if (AlCui(c.Id!, c.Om!) is { } al && !Aceeasi(al, c.Scriere!)) return 403;
             if (Numar("SELECT count(*) FROM raspunsuri WHERE iesire = $id", ("$id", c.Id)) >= MaxOameni) return 409;
             if (!omNou()) return 429;
             Fa("INSERT INTO raspunsuri (iesire, om, scriere, creat, nr, date) VALUES ($id, $om, $s, $a, $nr, $d)", ("$id", c.Id), ("$om", c.Om), ("$s", Amprenta(c.Scriere!)), ("$a", acum), ("$nr", c.Nr), ("$d", c.Date));
@@ -138,6 +166,62 @@ sealed class Iesiri : IDisposable
             return 200;
         }
     }
+
+    /// Întâi pune și șterge, apoi dă tot ce s-a schimbat după `dupa`. Același mesaj trimis de două ori intră o dată.
+    public (int Cod, VazutChat? R) Chat(CereChat c, Func<bool> omNou, Func<bool> mesajNou)
+    {
+        var (pune, sterge) = (c.Pune ?? [], c.Sterge ?? []);
+        var scrie = pune.Count + sterge.Count > 0;
+        if (!Locuri.Id(c.Id) || c.Dupa < 0 || pune.Count > MaxPune || sterge.Count > MaxPune || (scrie && (!Locuri.Id(c.Om) || !Locuri.Cheie(c.Scriere))) || (c.Sef != null && !Locuri.Cheie(c.Sef))
+            || pune.Any(x => x == null || !Locuri.Id(x.Id) || !Locuri.Sigilat(x.Date, MaxMesaj)) || sterge.Any(x => !Locuri.Id(x))) return (400, null);
+        lock (_lacat)
+        {
+            var acum = Acum;
+            var r = Rand(c.Id!, acum);
+            if (r == null) return (404, null);
+            if (scrie)
+            {
+                var sef = c.Sef != null && Aceeasi(r.Scriere, c.Sef);
+                var al = AlCui(c.Id!, c.Om!);
+                if ((al != null && !Aceeasi(al, c.Scriere!)) || (c.Sef != null && !sef)) return (403, null);
+                if (al == null && pune.Count > 0)
+                {
+                    if (Numar("SELECT count(DISTINCT om) FROM mesaje WHERE iesire = $id", ("$id", c.Id)) >= MaxOameni) return (409, null);
+                    if (!omNou()) return (429, null);
+                }
+                using var t = _c.BeginTransaction();
+                var plin = false;
+                foreach (var x in pune)
+                {
+                    if (Numar("SELECT count(*) FROM mesaje WHERE iesire = $id AND id = $m", ("$id", c.Id), ("$m", x.Id)) > 0) continue;
+                    if (plin = !mesajNou()) break;
+                    Fa("INSERT INTO mesaje (iesire, id, nr, om, scriere, creat, date) VALUES ($id, $m, $nr, $om, $s, $a, $d)",
+                        ("$id", c.Id), ("$m", x.Id), ("$nr", NrNou(c.Id!, acum)), ("$om", c.Om), ("$s", Amprenta(c.Scriere!)), ("$a", acum), ("$d", x.Date));
+                }
+                foreach (var x in sterge)
+                    Fa("UPDATE mesaje SET date = NULL, nr = $nr WHERE iesire = $id AND id = $m AND date IS NOT NULL AND ($sef OR scriere = $s)",
+                        ("$nr", NrNou(c.Id!, acum)), ("$id", c.Id), ("$m", x), ("$sef", sef), ("$s", Amprenta(c.Scriere!)));
+                // Rămân ultimele: chatul nu se oprește când se umple.
+                Fa("DELETE FROM mesaje WHERE iesire = $id AND id IN (SELECT id FROM mesaje WHERE iesire = $id ORDER BY nr DESC LIMIT -1 OFFSET $max)", ("$id", c.Id), ("$max", MaxMesaje));
+                t.Commit();
+                if (plin) return (429, null);
+            }
+            var l = new List<MesajVazut>();
+            using var k = Comanda("SELECT id, nr, creat, om, date FROM mesaje WHERE iesire = $id AND nr > $d ORDER BY nr LIMIT $n", ("$id", c.Id), ("$d", c.Dupa), ("$n", PaginaChat));
+            using var y = k.ExecuteReader();
+            while (y.Read()) l.Add(new(y.GetString(0), y.GetInt64(1), y.GetInt64(2), y.GetString(3), y.IsDBNull(4) ? null : y.GetString(4)));
+            return (200, new(acum, l.Count == PaginaChat, l));
+        }
+    }
+
+    /// Amprenta codului cu care a scris omul prima dată, ca să nu scrie altul în numele lui.
+    byte[]? AlCui(string id, string om)
+    {
+        using var k = Comanda("SELECT scriere FROM raspunsuri WHERE iesire = $id AND om = $om UNION ALL SELECT scriere FROM mesaje WHERE iesire = $id AND om = $om LIMIT 1", ("$id", id), ("$om", om));
+        return k.ExecuteScalar() as byte[];
+    }
+    /// După oră, ca numerele să crească și dacă baza s-a pierdut între timp.
+    long NrNou(string id, long acum) => Math.Max(acum, Numar("SELECT coalesce(max(nr), 0) + 1 FROM mesaje WHERE iesire = $id", ("$id", id)));
 
     public int Curata()
     {
