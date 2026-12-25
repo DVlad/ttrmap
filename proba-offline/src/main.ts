@@ -4,7 +4,8 @@ import { Marker, LngLatBounds, type Map as Harta } from "maplibre-gl";
 import "./stil.css";
 import { deseneazaAfisul, trimiteAfisul, type Afis } from "./afis";
 import { amprenta, amprente, creasta, eTura, mini, mostre, toateIesirile, type Iesit } from "./an";
-import { arataInchise, arataMasive, altitudine, BALEA, deseneaza, estompeaza, monteaza } from "./harta";
+import { arataInchise, arataMasive, altitudine, BALEA, deseneaza, estompeaza, INALTARE, monteaza, relief3d } from "./harta";
+import { cadru3d, type Vedere } from "./cadru";
 import { azimut, cumulat, metri, peSegment, umpleAltitudini, type Punct } from "./geo";
 import { active, acum, doarAici, eMeu, oraLui, raporteaza, sterge as stergeEveniment, TIPURI, treceri, trimiteLaToti, voteaza, type Eveniment, type Tip, type Trecere } from "./evenimente";
 import { duRamase, gataTuraLaLink, RADACINA, linkNou, linkul, opresteLinkul, sigileazaTraseul, trimiteLinkul } from "./distribuie";
@@ -132,6 +133,7 @@ function inapoi() {
   if (peste) { inchidePeste(); return; }
   if (descarc) { if (!history.state) history.pushState(1, ""); void opresteDescarcarea(); return; }
   if (mod === "nav") { if (!history.state) history.pushState(1, ""); mesaj("Navigarea merge în continuare. Ca să o închizi, apasă Oprește."); return; }
+  if (in3d) { if (!history.state) history.pushState(1, ""); void fapte.treiD!("", jos); return; }
   if (intreg) { intreg = false; if (!history.state) history.pushState(1, ""); arata(); return; }
   if (mod === "vezi") { mergi(dinVezi); return; }
   if (mod === "iesire") { mergi(dinIesiri); void iesirileNoi().catch(() => {}); return; }
@@ -158,6 +160,8 @@ function arata() {
   semneEvenimente();
   estompeaza(h, mod === "vezi" || mod === "iesire" || mod === "nav" || (mod === "ruta" && D.variante.length > 0));
   if (mod === "vezi" || (mod === "nav" && N?.r)) capete(mod === "vezi" ? vazut!.segment.puncte : N!.r!.puncte);
+  if (in3d && mod !== "vezi" && mod !== "ruta") { pune3d(false); h.jumpTo({ pitch: 0, bearing: 0 }); }
+  $("#b-3d").hidden = !traseulDeVazut().some((p) => areHarta(p.lon, p.lat));
   $("#b-raport").hidden = mod !== "acasa" || !instalate().length;
   $("#b-cauta").hidden = mod !== "editor" && mod !== "vezi";
   $("#b-vreme").hidden = mod !== "nav" || !N?.r;
@@ -182,8 +186,41 @@ function incadreaza(p: readonly Punct[]) {
   if (!p.length) return;
   const b = new LngLatBounds();
   for (const q of p) b.extend([q.lon, q.lat]);
-  h.fitBounds(b, { padding: { top: Math.max(90, sus.getBoundingClientRect().bottom + 24), left: 40, right: 84, bottom: Math.min(inaltJos() + 30, innerHeight * 0.65) }, maxZoom: 15, duration: 600, bearing: 0 });
+  const padding = { top: Math.max(90, sus.getBoundingClientRect().bottom + 24), left: 40, right: 84, bottom: Math.min(inaltJos() + 30, innerHeight * 0.65) };
+  if (!in3d) { h.fitBounds(b, { padding, maxZoom: 15, duration: 600, bearing: 0, pitch: 0 }); return; }
+  void incadreaza3d(p).catch((x: unknown) => mesaj(motiv(x)));
 }
+
+// ---------- vederea 3D ----------
+/** Harta plată rămâne cea obișnuită: 3D-ul se cere de fiecare dată și ține doar cât te uiți la traseu. */
+let in3d = false;
+const traseulDeVazut = (): readonly Punct[] => (mod === "vezi" ? vazut!.segment.puncte : mod === "ruta" ? D.variante[D.care]?.segment.puncte ?? [] : []);
+function pune3d(da: boolean) { in3d = da; relief3d(h, da); $("#b-3d").classList.toggle("pornit", da); $("#b-3d").setAttribute("aria-pressed", String(da)); }
+const INCLINARE = 64;
+async function incadreaza3d(p: readonly Punct[]) {
+  // Privim dinspre vale spre creastă, ca urcarea să se vadă în față.
+  const vale = p.reduce((a, q) => (q.ele < a.ele ? q : a)), varf = p.reduce((a, q) => (q.ele > a.ele ? q : a));
+  const rotire = metri(vale.lon, vale.lat, varf.lon, varf.lat) > 200 ? azimut(vale, varf) : 0;
+  const loc = { latime: innerWidth, inaltime: innerHeight, sus: Math.max(110, sus.getBoundingClientRect().bottom + 40), jos: inaltJos() + 40, stanga: 40, dreapta: 84 };
+  // Camera se sprijină pe solul din mijlocul ecranului, iar mijlocul depinde de sol: le potrivim pe rând, din ce în ce mai aproape.
+  let c: Vedere | undefined, bun: Vedere | undefined, eroare = Infinity, sol = p.reduce((a, q) => a + q.ele, 0) / p.length;
+  for (let i = 0; i < 12 && eroare > 10; i++) {
+    c = cadru3d(p, loc, { rotire, inclinare: INCLINARE, inaltare: INALTARE, sol, ...(c ? { de: c } : {}) });
+    const a = await altitudine(c.lon, c.lat), d = Number.isFinite(a) ? a - sol : 0;
+    if (Math.abs(d) < eroare) { eroare = Math.abs(d); bun = c; }
+    sol += d / 2;
+  }
+  if (in3d) h.easeTo({ center: [bun!.lon, bun!.lat], zoom: bun!.zoom, bearing: rotire, pitch: INCLINARE, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 1200 });
+}
+/** În 3D rămân pe foaie doar numele, cifrele și profilul: muntele are nevoie de loc. */
+function foaie3d(titlu: string, r: Raport) {
+  foaie(`${cap(esc(titlu), "treiD")}${cifreTraseu(r)}${profil(r, undefined, semneProfil(treceri(r.puncte, r.dist, evenimente)))}`);
+  atingeProfil(jos, r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
+}
+fapte.treiD = () => {
+  pune3d(!in3d); arata(); incadreaza(traseulDeVazut());
+  if (in3d) mesaj(`Rotești și înclini cu două degete. Munții sunt înălțați de ${String(INALTARE).replace(".", ",")} ori.`);
+};
 const cifre = (c: [cifra: string, ce: string][]) => `<div class="cifre${c.length > 3 ? " patru" : ""}">${c.map(([a, b]) => `<div><span>${b}</span><b>${a}</b></div>`).join("")}</div>`;
 const cifreTraseu = (r: Raport) => cifre([[km(r.lungime), "lungime"], [m(r.urcare), "urcare"], [m(r.coborare), "coborâre"], [durata(r.minute), "timp"]]);
 const alegeri = (f: string, l: [string | number, string][], acum: string | number) => `<div class="alege">${l.map(([v, t]) => `<button data-f="${f}" data-v="${v}" aria-pressed="${v === acum}">${t}</button>`).join("")}</div>`;
@@ -506,6 +543,7 @@ function ecranRuta() {
     ecranIntreg(D.la!.nume, v.r, `<div class="rand"><button class="tare" data-f="pornesteRuta">Pornește</button><button data-f="vremea">Vremea</button><button data-f="salveazaRuta">Salvează</button></div>`);
     return;
   }
+  if (v && in3d) { foaie3d(D.la!.nume, v.r); return; }
   sus.innerHTML = `<div class="capete"><div>${camp("de", "De unde", "Alege pornirea")}${camp("la", "Unde", "Alege destinația")}</div><button data-f="schimbaCapete" aria-label="Schimbă pornirea cu destinația" ${D.de && D.la ? "" : "disabled"}>${ic("schimba")}</button><button data-f="inapoi" aria-label="Închide">${ic("x")}</button></div>`;
   foaie(`${D.stare ? `<p role="status">${esc(D.stare)}</p>${D.sfat}` : !v ? `<p>Caută destinația sau apasă pe hartă unde vrei să ajungi.</p>` : ""}
     ${v ? `${D.variante.length > 1 ? `<div class="alege variante" style="margin-top:0">${D.variante.map((x, i) => `<button data-f="varianta" data-v="${i}" aria-pressed="${i === D.care}">${NUME_MOD[x.mod]}${greu.peTraseu(x.r.puncte, x.r.dist).inchise.some((y) => y.acum) ? ` <em>închis</em>` : ""}<small>${durata(x.r.minute)}, ${km(x.r.lungime)}</small></button>`).join("")}</div>` : ""}
@@ -738,6 +776,7 @@ function vezi() {
       nou && t.fel === "marcat" && !marcatVazut?.intreg ? `<p>Pe hartă e doar o parte din traseu: restul e în afara masivului sau lipsește din OpenStreetMap.</p>` : "");
     return;
   }
+  if (in3d) { foaie3d(t.nume, r); return; }
   foaie(`${cap(esc(t.nume), "inapoi")}${cifreTraseu(r)}${lumina(pornestePana(r.minute, capatul(r)))}${griji(r)}${profil(r, undefined, semneProfil(pe))}
     <div class="rand jos-fix"><button class="tare" data-f="porneste">Pornește</button><button data-f="detalii">Detalii</button>${nou ? `<button class="icoana" data-f="salveazaMarcat" aria-label="Salvează traseul">${ic("stea")}</button>` : ""}<button class="icoana" data-f="vremea" aria-label="Vremea pe traseu">${ic("vreme")}</button></div>`);
   atingeProfil(jos, r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));

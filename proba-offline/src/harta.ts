@@ -165,6 +165,23 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaj
   return h;
 }
 
+/** De câte ori sunt munții mai înalți în 3D decât în realitate: la scara ei, pe un ecran mic, creasta pare turtită. */
+export const INALTARE = 1.3;
+/** Relieful în 3D, din aceleași fișiere ca umbrele, deci și fără internet. Sursa e separată, cum cere MapLibre, și există doar cât se vede. */
+export function relief3d(h: maplibregl.Map, da: boolean) {
+  if (da === !!h.getTerrain()) return;
+  if (da) {
+    h.addSource("relief3d", h.getStyle().sources.relief!);
+    h.setMaxPitch(75);
+    h.setSky({ "sky-color": "#7fb0d6", "horizon-color": "#e6eef2", "fog-color": "#e9ebe2", "fog-ground-blend": 0.6, "horizon-fog-blend": 0.6, "sky-horizon-blend": 0.7, "atmosphere-blend": 0 });
+    h.setTerrain({ source: "relief3d", exaggeration: INALTARE });
+  } else {
+    h.setTerrain(null); h.removeSource("relief3d");
+    if (h.getPitch() > 60) h.setPitch(60);
+    h.setMaxPitch(60);
+  }
+}
+
 /** Vârful de săgeată de pe traseu: arată încotro mergi. */
 function sageata(): ImageData {
   const c = document.createElement("canvas"); c.width = c.height = 22;
