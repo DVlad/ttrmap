@@ -6,7 +6,7 @@ export interface Bucata { de: number; lat: number; pietris: number; bolovani: nu
 /** [s, lateral (+ sus, − jos), lat, înalt, lung, cât intră în pământ] */
 export type Stanca = [s: number, lateral: number, lat: number, inalt: number, lung: number, ingropat: number, fel?: "neted" | "muschi" | "conglomerat"];
 /** Ce se vede pe o fâșie de teren: lespede netedă, pământ galben spălat de ape, grohotiș, pământ gol. */
-export type FelFata = "neted" | "galben" | "grohotis" | "pamant";
+export type FelFata = "neted" | "galben" | "grohotis" | "pamant" | /** petice de zăpadă; cere `vreme.zapada`, iar atunci „galben” nu se mai vede */ "zapada";
 /** Plante cu frunza mare sau cu flori înalte, care ies din iarbă. */
 export type FelPlanta = "brusture" | "stevie" | "zburatoare" | "feriga";
 /** `capat` și `rest`: ce scrie când ai ajuns la capăt. */
@@ -18,11 +18,11 @@ export interface Reteta {
   /** Crucea Eroilor: [s, lateral] față de potecă; s poate fi și înainte de început */
   crucea?: [s: number, lateral: number];
   /** refugii, în metrii scenei: cupola în dungi sau căsuța de lemn cu cerdac, unde e și spre ce punct se uită ușa */
-  refugii?: [fel: "cupola" | "casuta", x: number, z: number, spreX: number, spreZ: number][];
+  refugii?: [fel: "cupola" | "casuta", x: number, z: number, spreX: number, spreZ: number, /** ce scrie pe afișul cupolei: numele și altitudinea */ nume?: string, alt?: string][];
   /** de la ce cotă a scenei în sus cresc doar tufe de jnepeni, nu arbori */
   jnepeni?: number;
   /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
-  vreme?: { toamna: number; nori: number };
+  vreme?: { toamna: number; nori: number; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
   privire: [number, number, number];
   /** semnul pictat pe pietre și pe săgeți */
@@ -68,11 +68,15 @@ export interface Reteta {
   lumina?: { piatra: number; straturi: number; pietris: number; privireHau: number; ceata: number; deJos: number };
   /** jaloane de iarnă: stâlpi înalți, subțiri: [s, lateral, înălțime] */
   jaloane?: [s: number, lateral: number, h: number][];
+  /** stânci înalte, cu pereți drepți: [s, lateral, cât de lungă pe direcția potecii, cât de groasă, cât urcă peste potecă, cât de ascuțită 0–1, cu zăpadă pe polițe] */
+  turnuri?: [s: number, lateral: number, lung: number, gros: number, h: number, ascutit?: number, nins?: true][];
+  /** steagul cu tăbliță de pe vârf: [s, lateral, numele, altitudinea] */
+  steag?: [s: number, lateral: number, nume: string, alt: string];
   /** rădăcini peste potecă: [de la, până la, câte] */
   radacini: [de: number, la: number, cate: number][];
 }
 export const { reteta } = traseu;
-export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 }, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
+export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
 
 /** metrul din potecă → secunda din video */
 export function secunda(s: number): number {

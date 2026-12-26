@@ -296,6 +296,8 @@ export function loc(x: number, z: number): Loc {
       const m = 0.9 * zgomot(x * 0.5, z * 0.5), k2 = tare * smooth(de - 4, de + 3, n.s + m * 2) * (1 - smooth(la - 3, la + 4, n.s + m * 2)) * smooth(l0 - 1, l0 + 0.6, n.lat + m) * (1 - smooth(l1 - 0.6, l1 + 1.4, n.lat + m));
       if (fel === "neted") { neted = Math.max(neted, k2); sta = Math.max(sta, k2 * (1 - 0.35 * pot)); } else if (fel === "galben") { galben = Math.max(galben, k2); pam = Math.max(pam, k2 * (1 - pot)); }
       else if (fel === "grohotis") { albie = Math.max(albie, k2 * 0.8 * (1 - pot)); y += k2 * (1 - pot) * 0.2 * Math.abs(zgomot(x * 1.3, z * 1.3)); } else if (fel === "pamant") pam = Math.max(pam, k2 * (1 - pot));
+      else { // zăpada stă în petice, mai puțină pe unde s-a călcat
+        const petic = smooth(-0.16, 0.16, 0.75 * zgomot(x * 0.17 + 3, z * 0.17) + 0.4 * zgomot(x * 0.6, z * 0.6 + 8) + 1.5 * tare - 0.75) * (k2 / tare) * (1 - pot * (0.45 + 0.4 * zgomot(x * 1.9, z * 1.9))); galben = Math.max(galben, petic); y += 0.1 * petic * (1 - 0.6 * pot); pam *= 1 - petic; }
     }
   }
   for (const c of LOCURI_DREPTE) { const e = Math.hypot(c.x - x, c.z - z); if (e < 14) { const k = smooth(4.5, 14, e); y = lerp(c.y, y, k); sta *= k; } }

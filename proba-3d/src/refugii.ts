@@ -10,7 +10,7 @@ const mat = (k: number, r = 0.85) => new THREE.MeshStandardMaterial({ color: k, 
 const desen = (w: number, h: number, f: (x: Panza) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 /** Cupola: 5,4 m la bază, 12 felii roșii și albe, o căciulă în vârf și o ușă albă care iese din ea, spre +x. */
-function cupola(c: THREE.Group) {
+function cupola(c: THREE.Group, nume = "Șaua Bătrâna", alt = "2.170 m") {
   const R = 2.7, H = 2.75, coaja = new THREE.LatheGeometry(Array.from({ length: 19 }, (_, i) => { const a = (i / 18) * (Math.PI / 2) * 0.93; return new THREE.Vector2(R * Math.cos(a), H * Math.sin(a)); }), 48);
   const dungi = desen(768, 64, (x) => { for (let i = 0; i < 12; i++) { x.fillStyle = i % 2 ? "#dd6257" : "#e9e7e2"; x.fillRect(i * 64, 0, 64, 64); x.fillStyle = "rgba(70,60,55,.45)"; x.fillRect(i * 64, 0, 2, 64); } });
   const pune = (o: THREE.Mesh, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; c.add(o); return o; };
@@ -19,7 +19,7 @@ function cupola(c: THREE.Group) {
   pune(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.34, 20), mat(0xd9d2bd)), 0, H + 0.08, 0); pune(new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 8, 0, 6.3, 0, 1.4).scale(1, 0.45, 1), mat(0xb7a878)), 0, H + 0.24, 0);
   // tocul alb al ușii, ca un cufăr ieșit din cupolă
   pune(new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.75, 1.15), mat(0xe4e3df, 0.5)), R - 0.42, 0.88, 0); pune(new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.5, 0.86), mat(0xd3d3d0, 0.5)), R + 0.245, 0.84, 0);
-  const afis = desen(256, 320, (x) => { x.fillStyle = "#f4f3ee"; x.fillRect(0, 0, 256, 320); x.fillStyle = "#22201c"; x.font = "700 27px Sora, sans-serif"; x.fillText("Refugiul", 16, 44); x.fillText("Șaua Bătrâna", 16, 80); x.font = "500 22px Manrope, sans-serif"; x.fillText("altitudine 2.170 m", 16, 130); x.font = "700 20px Manrope, sans-serif"; x.fillText("Închide ușa la plecare", 16, 290); });
+  const afis = desen(256, 320, (x) => { x.fillStyle = "#f4f3ee"; x.fillRect(0, 0, 256, 320); x.fillStyle = "#22201c"; x.font = "700 27px Sora, sans-serif"; x.fillText("Refugiul", 16, 44); x.fillText(nume, 16, 80); x.font = "500 22px Manrope, sans-serif"; x.fillText(`altitudine ${alt}`, 16, 130); x.font = "700 20px Manrope, sans-serif"; x.fillText("Închide ușa la plecare", 16, 290); });
   const f = pune(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), new THREE.MeshStandardMaterial({ map: afis, roughness: 0.8 })), R + 0.265, 1.15, 0); f.rotation.y = Math.PI / 2;
   // cablurile care o țin de pământ
   for (const a of [0.7, 2.3, 3.9, 5.4]) { const p = new THREE.Vector3(Math.cos(a) * 1.5, H * 0.83, Math.sin(a) * 1.5), q = new THREE.Vector3(Math.cos(a) * 6, 0.1, Math.sin(a) * 6), l = p.distanceTo(q), m = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, l, 5), mat(0x3a3a3a)); m.position.copy(p).lerp(q, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.sub(p).normalize()); c.add(m); }
@@ -51,9 +51,9 @@ function casuta(c: THREE.Group) {
 }
 
 export function refugii(g: THREE.Group) {
-  for (const [fel, x, z, spreX, spreZ] of reteta.refugii ?? []) {
+  for (const [fel, x, z, spreX, spreZ, nume, alt] of reteta.refugii ?? []) {
     const c = new THREE.Group(), r = fel === "cupola" ? 2.2 : 1.6; c.position.set(x, fel === "cupola" ? Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => cota(x + a!, z + b!))) - 0.12 : cota(x, z), z); c.rotation.y = Math.atan2(z - spreZ, spreX - x);
-    (fel === "cupola" ? cupola : casuta)(c); g.add(c); c.updateMatrixWorld();
+    if (fel === "cupola") cupola(c, nume, alt); else casuta(c); g.add(c); c.updateMatrixWorld();
     for (const m of c.children) if (m instanceof THREE.Mesh) { m.geometry.computeBoundingSphere(); apropiate(g).push([m, 700]); }
   }
 }
