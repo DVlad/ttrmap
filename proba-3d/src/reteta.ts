@@ -27,6 +27,12 @@ export interface Reteta {
   inierbat?: number;
   /** între ce cote ale scenei poteca și malurile sunt de pământ maroniu, de pădure, nu de praf deschis la culoare: [de sus, până jos] */
   pamantNegru?: [sus: number, jos: number];
+  /** între ce cote ale scenei poteca și malurile sunt de pământ galben-ocru, ca un drum forestier spălat de ape: [de sus, până jos] */
+  pamantGalben?: [sus: number, jos: number][];
+  /** șanțuri săpate de ape în drum: [de la, până la, lateral față de mijloc (+ = la stânga mersului), lățime, adâncime] */
+  santuri?: [de: number, la: number, lateral: number, lat: number, adanc: number][];
+  /** începutul primăverii: cât din pădure e de fagi fără frunze, cu covor de frunze ruginii pe jos, pe cote ale scenei, de sus în jos; iar între ce cote trece iarba de la uscată (`vreme.toamna`) la crudă */
+  primavara?: { fagi: [y: number, cat: number][]; crud?: [sus: number, jos: number] };
   /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
   vreme?: { toamna: number; nori: number; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
@@ -62,8 +68,8 @@ export interface Reteta {
   stanci: Stanca[]; 
   /** cu `inaltime`, semnul e pictat direct pe stânca de lângă potecă */
   marcaje: [s: number, lateral: number, inaltime?: number][];
-  /** stâlpii cu săgeți și ce scrie pe ele, de sus în jos: [rândul mare, rândul mic, răsucirea față de potecă] */
-  stalpi: [s: number, lateral: number, sageti: [string, string, number][]][]; locuri: { s: number; nume: string }[];
+  /** stâlpii cu săgeți și ce scrie pe ele, de sus în jos: [rândul mare, rândul mic, răsucirea față de potecă, semnul ei, dacă nu e cel al stâlpilor] */
+  stalpi: [s: number, lateral: number, sageti: [string, string, number, Reteta["semn"]?][]][]; locuri: { s: number; nume: string }[];
   pereti: [de: number, la: number, lateral: number, h: number][];
   /** un perete lung cu platou deasupra, dat prin puncte: [s, laterala piciorului, cât de înalt]; la capete înălțimea e 0 */
   faleza?: [s: number, lateral: number, h: number][];

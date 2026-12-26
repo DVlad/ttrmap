@@ -7,6 +7,7 @@ import { seeded } from "@/three/seeded";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { materialStanca } from "./pamant";
 import { type Verdeata } from "./felii";
+import { crengi, fagi, PRIMAVARA, uscat } from "./primavara";
 import { ARBORI, bucata, CODRU, JNEPENI, LANTURI, MARCAJE, MOLIDIS, reteta, STALPI, STANCI, TURNURI, VREME } from "./reteta";
 import { aproape, COPACI, cota, fag, langa, lerp, loc, padure, punct, stanga, S_MAX, smooth, zgomot } from "./teren";
 
@@ -23,10 +24,10 @@ export function arbori(): TallWoods {
     const d = aproape(x, z); if (!sigur && ((d && d.d < bucata(d.s).lat / 2 + (reteta.jnepenis && (h <= 3.4 || fag(d.y) < 0.6) ? reteta.jnepenis.liber : 1) + h * 0.035) || !liber(x, z, d ? 2.3 : MOLIDIS ? 3 : 4))) return;
     if (mari.some((q) => Math.hypot(q.x - x, q.z - z) < q.r)) return;
     const l = loc(x, z); if (l.sta > 0.7 || l.albie > 0.35) return; // pe stâncă goală și în albie nu crește nimic înalt
-    const id = rnd(), tufa = l.y > JNEPENI, jos = tufa || (h <= 3.4 && id < 0.65), p = padure(x, z).des, f = fag(l.y), des = sigur || !d ? p : Math.max(p, 0.5 * f);
-    const kind: TallTree["kind"] = jos ? (l.y < -330 && !tufa ? "youngBeech" : "mugo") : MOLIDIS ? (h < 6 ? "youngSpruce" : des > 0.5 ? "spruceDeep" : "spruceEdge") : id < f ? (h < 7 ? "youngBeech" : des > 0.55 ? "beechDeep" : "beechEdge") : (id - f) / (1 - f) < (l.y > -430 ? 0.38 : 0.08) ? "larch" : h < 6 ? "youngSpruce" : (des > 0.6 && l.y < -430) || (reteta.jnepenis && d && d.d < 9 && h > 9) ? "spruceDeep" : "spruceEdge";
+    const id = rnd(), tufa = l.y > JNEPENI, jos = tufa || (h <= 3.4 && id < 0.65), p = padure(x, z).des, f = PRIMAVARA ? fagi(l.y) : fag(l.y), des = sigur || !d ? p : Math.max(p, 0.5 * f);
+    const kind: TallTree["kind"] = PRIMAVARA && jos ? (rnd() < f ? "youngBeech" : "youngSpruce") : jos ? (l.y < -330 && !tufa ? "youngBeech" : "mugo") : MOLIDIS && !(PRIMAVARA && id < f) ? (h < 6 ? "youngSpruce" : des > 0.5 ? "spruceDeep" : "spruceEdge") : id < f ? (h < 7 ? "youngBeech" : des > 0.55 ? "beechDeep" : "beechEdge") : (id - f) / (1 - f) < (l.y > -430 ? 0.38 : 0.08) ? "larch" : h < 6 ? "youngSpruce" : (des > 0.6 && l.y < -430) || (reteta.jnepenis && d && d.d < 9 && h > 9) ? "spruceDeep" : "spruceEdge";
     const k = `${Math.floor(x / CEL)},${Math.floor(z / CEL)}`; pusi.get(k)?.push([x, z]) ?? pusi.set(k, [[x, z]]);
-    t.push({ x, z, h: tufa ? (1 + 0.9 * id) * (reteta.jnepenis?.inalt ?? 1) : jos ? 1.5 + id : h * (0.92 + 0.25 * rnd()), y: l.y, kind, deep: Math.max(0.15, Math.min(0.85, des * 0.9 * (MOLIDIS ? 1 : smooth(-300, -450, l.y)))), id: rnd() });
+    t.push({ x, z, h: tufa ? (1 + 0.9 * id) * (reteta.jnepenis?.inalt ?? 1) : jos ? 1.5 + id : h * (0.92 + 0.25 * rnd()), y: l.y - (PRIMAVARA ? 0.3 : 0), kind, deep: Math.max(0.15, Math.min(0.85, des * (PRIMAVARA ? 0.5 : 0.9) * (MOLIDIS ? 1 : smooth(-300, -450, l.y)))), id: rnd() });
   };
   // arborii cu semn stau exact unde se vede marcajul în video
   for (const [s, l] of MARCAJE) if (l > TRUNCHI / 2) { const q = langa(s, l - TRUNCHI); pune(q.x, q.z, 17, true); }
@@ -40,7 +41,7 @@ export function arbori(): TallWoods {
   // mai departe, după cât de deasă e pădurea; în codru nu se vede dincolo de primii arbori, în gol da
   const vazut = new Set<string>();
   for (let s = 0; s < S_MAX; s += 24) {
-    const p = punct(s), R = MOLIDIS ? (padure(p.x, p.z).des > 0.5 ? 110 : 200) : p.y > -250 ? 250 : p.y > -440 ? 170 : 105, pas = MOLIDIS ? 4.4 : 5.5;
+    const p = punct(s), R = MOLIDIS ? (padure(p.x, p.z).des > 0.5 ? 110 : 200) : p.y > -250 ? 250 : p.y > -440 ? 170 : 105, pas = PRIMAVARA ? 5.1 : MOLIDIS ? 4.4 : 5.5;
     for (let j = Math.floor((p.z - R) / pas); j <= (p.z + R) / pas; j++) for (let i = Math.floor((p.x - R) / pas); i <= (p.x + R) / pas; i++) {
       const d = Math.hypot(i * pas - p.x, j * pas - p.z), k = `${i},${j}`; if (d > R || d < 26 || vazut.has(k) || (d > 100 && (i + j) & 1 && p.y <= JNEPENI)) continue; vazut.add(k);
       const x = (i + rnd() * 0.9) * pas, z = (j + rnd() * 0.9) * pas, c = padure(x, z), a = aproape(x, z); if (rnd() > c.des * 1.05 || (c.h < 3 && cota(x, z) <= JNEPENI) || (a && a.d < 23 && rnd() < 0.6)) continue;
@@ -52,6 +53,9 @@ export function arbori(): TallWoods {
   (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[1]!.forEach((m) => m.color.setRGB(0.5, 0.52, 0.5));
   // fagul e crud în builder; aici e sfârșit de vară
   (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[0]!.forEach((m) => m.color.setRGB(0.66, 0.64, 0.6));
+  if (PRIMAVARA) { // fagii sunt goi, iar prin crengile lor ajunge lumina până jos
+    cod.setLeaves({ leaf: 1, rust: 0, fallen: 1 }); (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[0]!.forEach((m) => { m.color.setRGB(0.98, 0.86, 0.68); const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(m, s, r); crengi(s); }; });
+  }
   return cod;
 }
 
@@ -126,7 +130,7 @@ export function iarba(g: THREE.Group, timp: { value: number }): (v: Verdeata) =>
     const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.38 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.uT = timp;
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aLoc; attribute vec4 aFel; uniform float uT; varying float vSus; varying float vUsc; varying float vFl;")
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aLoc; attribute vec4 aFel; uniform float uT; varying float vSus; varying float vUsc; varying float vFl;" + (PRIMAVARA ? " varying float vCota;" : ""))
         .replace("#include <uv_vertex>", `#include <uv_vertex>
         vMapUv = (vec2(mod(aFel.z, ${col}.0), floor(aFel.z / ${col}.0)) + vec2(uv.x, ${frunze ? "uv.y * 0.99" : "1.0 - uv.y * 0.99"})) / vec2(${col}.0, ${ran}.0);`)
         .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize(vec3(0.25 * cos(aFel.y), 1.0, 0.25 * sin(aFel.y)));")
@@ -134,12 +138,12 @@ export function iarba(g: THREE.Group, timp: { value: number }): (v: Verdeata) =>
         float tr = aFel.y + position.z * 1.5708, d = distance(cameraPosition, aLoc.xyz), k = 1.0 - smoothstep(34.0, 58.0, d + 14.0 * fract(aFel.w * 91.7));
         vec2 cul = vec2(cos(aFel.y * 3.0), sin(aFel.y * 3.0)) * ${frunze ? "0.14" : "0.42"}; float v = sin(uT * 1.6 + aLoc.x * 0.5 + aLoc.z * 0.4) + 0.4 * sin(uT * 3.9 + aFel.y * 5.0);
         vec3 transformed = aLoc.xyz + vec3(cos(tr) * position.x * aFel.x, position.y * aLoc.w * k, sin(tr) * position.x * aFel.x) + vec3(cul.x + 0.07 * v, -0.25, cul.y + 0.05 * v) * position.y * position.y * aLoc.w * k;
-        vSus = position.y; vUsc = aFel.w; vFl = step(3.5, aFel.z);`);
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vSus; varying float vUsc; varying float vFl;")
+        vSus = position.y; vUsc = aFel.w; vFl = step(3.5, aFel.z);${PRIMAVARA ? " vCota = aLoc.y;" : ""}`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vSus; varying float vUsc; varying float vFl;" + (PRIMAVARA ? " varying float vCota;" : ""))
         .replace("#include <map_fragment>", frunze ? `vec4 t = texture2D(map, vMapUv); diffuseColor.a *= t.a; diffuseColor.rgb = t.rgb * mix(0.3, 0.8, vSus) * (0.75 + 0.4 * vUsc);` : `vec4 t = texture2D(map, vMapUv); diffuseColor.a *= t.a;
         float fl = smoothstep(-0.12, -0.03, max(t.r, t.b) - t.g);
         vec3 fir = mix(vec3(0.115, 0.175, 0.035), vec3(0.27, 0.275, 0.09), vUsc * 0.8 + 0.2 * vSus) * (0.32 + 1.5 * t.g) * mix(0.5, 1.2, vSus);
-        ${VREME.toamna > 0 ? `fir = mix(fir, mix(vec3(0.165, 0.112, 0.036), vec3(0.39, 0.298, 0.130), vUsc * 0.75 + 0.25 * vSus) * (0.35 + 1.45 * t.g) * mix(0.5, 1.15, vSus), ${VREME.toamna.toFixed(2)});` : ""}
+        ${VREME.toamna > 0 ? `fir = mix(fir, mix(vec3(0.165, 0.112, 0.036), vec3(0.39, 0.298, 0.130), vUsc * 0.75 + 0.25 * vSus) * (0.35 + 1.45 * t.g) * mix(0.5, 1.15, vSus), ${uscat(VREME.toamna, "vCota")});` : ""}
         diffuseColor.rgb = mix(fir, mix(vec3(0.34, 0.29, 0.15) * (0.6 + 0.9 * t.g), t.rgb * 0.95, vFl), fl);`)
         .replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
     };
@@ -233,11 +237,11 @@ export function marcaje(g: THREE.Group) {
     const n = h.face!.normal.clone().transformDirection(b.matrixWorld), f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), semn); f.position.copy(h.point).addScaledVector(n, 0.05); f.lookAt(f.position.clone().sub(dir).lerp(f.position.clone().add(n), 0.5)); g.add(f);
   }
   const lemn = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.8 }), negru = new THREE.MeshStandardMaterial({ color: 0x26241f, roughness: 0.8 });
-  const placa = (text: string, sub: string) => { const c = document.createElement("canvas"); c.width = 512; c.height = 128; const x = c.getContext("2d")!; x.fillStyle = "#f1efe6"; x.fillRect(0, 0, 512, 128); semnul(x, 15, 24, 80, reteta.semnStalpi); x.fillStyle = "#1a1a18"; x.font = "600 50px Sora, sans-serif"; x.fillText(text, 122, 62); x.font = "500 34px Manrope, sans-serif"; x.fillText(sub, 122, 106); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); };
+  const placa = (text: string, sub: string, semn = reteta.semnStalpi) => { const c = document.createElement("canvas"); c.width = 512; c.height = 128; const x = c.getContext("2d")!; x.fillStyle = "#f1efe6"; x.fillRect(0, 0, 512, 128); semnul(x, 15, 24, 80, semn); x.fillStyle = "#1a1a18"; x.font = "600 50px Sora, sans-serif"; x.fillText(text, 122, 62); x.font = "500 34px Manrope, sans-serif"; x.fillText(sub, 122, 106); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); };
   STALPI.forEach(([s, l, sageti]) => {
     const q = langa(s, l), y = cota(q.x, q.z), st = new THREE.Group(); st.position.set(q.x, y, q.z);
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 8), i % 2 ? negru : lemn); m.position.y = 0.26 + i * 0.52; m.castShadow = true; st.add(m); }
-    sageti.forEach(([a, b, u], i) => { const f = placa(a, b), m = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.23, 0.025), [negru, negru, negru, negru, f, f]); m.position.set(0.3, 2.3 - i * 0.28, 0); m.castShadow = true; const h = new THREE.Group(); h.rotation.y = Math.atan2(q.p.tx, q.p.tz) + u; h.add(m); st.add(h); });
+    sageti.forEach(([a, b, u, semn], i) => { const f = placa(a, b, semn), m = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.23, 0.025), [negru, negru, negru, negru, f, f]); m.position.set(0.3, 2.3 - i * 0.28, 0); m.castShadow = true; const h = new THREE.Group(); h.rotation.y = Math.atan2(q.p.tx, q.p.tz) + u; h.add(m); st.add(h); });
     g.add(st);
   });
 }
