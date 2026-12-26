@@ -26,11 +26,11 @@ async function traseul(nume) {
   if (reteta.id !== nume) throw new Error(`${nume}.ts are id „${reteta.id}”`);
   return { ...JSON.parse(readFileSync(path.join(aici, `date/${nume}.json`), "utf8")), reteta };
 }
-/** Ce trebuie hărții ca să deseneze bucata: poteca din metru în metru rotund, din 4 în 4 m, în [lon, lat]. */
-function peHarta({ reteta: r, origine: [lon, lat], s0, poteca }) {
-  const b = Buffer.from(poteca, "base64"), a = new Int16Array(b.buffer, b.byteOffset, b.length / 2), kx = 111320 * Math.cos((lat * Math.PI) / 180), linie = [];
-  for (let s = 0; s <= r.lungime; s += 4) { const i = ((s + s0) / 2) * 3; linie.push([+(lon + a[i] / 10 / kx).toFixed(6), +(lat - a[i + 1] / 10 / 111320).toFixed(6)]); }
-  return { id: r.id, motor: r.motor ?? 1, nume: r.nume, descriere: r.descriere, lungime: r.lungime, pas: 4, sensuri: r.sensuri.map((x) => x.nume), periculoase: r.periculoase, locuri: r.locuri, linie };
+/** Ce trebuie hărții ca să deseneze bucata: poteca din 4 în 4 m (din 8 în 8 la cele de peste 8 km), în [lon, lat]. */
+function peHarta({ reteta: r, origine: [lon, lat], s0, poteca, lung }) {
+  const b = Buffer.from(poteca, "base64"), a = lung ? new Int32Array(b.buffer, b.byteOffset, b.length / 4) : new Int16Array(b.buffer, b.byteOffset, b.length / 2), pas = r.lungime > 8000 ? 8 : 4, kx = 111320 * Math.cos((lat * Math.PI) / 180), linie = [];
+  for (let s = 0; s <= r.lungime; s += pas) { const i = ((s + s0) / 2) * 3; linie.push([+(lon + a[i] / 10 / kx).toFixed(6), +(lat - a[i + 1] / 10 / 111320).toFixed(6)]); }
+  return { id: r.id, motor: r.motor ?? 1, nume: r.nume, descriere: r.descriere, lungime: r.lungime, pas, sensuri: r.sensuri.map((x) => x.nume), periculoase: r.periculoase, locuri: r.locuri, linie };
 }
 const pagina = (titlu, cautare, fonturi, cod) => readFileSync(path.join(aici, "pagina.html"), "utf8").replace("<!--TITLU-->", titlu).replace("<!--CAUTARE-->", cautare).replace("<!--FONTURI-->", fonturi).replace("<!--COD-->", () => cod);
 

@@ -3,6 +3,7 @@
 import { seeded } from "@/three/seeded";
 import { bucata, IARBA, PLANTE, TURNURI, VREME, type FelPlanta } from "./reteta";
 import { albul, aproape, clamp, cota, CU_PIATRA, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, zgomot } from "./teren";
+import { traseu } from "./traseu";
 
 /** aSp = (potecă, stâncă, pământ, pietriș); aSq = (frunze moarte, albie, lespede netedă, pământ galben) */
 export interface Plasa { p: Float32Array; n: Int8Array; s: Uint8Array; q: Uint8Array; i: Uint16Array | Uint32Array; umbra?: undefined }
@@ -33,7 +34,7 @@ export function bloc(x0: number, z0: number, departat: boolean): Plasa {
 }
 
 /** O fâșie din munții mai apropiați, la 12 m pe punct, pusă sub terenul amănunțit. */
-export const FASII = 9, ZP = 12, ZX = Math.floor((NEAR.x1 - NEAR.x0) / ZP), ZZ = Math.floor((NEAR.z1 - NEAR.z0) / ZP);
+export const FASII = 9, ZP = traseu.lung ? 24 : 12, ZX = Math.floor((NEAR.x1 - NEAR.x0) / ZP), ZZ = Math.floor((NEAR.z1 - NEAR.z0) / ZP);
 export function zare(k: number): { p: Float32Array; i: Uint32Array } {
   const a = Math.floor((ZX * k) / FASII), b = Math.floor((ZX * (k + 1)) / FASII), w = b - a + 1, p = new Float32Array(w * (ZZ + 1) * 3), ix = new Uint32Array((w - 1) * ZZ * 6); let n = 0;
   for (let j = 0; j <= ZZ; j++) for (let i = 0; i < w; i++) {

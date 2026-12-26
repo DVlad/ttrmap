@@ -6,16 +6,16 @@ from scipy.ndimage import map_coordinates,gaussian_filter1d,maximum_filter
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from PIL import Image
-# originea scenei: cotele și metrii stau pe 16 biți (±3,2 km), deci un traseu din altă parte a muntelui își are originea lui
-LON0,LAT0={'batrana-strunga':(25.4125,45.406),'belvedere-polite':(25.4062,45.446),'scara-tiganesti':(25.435,45.462),'jepii-mari':(25.505,45.394)}.get(os.path.basename(sys.argv[0])[:-3],(25.4878,45.4089));KY=111320.;KX=KY*math.cos(math.radians(LAT0));E0=1900
+# originea scenei: cotele și metrii stau pe 16 biți (±3,2 km), deci un traseu din altă parte a muntelui își are originea lui: ORIGINE=(lon,lat), scrisă înainte de `from comun import *`
+LON0,LAT0=getattr(sys.modules['__main__'],'ORIGINE',None) or {'batrana-strunga':(25.4125,45.406),'belvedere-polite':(25.4062,45.446),'scara-tiganesti':(25.435,45.462),'jepii-mari':(25.505,45.394)}.get(os.path.basename(sys.argv[0])[:-3],(25.4878,45.4089));KY=111320.;KX=KY*math.cos(math.radians(LAT0));E0=1900
 W=sys.argv[1]+'/'
 z=np.load(W+'dem.npz');dem=z['a'].astype(float);ti=~rasterio.Affine(*z['t'])
 def H(x,zz,o=3):
     lon=LON0+x/KX;lat=LAT0-zz/KY;c,r=ti*(lon,lat);return map_coordinates(dem,[r-.5,c-.5],order=o,mode='nearest')
 dist=lambda P:np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]
-def linie(puncte,de_la=None):
-    """Linia marcată din harta aplicației care are atâtea puncte (și începe lângă `de_la`, dacă sunt mai multe), în metrii scenei."""
-    l,=[l['c'] for l in json.load(open(W+'pachete/bucegi-marcaje.json'))['linii'] if len(l['c'])==puncte and (not de_la or math.dist(l['c'][0],de_la)<1e-4)]
+def linie(puncte,de_la=None,masiv='bucegi'):
+    """Linia marcată din harta aplicației, din pachetul unui masiv, care are atâtea puncte (și începe lângă `de_la`, dacă sunt mai multe), în metrii scenei."""
+    l,=[l['c'] for l in json.load(open(W+f'pachete/{masiv}-marcaje.json'))['linii'] if len(l['c'])==puncte and (not de_la or math.dist(l['c'][0],de_la)<1e-4)]
     return np.array([[(a-LON0)*KX,-(b-LAT0)*KY] for a,b in l])
 def iso(v):
     """Cea mai apropiată cotă care doar coboară (regresie izotonică)."""
@@ -41,12 +41,12 @@ def sat(x0,z0,lx,lz,n,m):
 def jpg(a,q=80):
     f=io.BytesIO();Image.fromarray(a).save(f,'JPEG',quality=q);return base64.b64encode(f.getvalue()).decode()
 b64=lambda a:base64.b64encode(a.tobytes()).decode();b16=lambda a,m:b64(np.round(a*m).astype('<i2'))
-def scrie(nume,s0,X,Z,y,rau,near,coroane,cx,poza,golul=None,jnepeni=None,piatra=None,taie=None):
-    """near = (x0, z0, nx, nz), relieful fin; coroane = (x0, z0, nx, nz), pe celule de 10 m; cx = mijlocul munților de departe; poza = mărimea pozei apropiate; golul = altitudinea de la care harta coroanelor nu mai are arbori, ci stânci luate drept arbori; jnepeni(x, z) = unde sunt tufe, iar piatra(x, z) = câtă stâncă albă e la zi (0–1), amândouă citite din satelit; taie(x, z, y) = relieful fin, corectat unde se știe că e mai abrupt."""
-    NX0,NZ0,nx,nz=near;CX0,CZ0,cn,cm=coroane
+def scrie(nume,s0,X,Z,y,rau,near,coroane,cx,poza,golul=None,jnepeni=None,piatra=None,taie=None,lung=False,far=(6000,201)):
+    """near = (x0, z0, nx, nz), relieful fin; coroane = (x0, z0, nx, nz), pe celule de 10 m; cx = mijlocul munților de departe; poza = mărimea pozei apropiate; golul = altitudinea de la care harta coroanelor nu mai are arbori, ci stânci luate drept arbori; jnepeni(x, z) = unde sunt tufe, iar piatra(x, z) = câtă stâncă albă e la zi (0–1), amândouă citite din satelit; taie(x, z, y) = relieful fin, corectat unde se știe că e mai abrupt; lung = traseu de peste 6 km de la un capăt la altul (32 de biți, relieful fin din 20 în 20 m); far = (jumătatea laturii, câte puncte) la munții de departe."""
+    NP=20 if lung else 15;b32=lambda a,m:b64(np.round(a*m).astype('<i4'));loc=b32 if lung else b16;R,nf=far;NX0,NZ0,nx,nz=near;CX0,CZ0,cn,cm=coroane
     near=grid((NX0+np.arange(nx)*NP,NZ0+np.arange(nz)*NP))
     if taie:near=taie(*np.meshgrid(NX0+np.arange(nx)*NP,NZ0+np.arange(nz)*NP),near)
-    g=np.linspace(-6000,6000,201);far=grid((g+cx,g))
+    g=np.linspace(-R,R,nf);far=grid((g+cx,g))
     # arborii: coroanele mai înalte de 3 m din harta de 1 m; lângă potecă unul câte unul, mai departe doar cât de înaltă și deasă e pădurea
     xx,zz=np.meshgrid(CX0+1+2.*np.arange(cn*5),CZ0+1+2.*np.arange(cm*5));c=C(xx,zz)
     if golul:c=np.where(H(xx,zz,1)>golul,0,c)
@@ -65,8 +65,9 @@ def scrie(nume,s0,X,Z,y,rau,near,coroane,cx,poza,golul=None,jnepeni=None,piatra=
         if occ[a,b]:continue
         pus.append((xx[0,b]+rng.uniform(-1,1),zz[a,0]+rng.uniform(-1,1),2.));occ[max(0,a-1):a+2,max(0,b-1):b+2]=1
     pus=np.array(pus);print('copaci lângă potecă',len(pus),'celule cu pădure',(cor>0).sum())
-    sf=sat(cx-6000,-6000,12000,12000,768,768);sn=sat(NX0,NZ0,(nx-1)*NP,(nz-1)*NP,*poza)
-    out=dict(origine=[LON0,LAT0],e0=E0,s0=s0,poteca=b16(np.c_[X,Z,(y-E0)],10),rau=b16(np.c_[rau[0],rau[1],rau[2]-E0],10) if rau else '',near=dict(x0=NX0,z0=NZ0,pas=NP,nx=nx,nz=nz,d=b16(near,10)),far=dict(half=6000,n=201,cx=cx,d=b16(far,4)),
-      copaci=b16(pus,10),coroane=dict(x0=CX0,z0=CZ0,pas=10,nx=cn,nz=cm,d=b64(cor)),satF=jpg(sf),satN=jpg(sn,85))
+    sf=sat(cx-R,-R,2*R,2*R,768,768);sn=sat(NX0,NZ0,(nx-1)*NP,(nz-1)*NP,*poza)
+    out=dict(origine=[LON0,LAT0],e0=E0,s0=s0,poteca=loc(np.c_[X,Z,(y-E0)],10),rau=loc(np.c_[rau[0],rau[1],rau[2]-E0],10) if rau else '',near=dict(x0=NX0,z0=NZ0,pas=NP,nx=nx,nz=nz,d=b16(near,10)),far=dict(half=R,n=nf,cx=cx,d=b16(far,4)),
+      copaci=loc(pus,10),coroane=dict(x0=CX0,z0=CZ0,pas=10,nx=cn,nz=cm,d=b64(cor)),satF=jpg(sf),satN=jpg(sn,85))
     if piatra:X_,Z_=np.meshgrid(CX0+5+10.*np.arange(cn),CZ0+5+10.*np.arange(cm));out['piatra']=b64(np.round(piatra(X_,Z_).clip(0,1)*255).astype('u1'))
+    if lung:out['lung']=True
     json.dump(out,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),nume+'.json'),'w'));print({k:len(v if isinstance(v,str) else str(v))//1000 for k,v in out.items()})

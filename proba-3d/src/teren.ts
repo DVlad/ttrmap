@@ -3,6 +3,8 @@ import { bucata, COASTA, CODRU, TURNURI, MOLIDIS, JNEPENI, reteta, FALEZA, FETE,
 import { traseu as date } from "./traseu";
 
 const octeti = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }, oct = (b: string) => new Int16Array(octeti(b).buffer);
+/** Locuri din scenă: pe 32 de biți la traseele lungi. */
+const locuri = (b: string) => (date.lung ? new Int32Array(octeti(b).buffer) : oct(b));
 export const E0 = date.e0;
 /** Din metrii scenei în [lon, lat]. */
 export const inLume = (x: number, z: number): [number, number] => [date.origine[0] + x / (111320 * Math.cos((date.origine[1] * Math.PI) / 180)), date.origine[1] - z / 111320];
@@ -10,7 +12,7 @@ export const SAT = { departe: `data:image/jpeg;base64,${date.satF}`, aproape: `d
 export const FAR = { half: date.far.half, n: date.far.n, cx: date.far.cx, h: Float32Array.from(oct(date.far.d), (v) => v / 4) };
 /** Dreptunghiul cu relief mai fin și cu detalii; în afara lui rămân doar munții de departe. */
 export const NEAR = { ...date.near, x1: date.near.x0 + (date.near.nx - 1) * date.near.pas, z1: date.near.z0 + (date.near.nz - 1) * date.near.pas, h: Float32Array.from(oct(date.near.d), (v) => v / 10) };
-export const COPACI = (() => { const a = oct(date.copaci); return Array.from({ length: a.length / 3 }, (_, i) => ({ x: a[i * 3]! / 10, z: a[i * 3 + 1]! / 10, h: a[i * 3 + 2]! / 10 })); })();
+export const COPACI = (() => { const a = locuri(date.copaci); return Array.from({ length: a.length / 3 }, (_, i) => ({ x: a[i * 3]! / 10, z: a[i * 3 + 1]! / 10, h: a[i * 3 + 2]! / 10 })); })();
 
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -55,7 +57,7 @@ const PAS = 0.5;
 export const S_MIN = -date.s0;
 const PUNCTE: Punct[] = [];
 {
-  const a = oct(date.poteca), n = a.length / 3, P = (i: number, k: number) => a[clamp(i, 0, n - 1) * 3 + k]! / 10;
+  const a = locuri(date.poteca), n = a.length / 3, P = (i: number, k: number) => a[clamp(i, 0, n - 1) * 3 + k]! / 10;
   for (let s = 0; s <= (n - 1) * 2; s += PAS) {
     const i = Math.floor(s / 2), t = s / 2 - i;
     const v = [0, 1, 2].map((k) => { const [p, q, r, w] = [P(i - 1, k), P(i, k), P(i + 1, k), P(i + 2, k)]; return q + 0.5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - w + t * (3 * (q - r) + w - p))); });
@@ -97,7 +99,7 @@ function depanat(x: number, z: number) {
 }
 
 // ---------- râul ----------
-export const RAU = (() => { const a = oct(date.rau); return Array.from({ length: a.length / 3 }, (_, i) => ({ x: a[i * 3]! / 10, z: a[i * 3 + 1]! / 10, y: a[i * 3 + 2]! / 10 })).map((p, i) => ({ ...p, x: p.x + 1.1 * zgomot(i * 0.43, 2.5), z: p.z + 1.1 * zgomot(i * 0.43, 6.5) })); })();
+export const RAU = (() => { const a = locuri(date.rau); return Array.from({ length: a.length / 3 }, (_, i) => ({ x: a[i * 3]! / 10, z: a[i * 3 + 1]! / 10, y: a[i * 3 + 2]! / 10 })).map((p, i) => ({ ...p, x: p.x + 1.1 * zgomot(i * 0.43, 2.5), z: p.z + 1.1 * zgomot(i * 0.43, 6.5) })); })();
 /** jumătate din lățimea albiei: crește spre vale */
 export const latRau = (i: number) => { const a = RAU[Math.floor(i)]!, b = RAU[Math.floor(i) + 1] ?? a, cade = smooth(1.6, 3.2, a.y - b.y); return (1.1 + (1.9 * i) / RAU.length) * (1 + 0.35 * zgomot(i * 0.31, 8.5)) * (1 - 0.55 * cade); }; // unde cade pe perete, firul se strânge
 const CA = 40, grilaA = new Map<number, number[]>();
