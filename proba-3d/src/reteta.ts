@@ -72,8 +72,10 @@ export interface Reteta {
   lumina?: { piatra: number; straturi: number; pietris: number; privireHau: number; ceata: number; deJos: number };
   /** jaloane de iarnă: stâlpi înalți, subțiri: [s, lateral, înălțime] */
   jaloane?: [s: number, lateral: number, h: number][];
-  /** stânci înalte, cu pereți drepți: [s, lateral, cât de lungă pe direcția potecii, cât de groasă, cât urcă peste potecă, cât de ascuțită 0–1, cu zăpadă pe polițe] */
-  turnuri?: [s: number, lateral: number, lung: number, gros: number, h: number, ascutit?: number, nins?: true][];
+  /** stânci înalte, cu pereți drepți: [s, lateral, cât de lungă pe direcția potecii, cât de groasă, cât urcă peste potecă (la colt: peste pământul de sub ea), cât de ascuțită 0–1, true = cu zăpadă pe polițe, colt = colțuroasă, tăiată în fețe drepte, perete = la fel, dar cu zăpadă] */
+  /** versantul abrupt de deasupra potecii, pe care relieful de 30 m îl face coamă: în fiecare loc, de la câți metri începe, cât urcă la metru, la câți metri de acolo e creasta și cât se simte (0–1); începe și se termină cu 0 */
+  coasta?: [s: number, picior: number, panta: number, creasta: number, tare: number][];
+  turnuri?: [s: number, lateral: number, lung: number, gros: number, h: number, ascutit?: number, fel?: true | "colt" | "perete"][];
   /** steagul cu tăbliță de pe vârf: [s, lateral, numele, altitudinea] */
   steag?: [s: number, lateral: number, nume: string, alt: string];
   /** rădăcini peste potecă: [de la, până la, câte] */
@@ -81,7 +83,7 @@ export interface Reteta {
 }
 export const { reteta } = traseu;
 export const MOLIDIS = !!reteta.molidis;
-export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
+export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], coasta: COASTA = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
 
 /** metrul din potecă → secunda din video */
 export function secunda(s: number): number {

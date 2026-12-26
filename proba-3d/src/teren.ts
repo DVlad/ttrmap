@@ -1,5 +1,5 @@
 // Terenul: relieful Copernicus (30 m) netezit, adus la cota potecii și tăiat după ea, plus denivelările mici inventate.
-import { bucata, CODRU, MOLIDIS, JNEPENI, reteta, FALEZA, FETE, HAURI, PERETI as ZIDURI, SUS } from "./reteta";
+import { bucata, COASTA, CODRU, TURNURI, MOLIDIS, JNEPENI, reteta, FALEZA, FETE, HAURI, PERETI as ZIDURI, SUS } from "./reteta";
 import { traseu as date } from "./traseu";
 
 const octeti = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }, oct = (b: string) => new Int16Array(octeti(b).buffer);
@@ -156,6 +156,25 @@ function faleza(x: number, z: number) {
   return { d: lat - a * (4 * zgomot(x * 0.09, z * 0.09) + 1.8 * zgomot(x * 0.3, z * 0.3)), h: (sh / sw) * (lat > 0 ? smooth(0, 0.7, semn / lat) : 1) * (0.85 + 0.35 * zgomot(x * 0.06, z * 0.06)), a };
 }
 
+/** Versantul de deasupra potecii: urcă drept până la creastă, apoi coboară pe partea cealaltă. */
+const VERSANTE = COASTA.map((_, i) => i).filter((i) => COASTA[i]![4] === 0 && COASTA[i + 1]?.[4]).map((i) => { // de la un zero la următorul
+  const COASTE = COASTA.slice(i, COASTA.findIndex((q, j) => j > i && q[4] === 0) + 1), s0 = COASTE[0]![0], s1 = COASTE.at(-1)![0], n = Math.round((s1 - s0) / 2);
+  const p = Array.from({ length: n + 1 }, (_, i) => { const s = s0 + ((s1 - s0) * i) / n, j = clamp(COASTE.findIndex((q) => q[0] >= s), 1, COASTE.length - 1), a = COASTE[j - 1]!, b = COASTE[j]!, k = smooth(a[0], b[0], s), q = punct(s); return { x: q.x, z: q.z, y: q.y, v: [1, 2, 3, 4].map((e) => lerp(a[e]!, b[e]!, k)), nx: q.tz * q.sus, nz: -q.tx * q.sus }; });
+  return { p, c: cutie(p, 90) };
+});
+/** Cota versantului într-un loc și cât se simte; null dincolo de el. */
+function versant(VERSANT: (typeof VERSANTE)[number], x: number, z: number): { y: number; tare: number } | null {
+  if (!inCutie(VERSANT.c, x, z)) return null;
+  const { p } = VERSANT, v = [0, 0, 0, 0]; let d2 = 90 * 90, semn = 0, y = 0, w = 0;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i]!, b = p[i + 1]!, ux = b.x - a.x, uz = b.z - a.z, k = clamp(((x - a.x) * ux + (z - a.z) * uz) / (ux * ux + uz * uz), 0, 1), dx = x - a.x - ux * k, dz = z - a.z - uz * k, e = dx * dx + dz * dz, g = 1 / (e + 2) ** 2;
+    w += g; y += g * lerp(a.y, b.y, k); for (let j = 0; j < 4; j++) v[j]! += g * lerp(a.v[j]!, b.v[j]!, k); if (e < d2) { d2 = e; semn = dx * lerp(a.nx, b.nx, k) + dz * lerp(a.nz, b.nz, k); }
+  }
+  const d = Math.sqrt(d2), [picior, panta, creasta, tare] = v.map((q) => q / w) as [number, number, number, number], u = d - picior - smooth(3, 14, d) * 1.6 * zgomot(x * 0.11, z * 0.11); if (semn <= 0.6 * d || u <= 0) return null;
+  const sus = creasta * (1 + 0.22 * zgomot(x * 0.045, z * 0.045)), urca = panta * (u < sus ? u - (u * u) / (sus * 6) : (sus * 5) / 6 - 0.8 * (u - sus) - (0.02 * (u - sus) ** 2)); // se domolește puțin spre creastă
+  return { y: y / w + urca * (0.92 + 0.16 * zgomot(x * 0.07 + 5, z * 0.07)) + smooth(2, 9, u) * (0.7 * zgomot(x * 0.21, z * 0.21) + 0.3 * zgomot(x * 0.6, z * 0.6)), tare: tare * smooth(0.6, 0.85, semn / (d || 1)) };
+}
+
 // ---------- hăurile de sub zonele cu lanț ----------
 const hauri = HAURI.map(([de, la, buza, h, panta, stanca, ravena]) => ({ de, la, buza, h, panta, stanca, ravena,
   linie: PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((q, i) => i % 3 === 0 && q.s >= de && q.s <= la),
@@ -246,6 +265,7 @@ export function loc(x: number, z: number): Loc {
     const a = q.aproape, g = 1.6 + 2.4 * a, k = smooth(0, g, c.d) * (1 - smooth(g + 3, 42, c.d)); y += c.cat * k * smooth(0.6 + 4.4 * a, 1.8 + 9.2 * a, d);
     sta = Math.max(sta, smooth(-0.6, 0.6, c.d) * (1 - smooth(g + 0.2, g + 3, c.d)) * smooth(1.5, 5, c.cat));
   }
+  for (const v of VERSANTE) { const q = versant(v, x, z); if (q && q.y > y) y = lerp(y, q.y, q.tare); }
   const fz = faleza(x, z); let coloane = 0; // faleza e în coloane, nu în polițe
   if (fz) { coloane = 0.8 * smooth(-2, 1, fz.d) * (1 - smooth(8, 16, fz.d)); const g = 1.6 + 2.4 * fz.a; y += fz.h * smooth(0, g, fz.d) * (1 - smooth(30, 125, fz.d)) * smooth(0.6 + 4.4 * fz.a, 1.8 + 9.2 * fz.a, d); sta = Math.max(sta, smooth(-0.6, 0.6, fz.d) * (1 - smooth(g + 0.2, g + 3, fz.d)) * smooth(1.5, 5, fz.h)); }
   // panta reliefului, pe 6 m: ce e abrupt e stâncă; în pădure pământul se ține și pe pante mai mari
@@ -295,7 +315,7 @@ export function loc(x: number, z: number): Loc {
       if (n.s < de - 4 || n.s > la + 4 || n.lat < l0 - 2 || n.lat > l1 + 2) continue;
       const m = 0.9 * zgomot(x * 0.5, z * 0.5), k2 = tare * smooth(de - 4, de + 3, n.s + m * 2) * (1 - smooth(la - 3, la + 4, n.s + m * 2)) * smooth(l0 - 1, l0 + 0.6, n.lat + m) * (1 - smooth(l1 - 0.6, l1 + 1.4, n.lat + m));
       if (fel === "neted") { neted = Math.max(neted, k2); sta = Math.max(sta, k2 * (1 - 0.35 * pot)); } else if (fel === "galben") { galben = Math.max(galben, k2); pam = Math.max(pam, k2 * (1 - pot)); }
-      else if (fel === "grohotis") { albie = Math.max(albie, k2 * 0.8 * (1 - pot)); y += k2 * (1 - pot) * 0.2 * Math.abs(zgomot(x * 1.3, z * 1.3)); } else if (fel === "pamant") pam = Math.max(pam, k2 * (1 - pot));
+      else if (fel === "grohotis") { albie = Math.max(albie, k2 * 0.8 * (1 - pot * (TURNURI.length ? 0.35 : 1))); y += k2 * (1 - pot) * 0.2 * Math.abs(zgomot(x * 1.3, z * 1.3)); } else if (fel === "pamant") pam = Math.max(pam, k2 * (1 - pot));
       else { // zăpada stă în petice, mai puțină pe unde s-a călcat
         const petic = smooth(-0.16, 0.16, 0.75 * zgomot(x * 0.17 + 3, z * 0.17) + 0.4 * zgomot(x * 0.6, z * 0.6 + 8) + 1.5 * tare - 0.75) * (k2 / tare) * (1 - pot * (0.45 + 0.4 * zgomot(x * 1.9, z * 1.9))); galben = Math.max(galben, petic); y += 0.1 * petic * (1 - 0.6 * pot); pam *= 1 - petic; }
     }

@@ -116,6 +116,13 @@ export function materialPamant() {
         ${MOLIDIS ? "frunze = mix(frunze, vec3(0.06, 0.095, 0.02) * (0.6 + 0.8 * c.b), smoothstep(0.42, 0.62, b.r * 0.55 + e.r * 0.45) * smoothstep(0.35, 0.6, a.b) * 0.8); // mușchi și măcriș\n        frunze = mix(frunze, mix(vec3(0.018, 0.032, 0.013), vec3(0.04, 0.062, 0.022), a.b), smoothstep(55.0, 130.0, length(vViewPosition))); // de departe se văd coroanele, nu pământul" : ""}
         vec3 galben = mix(vec3(0.24, 0.17, 0.09), vec3(0.42, 0.32, 0.18), a.r) * (0.7 + 0.6 * c.b) * mix(0.75, 1.1, b.r) * mix(0.8, 1.1, texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.1) * 0.35).b);
         vec3 prund = mix(vec3(0.165, 0.155, 0.135), mix(vec3(0.20, 0.195, 0.175), vec3(0.43, 0.42, 0.385), pm.a), smoothstep(0.04, 0.34, pm.g) * 0.8 + 0.1); prund = mix(prund, vec3(0.36, 0.35, 0.32) * (0.5 + 0.75 * pp.a), smoothstep(0.1, 0.42, pp.g) * 0.6) * (0.75 + 0.5 * b.r);
+        ${TURNURI.length ? `{ // pietriș de conglomerat spălat: pietre cenușii de toate mărimile în pământ, nu lespezi îmbinate; pe potecă la fel, mai călcat
+          vec4 pf = texture2D(uZ, q * 1.35 + 0.17); vec3 mz = mix(vec3(0.125, 0.112, 0.092), vec3(0.265, 0.242, 0.205), a.r * 0.5 + c.b * 0.5);
+          vec3 g1 = mix(mz, mix(vec3(0.17, 0.165, 0.155), vec3(0.40, 0.39, 0.365), pf.r), smoothstep(0.08, 0.34, pf.g) * smoothstep(0.30, 0.36, pf.a + (a.b - 0.5) * 0.5));
+          g1 = mix(g1, mix(vec3(0.19, 0.185, 0.17), vec3(0.45, 0.44, 0.41), pp.r), smoothstep(0.12, 0.4, pp.g) * smoothstep(0.56, 0.62, pp.a + (b.r - 0.5) * 0.4));
+          g1 = mix(g1, mix(vec3(0.21, 0.205, 0.19), vec3(0.47, 0.46, 0.43), pm.r), smoothstep(0.16, 0.42, pm.g) * smoothstep(0.76, 0.80, pm.a)) * (0.78 + 0.44 * b.r);
+          prund = mix(g1, iarba, smoothstep(0.54, 0.66, texture2D(uZ, vW.xz * 0.055 + 0.7).r * 0.7 + a.b * 0.3) * 0.85);
+          drum = mix(drum, g1 * vec3(1.0, 0.94, 0.85), 0.2 + 0.7 * smoothstep(0.1, 0.4, vSp.w)); }` : ""}
         drum = mix(drum, frunze * 1.05, kF * smoothstep(0.35, 0.7, a.b * 0.6 + c.r * 0.4 + 0.1) * 0.7);
         float drept = smoothstep(0.58, 0.4, normalize(vN).y + mg * 0.12); ${MOLIDIS ? "drept *= smoothstep(0.25, 0.6, vSp.y);" : ""} kS = max(kS, drept); kF *= 1.0 - drept; // pe ce e aproape drept nu stau nici iarba, nici frunzele
         vec3 st = mix(stancaC(vW, normalize(vN), uZ), netedC(vW, uZ), kN);

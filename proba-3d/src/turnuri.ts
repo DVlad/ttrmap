@@ -7,6 +7,10 @@ import { clamp, cota, langa, smooth, zgomot } from "./teren";
 
 /** muchie ascuțită: 1 pe creastă, coboară drept în amândouă părțile */
 const muchie = (x: number, y: number) => 1 - 2.4 * Math.abs(zgomot(x, y));
+/** Normalele de pe muchia unde se închide cercul, aceleași pe amândouă capetele. */
+function cusatura(g: THREE.BufferGeometry, IN_JUR: number, IN_SUS: number) {
+  const n = g.getAttribute("normal"), w = IN_JUR + 1; for (let j = 0; j <= IN_SUS; j++) { const a = j * w, b = a + IN_JUR, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; for (const o of [a, b]) n.setXYZ(o, x / l, y / l, z / l); }
+}
 /** Un turn: secțiunea e un dreptunghi cu colțuri tocite, crăpat pe înălțime și cu brâuri; se strânge spre vârf cu `ascutit`. */
 function forma(lung: number, gros: number, h: number, jos: number, ascutit: number, k: number, IN_JUR: number, IN_SUS: number) {
   const poz: number[] = [], cul: number[] = [], ix: number[] = [], w = IN_JUR + 1, m = Math.min(lung, gros), H = h + jos, plin = 0.12 * m;
@@ -24,18 +28,40 @@ function forma(lung: number, gros: number, h: number, jos: number, ascutit: numb
     if (i < IN_JUR && j < IN_SUS) { const o = j * w + i; ix.push(o, o + w, o + 1, o + 1, o + w, o + w + 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(poz, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(cul, 3)); g.setIndex(ix); g.computeVertexNormals();
-  const n = g.getAttribute("normal"); for (let j = 0; j <= IN_SUS; j++) { const a = j * w, b = a + IN_JUR, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; for (const o of [a, b]) n.setXYZ(o, x / l, y / l, z / l); }
+  cusatura(g, IN_JUR, IN_SUS);
+  return g;
+}
+
+/** Un colț de stâncă: fețe drepte, aplecate spre vârf, cu crăpături adânci și vârf rupt, cum sunt Turnurile Țigănești și peretele mare al hornului. */
+function colt(lung: number, gros: number, h: number, jos: number, ascutit: number, k: number, IN_JUR: number, IN_SUS: number) {
+  const g = forma(lung, gros, h, jos, 0, k, IN_JUR, IN_SUS), poz = g.getAttribute("position") as THREE.BufferAttribute, cul = g.getAttribute("color") as THREE.BufferAttribute, w = IN_JUR + 1, NC = 7, m = Math.min(lung, gros);
+  const z = (i: number) => clamp(0.5 + 0.8 * zgomot(k * 5.31 + i * 2.17 + 0.5, i * 3.71 + k * 0.63 + 0.5), 0, 1);
+  // fețele: direcția, cât de departe e la bază (parte din jumătatea turnului) și cât se apleacă până sus; primele patru țin turnul în locul lui
+  const fete = Array.from({ length: 12 }, (_, i) => { const u = (i < 4 ? i / 4 : (i - 4) / 8 + 0.0625 + 0.11 * (z(i) - 0.5)) * Math.PI * 2; return { c: Math.cos(u), s: Math.sin(u), d: i < 4 ? 1 : 0.88 + 0.4 * z(i + 20), a: (0.25 + 1.05 * z(i + 40)) * ascutit }; });
+  const crapaturi = Array.from({ length: 6 }, (_, i) => ({ a: ((i + 0.8 * z(i + 60)) / 6) * Math.PI * 2, t: 0.05 + 0.1 * z(i + 70), f: 0.05 + 0.11 * z(i + 80) }));
+  for (let j = 0; j <= IN_SUS; j++) for (let i = 0; i <= IN_JUR; i++) {
+    const o = j * w + i, a = (i / IN_JUR) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), t = Math.min(1, j / (IN_SUS - NC)), cap = Math.max(0, (j - IN_SUS + NC) / NC), y = -jos + t * (h * 0.86 + jos), sus = clamp(y / h, 0, 1);
+    let r = 9; for (const q of fete) { const cs = c * q.c + s * q.s; if (cs > 0.12) r = Math.min(r, Math.max(0.06, q.d - q.a * sus) / cs); }
+    let cr = 0; for (const q of crapaturi) { const da = Math.abs(((a - q.a - q.t * 2.2 * zgomot(y * 0.16 + q.a * 9, k) + Math.PI * 5) % (Math.PI * 2)) - Math.PI); cr = Math.max(cr, q.f * (1 - smooth(0, q.t, da))); }
+    // blocurile: rosturi culcate, puțin aplecate, cu bucata de deasupra ieșită sau trasă înapoi
+    const X0 = c * r * lung * 0.5, Z0 = s * r * gros * 0.5, st = y * (0.34 + 0.1 * z(90)) + 0.7 * zgomot(X0 * 0.16 + k, Z0 * 0.16) + z(91), rand = Math.floor(st), fr = st - rand, rost = 1 - smooth(0, 0.1, Math.min(fr, 1 - fr));
+    const adanc = Math.min(0.55, m * (cr + 0.035 * rost) + m * 0.055 * Math.max(0, zgomot(rand * 3.7 + k, a * 1.3)) + 0.2 * Math.max(0, muchie(X0 * 0.6 + k, Z0 * 0.6 + y * 0.5)) + 0.12 * Math.abs(zgomot(X0 * 1.9 + y, Z0 * 1.9 - y * 0.7 + k))), l = Math.hypot(X0, Z0) || 1, f = Math.max(0.25, 1 - (Math.min(adanc, 0.3 * l) - (y < 0 ? Math.min(0.6, -y * 0.04) : 0)) / l) * (1 - cap);
+    const X = X0 * f, Z = Z0 * f, rupt = h * (0.13 * Math.max(-0.5, muchie(X * (1.1 / m) + k * 1.7, Z * (1.1 / m) + 4)) + 0.07 * zgomot(X * (4 / m) + k, Z * (4 / m)) + 0.14 * ascutit * cap);
+    poz.setXYZ(o, X, y + (cap ? 1 : t ** 10) * rupt, Z);
+    const u = (0.84 + 0.24 * zgomot(X0 * 0.3 + k, y * 0.3 + Z0 * 0.3)) * (1 - Math.min(0.62, cr * 5)) * (1 - 0.3 * rost); cul.setXYZ(o, u * 1.3, u * 1.32, u * 1.34);
+  }
+  g.computeVertexNormals(); cusatura(g, IN_JUR, IN_SUS);
   return g;
 }
 
 export function turnuri(g: THREE.Group) {
   const curat = materialStanca(0.55), nins = materialStanca(0.25, "nins"); curat.vertexColors = nins.vertexColors = true;
-  TURNURI.forEach(([s, l, lung, gros, h, ascutit = 0.15, alb], k) => {
+  TURNURI.forEach(([s, l, lung, gros, h, ascutit = 0.15, fel], k) => {
     const q = langa(s, l), unghi = Math.atan2(-q.p.tz, q.p.tx) + 0.22 * zgomot(k * 1.7, 2);
-    let jos = 0; const cu = Math.cos(unghi), su = Math.sin(unghi); // până sub cel mai de jos colț al terenului de sub el
-    for (let a = -0.6; a < 0.61; a += 0.12) for (let b = -0.6; b < 0.61; b += 0.12) jos = Math.max(jos, q.p.y - cota(q.x + a * lung * cu + b * gros * su, q.z - a * lung * su + b * gros * cu));
-    const m = new THREE.Mesh(forma(lung, gros, h, clamp(jos + 4, 4, 110), ascutit, k + 1, ...((Math.abs(l) - gros / 2 < 6 ? [108, 60] : [68, 38]) as [number, number])), alb ? nins : curat);
-    m.position.set(q.x, q.p.y, q.z); m.rotation.y = unghi; m.castShadow = m.receiveShadow = true; m.userData.stanca = true; g.add(m); apropiate(g).push([m, 1400]);
+    const y0 = fel === "colt" ? cota(q.x, q.z) : q.p.y; let jos = 0; const cu = Math.cos(unghi), su = Math.sin(unghi); // până sub cel mai de jos colț al terenului de sub el
+    for (let a = -0.6; a < 0.61; a += 0.12) for (let b = -0.6; b < 0.61; b += 0.12) jos = Math.max(jos, y0 - cota(q.x + a * lung * cu + b * gros * su, q.z - a * lung * su + b * gros * cu));
+    const m = new THREE.Mesh((fel === "colt" || fel === "perete" ? colt : forma)(lung, gros, h, clamp(jos + 4, 4, 110), ascutit, k + 1, ...((Math.abs(l) - gros / 2 < 6 ? [108, 60] : [68, 38]) as [number, number])), fel === true || fel === "perete" ? nins : curat);
+    m.position.set(q.x, y0, q.z); m.rotation.y = unghi; m.castShadow = m.receiveShadow = true; m.userData.stanca = true; g.add(m); apropiate(g).push([m, 1400]);
   });
 }
 
