@@ -24,7 +24,7 @@ async function traseul(nume) {
 function peHarta({ reteta: r, origine: [lon, lat], s0, poteca }) {
   const b = Buffer.from(poteca, "base64"), a = new Int16Array(b.buffer, b.byteOffset, b.length / 2), kx = 111320 * Math.cos((lat * Math.PI) / 180), linie = [];
   for (let s = 0; s <= r.lungime; s += 4) { const i = ((s + s0) / 2) * 3; linie.push([+(lon + a[i] / 10 / kx).toFixed(6), +(lat - a[i + 1] / 10 / 111320).toFixed(6)]); }
-  return { id: r.id, nume: r.nume, descriere: r.descriere, lungime: r.lungime, pas: 4, periculoase: r.periculoase, linie };
+  return { id: r.id, nume: r.nume, descriere: r.descriere, lungime: r.lungime, pas: 4, periculoase: r.periculoase, locuri: r.locuri, linie };
 }
 const pagina = (titlu, cautare, fonturi, cod) => readFileSync(path.join(aici, "pagina.html"), "utf8").replace("<!--TITLU-->", titlu).replace("<!--CAUTARE-->", cautare).replace("<!--FONTURI-->", fonturi).replace("<!--COD-->", () => cod);
 

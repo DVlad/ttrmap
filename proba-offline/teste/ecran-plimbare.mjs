@@ -23,6 +23,9 @@ const linistita = () => p.waitForFunction(() => window.harta && !window.harta.is
 const sari = (m) => cadru.locator("#glis").evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, m);
 const pana = async (g, ce) => { for (let i = 0; i < 60; i++) { if (await g()) return; await p.waitForTimeout(500); } throw new Error(ce); };
 const locul = () => p.evaluate(() => { const e = document.querySelector(".eu.mers")?.getBoundingClientRect(), q = document.querySelector("#harta").getBoundingClientRect(); return e && { x: e.x + e.width / 2 - q.x, y: e.y + e.height / 2 - q.y, l: q.width, i: q.height }; });
+/** Unde vine pe ecran un metru al bucății 3D. */
+const peEcran = (m) => p.evaluate(async (m) => { const d = await window.harta.getSource("plimbari").getData(), q = window.harta.project(d.features[0].geometry.coordinates[m / 4]), r = document.querySelector("#harta").getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, m);
+const apasa = ([x, y]) => (lat ? p.mouse.click(x, y) : p.touchscreen.tap(x, y)), start = async () => parseInt(await p.locator("#jos .start b").innerText()), aproape = async (m, cat = 4) => pana(async () => Math.abs(await start() - m) <= cat, `startul e la ${await start()} m, nu la ${m}`);
 const MIJLOC = [25.4876, 45.4091];
 if (!lat) await (await c.newCDPSession(p)).send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 40, bottom: 24 } });
 try {
@@ -31,20 +34,31 @@ try {
   await pas("de departe e doar semnul 3D", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 11 }), MIJLOC); await p.waitForTimeout(1500); await p.locator(".semn-3d").waitFor(); });
   await pas("de aproape se vede bucata, cu zonele periculoase", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 15.5 }), MIJLOC); await p.waitForFunction(() => window.harta.queryRenderedFeatures({ layers: ["plimbari"] }).some((q) => q.properties.rau), null, { timeout: 30000 }); await p.waitForTimeout(1500); });
   await pas("semnul deschide fișa", async () => { await p.locator(".semn-3d").click(); await f("plimba").waitFor(); await linistita(); });
-  await pas("se deschide plimbarea", async () => { await f("plimba").click(); await gata(); if (lat) { const a = await cutie("#plimbare"), b = await cutie("#harta"); sigur(Math.abs(a.width - b.x) < 2 && b.width > 400, JSON.stringify([a, b])); } });
+  await pas("o apăsare pe traseu alege startul", async () => { await apasa(await peEcran(120)); await aproape(120); sigur((await p.locator(".start-3d").innerText()) === `Start ${await start()} m`, "semnul nu spune la fel"); });
+  await pas("semnul de start se trage pe traseu", async () => {
+    const a = await cutie(".start-3d"), [x0, y0] = await peEcran(120), [x, y] = await peEcran(320), de = [a.x + a.width / 2, a.y + a.height / 2], la = [de[0] + x - x0, de[1] + y - y0];
+    if (lat) { await p.mouse.move(...de); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(de[0] + ((la[0] - de[0]) * i) / 8, de[1] + ((la[1] - de[1]) * i) / 8); await p.mouse.up(); }
+    else { const s = await c.newCDPSession(p), d = (type, q) => s.send("Input.dispatchTouchEvent", { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] }); await d("touchStart", de); for (let i = 1; i <= 8; i++) { await d("touchMove", [de[0] + ((la[0] - de[0]) * i) / 8, de[1] + ((la[1] - de[1]) * i) / 8]); await p.waitForTimeout(40); } await d("touchEnd"); }
+    await aproape(320, 8); sigur(await p.locator("#jos .start svg").count() === 1, "nu spune că e zonă periculoasă");
+  });
+  await pas("glisorul alege metrul exact", async () => { await p.locator("#start3d").focus(); await p.locator("#start3d").evaluate((e) => { e.value = 172; e.dispatchEvent(new Event("input")); }); await p.keyboard.press("ArrowRight"); sigur(await start() === 173, `${await start()}`); sigur((await f("plimba").innerText()) === "Pornește de la 173 m", await f("plimba").innerText()); });
+  await pas("se deschide plimbarea, de la metrul ales", async () => { await f("plimba").click(); await gata(); sigur(await metri() === 173, `a pornit de la ${await metri()} m`); if (lat) { const a = await cutie("#plimbare"), b = await cutie("#harta"); sigur(Math.abs(a.width - b.x) < 2 && b.width > 400, JSON.stringify([a, b])); } });
   if (!lat) await pas("pe telefon harta vine de jos", async () => { await cadru.locator("#cuharta").click(); await p.waitForFunction(() => document.documentElement.classList.contains("cu-harta")); const a = await cutie("#plimbare"), b = await cutie("#harta"); sigur(Math.abs(a.height - b.y) < 2 && b.height > 250, JSON.stringify([a, b])); await pana(async () => await cadru.locator("#cuharta").getAttribute("aria-pressed") === "true", "butonul nu e apăsat"); });
   if (!lat) await pas("butoanele nu intră sub ceas", async () => { const q = await cutie("#plimbare"), b = await cadru.locator("#inapoi").boundingBox(); sigur(b.y - q.y >= 50, JSON.stringify([b, q])); sigur(await cadru.locator("html").evaluate((e) => e.style.getPropertyValue("--jos")) === "0px", "marginea de jos, deși sub ea e harta"); });
   await pas("locul de pe hartă merge cu tine", async () => { await sari(300); await pana(async () => await metri() === 300, "nu a sărit"); await pana(async () => { const q = await locul(); return q && q.x > q.l * 0.2 && q.x < q.l * 0.8 && q.y > q.i * 0.2 && q.y < q.i * 0.8; }, "locul nu se vede pe hartă"); await p.waitForTimeout(1500); });
   await pas("o apăsare pe hartă te duce acolo", async () => {
-    await linistita(); const [x, y] = await p.evaluate(async () => { const d = await window.harta.getSource("plimbari").getData(), g = d.features[0].geometry.coordinates[60], q = window.harta.project(g), r = document.querySelector("#harta").getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; });
-    if (lat) await p.mouse.click(x, y); else await p.touchscreen.tap(x, y); await pana(async () => Math.abs(await metri() - 240) <= 4, `a rămas la ${await metri()} m`);
+    await linistita(); await apasa(await peEcran(240)); await pana(async () => Math.abs(await metri() - 240) <= 4, `a rămas la ${await metri()} m`);
   });
-  await pas("înapoi închide plimbarea, nu aplicația", async () => { if (lat) await p.keyboard.press("Escape"); else await p.goBack(); await pana(async () => !(await deschisa()), "e tot deschisă"); await f("plimba").waitFor(); sigur((await f("plimba").innerText()).startsWith("Continuă de la 2"), await f("plimba").innerText()); sigur(await cutie("#harta").then((b) => b.y === 0 && b.x === 0), "harta nu a revenit"); sigur(await p.locator(".eu.mers").count() === 0, "a rămas săgeata"); });
+  await pas("înapoi închide plimbarea, nu aplicația", async () => { if (lat) await p.keyboard.press("Escape"); else await p.goBack(); await pana(async () => !(await deschisa()), "e tot deschisă"); await f("plimba").waitFor(); sigur((await f("plimba").innerText()).startsWith("Pornește de la 2"), await f("plimba").innerText()); sigur(await cutie("#harta").then((b) => b.y === 0 && b.x === 0), "harta nu a revenit"); sigur(await p.locator(".eu.mers").count() === 0, "a rămas săgeata"); });
   await pas("pe site, fără internet, se întoarce la fișă și spune de ce", async () => { await c.setOffline(true); await f("plimba").click(); await pana(async () => !(await deschisa()), "a rămas cadrul gol"); await p.locator("#mesaj", { hasText: "nu s-a deschis" }).waitFor(); });
   // În aplicația de Android, fișierele vin din APK. Aici le dă testul din dist, cu rețeaua oprită.
   await c.route((u) => u.pathname.startsWith("/plimbare/"), (r) => r.fulfill({ path: join("dist", new URL(r.request().url()).pathname) }));
   await pas("în aplicație continuă de unde ai rămas, fără internet", async () => { await f("plimba").click(); await gata(); sigur(Math.abs(await metri() - 240) <= 4, `${await metri()} m`); await c.setOffline(false); });
   await pas("butonul din pagină te întoarce la hartă", async () => { await cadru.locator("#inapoi").click(); await pana(async () => !(await deschisa()), "e tot deschisă"); });
+  await pas("apăsat direct pe traseu, fișa se deschide cu startul acolo", async () => {
+    await f("inchidePeste").click(); await pana(async () => await p.locator(".start-3d").count() === 0, "a rămas semnul de start"); await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 16.5, padding: { top: 0, bottom: 0, left: 0, right: 0 } }), MIJLOC); await linistita();
+    await apasa(await peEcran(200)); await f("plimba").waitFor(); await aproape(200); await linistita(); const s = await cutie(".start-3d"), j = await cutie("#jos"); sigur(lat || s.y + s.height <= j.y, "startul e sub fișă");
+  });
   await pas("fișa traseului marcat spune că are 3D", async () => {
     await f("inchidePeste").click(); await f("trasee").click(); await p.locator("#caut").fill("Padina"); await p.locator('[data-f="veziMarcat"]', { hasText: "Bușteni" }).first().click(); await f("plimbare").waitFor(); await linistita();
   });

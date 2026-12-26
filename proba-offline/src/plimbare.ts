@@ -1,15 +1,45 @@
 import { Marker, type ExpressionSpecification, type Map as Harta } from "maplibre-gl";
-import { metri, peSegment, type Punct } from "./geo";
+import { peSegment, type Punct } from "./geo";
 import lista from "./plimbari.json";
 
 /**
  * Bucățile de traseu care se pot merge în 3D, la firul ierbii. Scena e o pagină separată, `plimbare/` (făcută din ../proba-3d), pusă într-un
  * cadru: la închidere pleacă de tot, cu memoria ei cu tot. Cele două își trimit doar metrul la care ești.
  */
-export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; periculoase: [number, number][]; linie: [lon: number, lat: number][] }
+export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][] }
 export const plimbari = lista as unknown as readonly Plimbare[];
 
 const bucata = (p: Plimbare, de: number, la: number) => p.linie.slice(Math.floor(de / p.pas), Math.ceil(la / p.pas) + 1);
+/** Unde vine pe hartă un metru al plimbării. */
+export function loculDe(p: Plimbare, m: number): [lon: number, lat: number] {
+  const i = Math.min(p.linie.length - 2, Math.floor(m / p.pas)), [a, b] = [p.linie[i]!, p.linie[i + 1]!], t = m / p.pas - i;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+/** Metrul plimbării cel mai apropiat de un loc de pe hartă și la ce distanță e. */
+export function metrulDe(p: Plimbare, lon: number, lat: number): { m: number; d: number } {
+  let bun = { m: 0, d: Infinity };
+  const pct = ([x, y]: [number, number]) => ({ lon: x, lat: y }) as Punct;
+  for (let i = 0; i + 1 < p.linie.length; i++) { const { t, d } = peSegment(lon, lat, pct(p.linie[i]!), pct(p.linie[i + 1]!)); if (d < bun.d) bun = { m: Math.round((i + t) * p.pas), d }; }
+  return bun;
+}
+/** De la ultimii metri nu mai ai unde merge. */
+export const ultimulStart = (p: Plimbare) => p.lungime - 10;
+/** Cum se cheamă locul de la un metru, la fel ca în pagina 3D. */
+export const numeleDe = (p: Plimbare, m: number) => p.locuri.filter((x) => m >= x.s - 6).at(-1)?.nume ?? "";
+export const ePericulos = (p: Plimbare, m: number) => p.periculoase.some(([a, b]) => m >= a && m <= b);
+/** Bara glisorului: aceleași culori ca pe hartă. */
+export const culorile = (p: Plimbare) => { const max = ultimulStart(p), la = (m: number) => `${Math.min(100, (m / max) * 100).toFixed(1)}%`; return `linear-gradient(90deg, ${p.periculoase.map(([a, b]) => `#ec6a50 ${la(a)}, #ffc53d ${la(a)} ${la(b)}, #ec6a50 ${la(b)}`).join(", ")})`; };
+
+/** Semnul de start: îl tragi pe hartă și alunecă pe traseu. */
+export function semnStart(h: Harta, p: Plimbare, schimba: (m: number) => void) {
+  const e = document.createElement("div"); e.className = "semn-3d start-3d";
+  const s = new Marker({ element: e, anchor: "bottom", draggable: true }).setLngLat(p.linie[0]!).addTo(h);
+  const pune = (m: number) => { e.textContent = `Start ${m} m`; s.setLngLat(loculDe(p, m)); };
+  s.on("drag", () => { const q = s.getLngLat(), m = Math.min(ultimulStart(p), metrulDe(p, q.lng, q.lat).m); pune(m); schimba(m); });
+  document.documentElement.classList.add("alege-start");
+  return { p, pune, scoate() { s.remove(); document.documentElement.classList.remove("alege-start"); } };
+}
+
 export const metriPericulosi = (p: Plimbare) => p.periculoase.reduce((s, [a, b]) => s + b - a, 0);
 /** Plimbările de pe un traseu: cele care merg pe el aproape tot timpul, nu doar îl taie. */
 export function pePotecaAsta(l: readonly Punct[]): Plimbare[] {
@@ -42,7 +72,7 @@ export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gat
   const rad = document.documentElement, cadru = document.createElement("iframe"), sageata = document.createElement("div");
   cadru.id = "plimbare"; cadru.title = `${p.nume} în 3D`; cadru.src = `./plimbare/index.html?harta&traseu=${p.id}&la=${de}`;
   sageata.className = "eu sens mers";
-  const eu = new Marker({ element: sageata, rotationAlignment: "map" }).setLngLat(p.linie[Math.round(de / p.pas)]!).addTo(h);
+  const eu = new Marker({ element: sageata, rotationAlignment: "map" }).setLngLat(loculDe(p, de)).addTo(h);
   const spune = (m: Record<string, unknown>) => cadru.contentWindow?.postMessage(m, location.origin);
   let harta = false;
   // Într-un cadru, `env(safe-area-inset-*)` e mereu 0: marginile de sub ceas și de sub bara de jos i le dă harta.
@@ -52,16 +82,15 @@ export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gat
     s.setProperty("--sus", m.scrollPaddingTop); s.setProperty("--jos", sub ? "0px" : m.scrollPaddingBottom); s.setProperty("--stanga", m.scrollPaddingLeft);
   };
   const d: Deschisa = {
-    p, m: de, loc: p.linie[Math.round(de / p.pas)]!,
+    p, m: de, loc: loculDe(p, de),
     cuHarta(da = !harta) {
       harta = da; rad.classList.toggle("cu-harta", da); margini(); spune({ fel: "harta", da });
       h.resize(); if (da) h.jumpTo({ center: d.loc, zoom: 16, bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
     },
     /** Un loc de pe hartă: te duce la cel mai apropiat metru al plimbării, dacă e lângă ea. */
     mergi(lon, lat) {
-      let m = -1, bun = 60;
-      p.linie.forEach(([x, y], i) => { const q = metri(lon, lat, x, y); if (q < bun) { bun = q; m = i * p.pas; } });
-      if (m >= 0) spune({ fel: "mergi", m });
+      const { m, d } = metrulDe(p, lon, lat);
+      if (d < 60) spune({ fel: "mergi", m });
     },
     inchide() { removeEventListener("message", asculta); removeEventListener("resize", margini); cadru.remove(); eu.remove(); rad.classList.remove("in-plimbare", "cu-harta"); h.resize(); },
   };

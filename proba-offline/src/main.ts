@@ -27,7 +27,7 @@ import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
 import { cautaLocuri, cheiaLocului, coordonate, locuriDin, NUME, type Loc, type NumeBrute } from "./nume";
 import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, dinTara, FARA_SEMNAL, hartiLa, iaCatalog, iaTara, inMasiv, instalate, laIndemana, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, tari, vedeDePeNet, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
-import { arataPlimbari, metriPericulosi, pePotecaAsta, plimba, plimbari, type Deschisa, type Plimbare } from "./plimbare";
+import { arataPlimbari, culorile, ePericulos, metriPericulosi, metrulDe, numeleDe, pePotecaAsta, plimba, plimbari, semnStart, ultimulStart, type Deschisa, type Plimbare } from "./plimbare";
 import { cautaPuncte, FELURI, peDrum, puncte as facePuncte, type PunctBrut, type PunctMunte } from "./puncte";
 import { atingeOrizontul, atingeProfil, durata, km, m, orizont, profil, rigla, type Scara } from "./profil";
 import { PANTE, raport, type Raport } from "./raport";
@@ -99,7 +99,8 @@ function filaLata(): FilaLata {
 function foaie(html: string, plin = false, flota = false) {
   // În timpul descărcării și peste alte foi nu se schimbă fila.
   const f = peste || descarc ? null : fila();
-  jos.innerHTML = html; jos.classList.toggle("plin", plin); jos.classList.toggle("flota", flota); jos.classList.toggle("cu-meniu", plin && !!f);
+  jos.innerHTML = html; if (start3d) { start3d.scoate(); start3d = null; }
+  jos.classList.toggle("plin", plin); jos.classList.toggle("flota", flota); jos.classList.toggle("cu-meniu", plin && !!f);
   jos.classList.toggle("scund", !plin && (mod === "editor" || mod === "nav")); jos.scrollTop = 0;
   potriveste();
   subBara(!!jos.querySelector(".cer"), !plin); masoara();
@@ -1314,29 +1315,45 @@ fapte.izvorSecat = (v) => { const p = locuri[Number(v)]!; return formular("apa",
 
 // ---------- plimbarea în 3D ----------
 let inPlimbare: Deschisa | null = null;
-/** Metrul la care ai rămas în fiecare plimbare, cât e aplicația deschisă. */
-const ramasLa = new Map<string, number>();
-function vedePlimbarea(p: Plimbare) {
-  const la = ramasLa.get(p.id) ?? 0, z = p.periculoase.length;
-  deschide({ pas: "punct" }, `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}, văzuți ca de pe potecă.</p>
-    <p class="galben">${ic("atentie")}<span>${z} zone periculoase, ${metriPericulosi(p)} m din ${p.lungime}. Pe hartă sunt cu galben.</span></p>
-    <div class="rand"><button class="tare" data-f="plimba" data-v="${p.id}">${la ? `Continuă de la ${la} m` : "Plimbă-te în 3D"}</button>${la ? `<button data-f="plimba" data-v="${p.id},0">De la început</button>` : ""}</div>
+/** De unde pornește fiecare plimbare: metrul ales pe hartă sau cel la care ai rămas, cât e aplicația deschisă. */
+const porneste3d = new Map<string, number>();
+let start3d: ReturnType<typeof semnStart> | null = null;
+/** Mută startul fișei deschise. */
+let alege3d: (m: number) => void = () => {};
+function vedePlimbarea(p: Plimbare, de?: number) {
+  const z = p.periculoase.length, max = ultimulStart(p);
+  start3d?.scoate(); start3d = null;
+  deschide({ pas: "punct" }, `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z} zone periculoase, cu galben: ${metriPericulosi(p)} m din ${p.lungime}.</p>
+    <label class="start" for="start3d"><span>Start</span><b></b></label>
+    <input type="range" id="start3d" min="0" max="${max}" step="1" style="--bara:${culorile(p)}">
+    <p class="nota">Sau apasă direct pe traseu, pe hartă.</p>
+    <div class="rand"><button class="tare" data-f="plimba" data-v="${p.id}"></button></div>
     <p class="nota">Făcută după un video și după relief. Adâncimile sunt puse din ochi: nu e pentru orientare pe munte.</p>`);
+  const bara = $<HTMLInputElement>("#start3d");
+  const pune = (m: number) => {
+    porneste3d.set(p.id, m); bara.value = String(m);
+    const loc = `${m} m, ${numeleDe(p, m)}`, rau = ePericulos(p, m);
+    $("#jos .start b").innerHTML = `${rau ? ic("atentie") : ""}${esc(loc)}`; bara.setAttribute("aria-valuetext", rau ? `${loc}, zonă periculoasă` : loc);
+    $("#jos [data-f=plimba]").textContent = m ? `Pornește de la ${m} m` : "Pornește de la început";
+  };
+  const s = start3d = semnStart(h, p, pune), la = (m: number) => { m = Math.max(0, Math.min(max, m)); s.pune(m); pune(m); };
+  bara.addEventListener("input", () => la(Number(bara.value)));
+  alege3d = la; la(de ?? porneste3d.get(p.id) ?? 0);
 }
 /** Pe fișa unui traseu: bucata lui care se vede și în 3D. */
 const rand3d = (r: Raport) => pePotecaAsta(r.puncte).map((p) => `<button class="peScurt ninge" data-f="plimbare" data-v="${p.id}">${ic("cub")}<span>${esc(p.descriere)}, în 3D</span>${ic("dreapta")}</button>`).join("");
 fapte.plimbare = (v) => { const p = plimbari.find((x) => x.id === v)!, b = new LngLatBounds(); vedePlimbarea(p); for (const q of p.linie) b.extend(q); h.fitBounds(b, { padding: { top: 90, left: 50, right: 80, bottom: inaltJos() + 40 }, maxZoom: 16, duration: 600 }); };
 fapte.plimba = (v) => {
-  const [id, de] = v.split(","), p = plimbari.find((x) => x.id === id)!;
+  const p = plimbari.find((x) => x.id === v)!;
+  start3d?.scoate(); start3d = null;
   if (!history.state) history.pushState(1, "");
   // Pe ecran lat încap amândouă, una lângă alta. Pe telefon, harta vine de jos, din butonul „Harta”.
-  inPlimbare = plimba(h, p, de === undefined ? ramasLa.get(p.id) ?? 0 : Number(de), pc(), (cade) => { inapoi(); if (cade) mesaj("Plimbarea nu s-a deschis. Verifică internetul și încearcă din nou."); });
+  inPlimbare = plimba(h, p, porneste3d.get(p.id) ?? 0, pc(), (cade) => { inapoi(); if (cade) mesaj("Plimbarea nu s-a deschis. Verifică internetul și încearcă din nou."); });
 };
 function inchidePlimbarea() {
   const { p, m: la, loc, inchide: scoate } = inPlimbare!;
   inPlimbare = null; scoate(); if (!history.state) history.pushState(1, "");
-  if (la > 0 && la < p.lungime) ramasLa.set(p.id, la); else ramasLa.delete(p.id);
-  vedePlimbarea(p); h.jumpTo({ center: loc, zoom: Math.max(h.getZoom(), 15), padding: { top: 60, bottom: inaltJos(), left: 0, right: 0 } });
+  vedePlimbarea(p, la < ultimulStart(p) ? la : 0); h.jumpTo({ center: loc, zoom: Math.max(h.getZoom(), 15), padding: { top: 60, bottom: inaltJos(), left: 0, right: 0 } });
 }
 
 // ---------- cei de acasă ----------
@@ -2204,7 +2221,7 @@ async function porneste() {
   if (setari.zapada) void pornesteZapada().catch(() => {});
   h.on("click", (e) => {
     if (inPlimbare) { inPlimbare.mergi(e.lngLat.lng, e.lngLat.lat); return; }
-    if ((e.originalEvent.target as HTMLElement).closest(".reper, .ev-semn") || ocupat()) return;
+    if ((e.originalEvent.target as HTMLElement).closest(".reper, .ev-semn, .start-3d") || ocupat()) return;
     if (peste?.pas === "adunare") { F!.loc = { lon: Math.round(e.lngLat.lng * 1e5) / 1e5, lat: Math.round(e.lngLat.lat * 1e5) / 1e5 }; inchidePeste(); return; }
     if (peste?.pas === "loc") { void formular(peste.tip!, e.lngLat.lng, e.lngLat.lat); return; }
     const { x, y } = e.point;
@@ -2217,7 +2234,15 @@ async function porneste() {
     // Când creezi un traseu, apăsarea pune un punct, chiar și pe o cabană.
     if (mod !== "editor" && (!peste || peste.pas === "punct")) {
       const z = h.getZoom() < 12 ? undefined : h.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["plimbari"] })[0];
-      if (z && !peste) { const q = plimbari[z.properties.nr as number]; if (q) { vedePlimbarea(q); return; } }
+      const q = z && (!peste || start3d) ? plimbari[z.properties.nr as number] : undefined;
+      if (q) {
+        const { m: la } = metrulDe(q, e.lngLat.lng, e.lngLat.lat);
+        if (start3d?.p === q) { alege3d(la); return; }
+        vedePlimbarea(q, la);
+        // Fișa urcă de jos: locul ales trebuie să rămână la vedere.
+        const sub = y - (h.getCanvas().clientHeight - inaltJos() - 24); if (!pc() && sub > 0) h.panBy([0, sub], { duration: 300 });
+        return;
+      }
       const l = h.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]], { layers: ["puncte", "izvoare"] });
       if (l.length) { vedeLoc(l[0]!.properties.id as number); return; }
     }
