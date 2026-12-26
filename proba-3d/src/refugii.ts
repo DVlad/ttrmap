@@ -1,6 +1,7 @@
-// Refugiile de la capetele traseului: cupola în dungi roșii și albe și căsuța roșie de lemn cu cerdac.
+// Refugiile și casele de pe traseu: cupola în dungi roșii și albe și căsuța roșie de lemn cu cerdac; cantonul și coliba sunt în constructii.ts.
 import * as THREE from "three";
 import { seeded } from "@/three/seeded";
+import { canton, coliba } from "./constructii";
 import { apropiate } from "./decor";
 import { reteta } from "./reteta";
 import { cota } from "./teren";
@@ -53,7 +54,7 @@ function casuta(c: THREE.Group) {
 export function refugii(g: THREE.Group) {
   for (const [fel, x, z, spreX, spreZ, nume, alt] of reteta.refugii ?? []) {
     const c = new THREE.Group(), r = fel === "cupola" ? 2.2 : 1.6; c.position.set(x, fel === "cupola" ? Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => cota(x + a!, z + b!))) - 0.12 : cota(x, z), z); c.rotation.y = Math.atan2(z - spreZ, spreX - x);
-    if (fel === "cupola") cupola(c, nume, alt); else casuta(c); g.add(c); c.updateMatrixWorld();
+    if (fel === "cupola") cupola(c, nume, alt); else if (fel === "canton") canton(c); else if (fel === "coliba") coliba(c); else casuta(c); g.add(c); c.updateMatrixWorld();
     for (const m of c.children) if (m instanceof THREE.Mesh) { m.geometry.computeBoundingSphere(); apropiate(g).push([m, 700]); }
   }
 }

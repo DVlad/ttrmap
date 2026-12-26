@@ -17,16 +17,22 @@ export interface Reteta {
   cabana?: [x: number, z: number, y: number, spreX: number, spreZ: number];
   /** Crucea Eroilor: [s, lateral] față de potecă; s poate fi și înainte de început */
   crucea?: [s: number, lateral: number];
-  /** refugii, în metrii scenei: cupola în dungi sau căsuța de lemn cu cerdac, unde e și spre ce punct se uită ușa */
-  refugii?: [fel: "cupola" | "casuta", x: number, z: number, spreX: number, spreZ: number, /** ce scrie pe afișul cupolei: numele și altitudinea */ nume?: string, alt?: string][];
+  /** refugii și case, în metrii scenei: cupola în dungi, căsuța de lemn cu cerdac, cantonul părăsit de piatră sau coliba cu acoperiș verde; unde e și spre ce punct se uită ușa */
+  refugii?: [fel: "cupola" | "casuta" | "canton" | "coliba", x: number, z: number, spreX: number, spreZ: number, /** ce scrie pe afișul cupolei: numele și altitudinea */ nume?: string, alt?: string][];
   /** de la ce cotă a scenei în sus cresc doar tufe de jnepeni, nu arbori */
   jnepeni?: number;
+  /** de câte ori sunt tufele de jneapăn mai înalte decât de obicei (1–1,9 m) și cât loc rămâne liber între ele și marginea potecii (m; implicit 1), la fel și pentru molizi; pe jos rămâne verde, nu doar ace moarte */
+  jnepenis?: { inalt: number; liber: number };
+  /** versanți abrupți, dar plini de verdeață: cu cât trebuie să fie panta mai mare (m pe m) ca să iasă stânca la zi; malurile drepte sunt de pământ */
+  inierbat?: number;
+  /** între ce cote ale scenei poteca și malurile sunt de pământ maroniu, de pădure, nu de praf deschis la culoare: [de sus, până jos] */
+  pamantNegru?: [sus: number, jos: number];
   /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
   vreme?: { toamna: number; nori: number; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
   privire: [number, number, number];
   /** semnul pictat pe pietre și pe săgeți */
-  semn: { forma: "cruce" | "punct" | "banda"; culoare: string; /** pictat direct pe scoarță sau pe piatră, fără pătrat alb */ faraFond?: true; /** al doilea marcaj de pe același drum: fiecare al treilea semn e în culoarea asta */ aDoua?: string };
+  semn: { forma: "cruce" | "punct" | "banda" | "triunghi"; culoare: string; /** pictat direct pe scoarță sau pe piatră, fără pătrat alb */ faraFond?: true; /** al doilea marcaj de pe același drum: fiecare al treilea semn e în culoarea asta */ aDoua?: string };
   /** semnul de pe săgeți, când stâlpul e al altui traseu, cu care se întâlnește */
   semnStalpi?: Reteta["semn"];
   /** pădure doar de molid, bătrână și deasă, cu ace pe jos, la orice cotă */
@@ -38,6 +44,18 @@ export interface Reteta {
   ancore: [secunda: number, s: number][]; bucati: Bucata[]; periculoase: [number, number][];
   /** ce ține mâna: de la, până la, pe ce parte a mersului, lanț cu zale sau cablu de oțel */
   lanturi: [de: number, la: number, parte: "stanga" | "dreapta", fel: "lant" | "cablu", /** întins peste stânca de lângă potecă, nu pe stâlpi; un număr = la ce înălțime (m) */ pePiatra?: true | number][];
+  /** cablurile sunt vechi și ruginite, prinse de stâlpi vopsiți în roșu și alb */
+  rugina?: true;
+  /** stâlpi înalți de grinzi, de linie electrică: [s, lateral, înălțime, încotro merg firele, în grade față de mers] */
+  piloni?: [s: number, lateral: number, h: number, fire: number][];
+  /** tăblițe albastre de avertizare, pe stâlp: [s, lateral, înălțime, rândurile] */
+  avize?: [s: number, lateral: number, h: number, randuri: string[]][];
+  /** ce trece pe deasupra potecii: buștean sprijinit sau țeavă neagră: [s, unghiul față de potecă (grade), înălțimea deasupra potecii (m), lungime, rază, cât e mai sus capătul dinspre munte (m)] */
+  peste?: [s: number, unghi: number, h: number, lung: number, raza: number, ridicat: number, fel: "bustean" | "teava"][];
+  /** munții din jurul punctului [x, z], până la atâția metri, au pereții de stâncă goală: poza din satelit îi arată verzi */
+  zareStanca?: [x: number, z: number, raza: number];
+  /** canal acoperit cu dale de beton, pe lângă potecă: [de la, până la, lateral] */
+  dale?: [de: number, la: number, lateral: number][];
   /** unde relieful de 30 m încurcă versanții: +1 = muntele e la stânga mersului, −1 = la dreapta */
   sus: [de: number, la: number, semn: 1 | -1][];
   hauri: [de: number, la: number, buza: number, h: number, panta: number, stanca: number, /** râpă dedesubt, sau „brau”: poteca merge pe lângă hău, nu pe sub el */ ravena: boolean | "brau"][];

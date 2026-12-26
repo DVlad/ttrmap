@@ -252,7 +252,7 @@ const corectat = (x: number, z: number) => {
 const marunt = (x: number, z: number) => fbm(x * 0.09, z * 0.09, 4) * 1.5 + fbm(x * 0.7, z * 0.7, 2) * 0.16;
 
 /** Refugiile stau pe loc drept, nu pe pantă. */
-const LOCURI_DREPTE = (reteta.refugii ?? []).map(([, x, z]) => ({ x, z, y: corectat(x, z) }));
+const LOCURI_DREPTE = (reteta.refugii ?? []).map(([fel, x, z]) => ({ x, z, y: corectat(x, z), r: fel === "canton" ? 7 : 4.5, R: fel === "canton" ? 12 : 14 }));
 export interface Loc { y: number; /** cât e potecă, stâncă, pământ gol */ pot: number; sta: number; pam: number; pietris: number; /** frunze și ace moarte */ frunze: number; /** albia, cu pietre albicioase */ albie: number; /** lespezi netede, cenușii */ neted: number; /** pământ galben, spălat de ape */ galben: number }
 export function loc(x: number, z: number): Loc {
   const n = aproape(x, z), baza = corectat(x, z), d = n?.d ?? 24, r = raul(x, z), p = padure(x, z);
@@ -269,7 +269,7 @@ export function loc(x: number, z: number): Loc {
   const fz = faleza(x, z); let coloane = 0; // faleza e în coloane, nu în polițe
   if (fz) { coloane = 0.8 * smooth(-2, 1, fz.d) * (1 - smooth(8, 16, fz.d)); const g = 1.6 + 2.4 * fz.a; y += fz.h * smooth(0, g, fz.d) * (1 - smooth(30, 125, fz.d)) * smooth(0.6 + 4.4 * fz.a, 1.8 + 9.2 * fz.a, d); sta = Math.max(sta, smooth(-0.6, 0.6, fz.d) * (1 - smooth(g + 0.2, g + 3, fz.d)) * smooth(1.5, 5, fz.h)); }
   // panta reliefului, pe 6 m: ce e abrupt e stâncă; în pădure pământul se ține și pe pante mai mari
-  const px = corectat(x + 3, z) - corectat(x - 3, z), pz = corectat(x, z + 3) - corectat(x, z - 3), panta = Math.hypot(px, pz) / 6 - 0.35 * p.des;
+  const px = corectat(x + 3, z) - corectat(x - 3, z), pz = corectat(x, z + 3) - corectat(x, z - 3), panta = Math.hypot(px, pz) / 6 - 0.35 * p.des - (reteta.inierbat ?? 0);
   sta = Math.max(sta, smooth(0.95, 1.35, panta + fbm(x * 0.13, z * 0.13, 3) * 0.8));
   // calcarul la zi: colți și lespezi ieșite din iarbă, unde poza din satelit e albă
   const al = albul(x, z), colt = al > 0.03 ? smooth(0.32, 0.62, al * 0.9 + 0.3 * zgomot(x * 0.17, z * 0.17) + 0.22 * zgomot(x * 0.55, z * 0.55)) : 0;
@@ -290,7 +290,7 @@ export function loc(x: number, z: number): Loc {
     const w = latRau(r.i), m = zgomot(x * 0.4, z * 0.4), fund = r.y - 0.32 * clamp(1 - (r.d / w) ** 2, 0, 1) + 0.1 * smooth(w, w + 1.6, r.d) + 0.22 * Math.abs(zgomot(x * 0.8, z * 0.8)) * smooth(0.4, 1, r.d / w), mal = clamp(Math.abs(y - fund) * 0.75, 1.6, 13);
     const k = smooth(w * 0.9, w + mal, r.d + m * 0.8); y = lerp(fund, y, k); albie = 1 - smooth(w + 0.3, w + 1.5 + mal * 0.12, r.d + m); sta *= 1 - albie; vad = 1 - smooth(w * 0.9, w + 1.4, r.d);
   }
-  let frunze = smooth(0.18, 0.55, p.des + 0.12 * zgomot(x * 0.21, z * 0.21)) * (MOLIDIS || y > JNEPENI ? 1 : 0.45 + 0.55 * fag(y)) * (1 - albie); // jnepenișul e des: pe jos e umbră
+  let frunze = smooth(0.18, 0.55, p.des + 0.12 * zgomot(x * 0.21, z * 0.21)) * (MOLIDIS ? 1 : y > JNEPENI ? (reteta.jnepenis ? 0.3 : 1) : 0.45 + 0.55 * fag(y)) * (1 - albie); // jnepenișul e des: pe jos e umbră
   if (n) {
     const b = bucata(n.s), ex = expus(n.s), marg = fbm(n.s * 0.55, n.lat > 0 ? 3 : 40, 2) * 0.35, w = b.lat / 2 + marg, sus = n.lat > 0;
     const dincolo = d - w, mal = sus ? lerp(1.5, 0.55, b.mal) : lerp(1.7, 0.75, ex);
@@ -320,7 +320,7 @@ export function loc(x: number, z: number): Loc {
         const petic = smooth(-0.16, 0.16, 0.75 * zgomot(x * 0.17 + 3, z * 0.17) + 0.4 * zgomot(x * 0.6, z * 0.6 + 8) + 1.5 * tare - 0.75) * (k2 / tare) * (1 - pot * (0.45 + 0.4 * zgomot(x * 1.9, z * 1.9))); galben = Math.max(galben, petic); y += 0.1 * petic * (1 - 0.6 * pot); pam *= 1 - petic; }
     }
   }
-  for (const c of LOCURI_DREPTE) { const e = Math.hypot(c.x - x, c.z - z); if (e < 14) { const k = smooth(4.5, 14, e); y = lerp(c.y, y, k); sta *= k; } }
+  for (const c of LOCURI_DREPTE) { const e = Math.hypot(c.x - x, c.z - z); if (e < c.R) { const k = smooth(c.r, c.R, e); y = lerp(c.y, y, k); sta *= k; } }
   return { y, pot, sta, pam, pietris, frunze: frunze * (1 - 0.8 * sta), albie, neted, galben };
 }
 export const cota = (x: number, z: number) => (x < NEAR.x0 + 20 || x > NEAR.x1 - 20 || z < NEAR.z0 + 20 || z > NEAR.z1 - 20 ? departe(x, z) - 3 : loc(x, z).y);
