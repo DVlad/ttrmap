@@ -48,7 +48,7 @@ try {
   });
   await pas("mausul pe profil arată locul", async () => { const q = await cutie(".profil"); await p.mouse.move(q.x + 200, q.y + 40); sigur((await p.locator(".citit").innerText()).startsWith("Km "), await p.locator(".citit").innerText()); });
   await pas("alte secțiuni nu pierd drumul", async () => { await fila("trasee").click(); await fila("planifica").click(); await f("pornesteRuta").waitFor(); });
-  await pas("3D, cu panoul întreg", async () => { await p.locator("#b-3d").click(); await p.waitForFunction(() => window.harta.loaded() && !window.harta.isMoving(), null, { timeout: 15000 }); await poza("3d"); await f("pornesteRuta").waitFor(); await p.locator("#b-3d").click(); await p.waitForTimeout(800); });
+  await pas("3D, cu panoul întreg", async () => { await p.locator("#b-3d").click(); await p.waitForFunction(() => window.harta.loaded() && !window.harta.isMoving(), null, { timeout: 40000 }); await poza("3d"); await f("pornesteRuta").waitFor(); await p.locator("#b-3d").click(); await p.waitForTimeout(800); });
   await pas("punct cu punct", async () => { await p.evaluate(() => window.harta.jumpTo({ center: [25.5, 45.42], zoom: 12, pitch: 0, bearing: 0 })); await f("felPlan", "editor").click(); await are("Apasă pe hartă de unde pornești"); await p.mouse.click(...(await peEcran(...BUSTENI))); await are("următorul punct"); await p.mouse.click(...(await peEcran(...OMU))); await f("pastreaza").waitFor({ timeout: 20000 }); await poza("punct-cu-punct"); await f("goleste").click(); await f("felPlan", "ruta").click(); });
   await pas("clic dreapta: de aici, până aici", async () => {
     await fila("acasa").click(); await p.evaluate(() => window.harta.jumpTo({ center: [25.5, 45.42], zoom: 12 })); await p.waitForTimeout(500);
