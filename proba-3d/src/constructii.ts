@@ -8,15 +8,15 @@ import { reteta } from "./reteta";
 import { cota, langa, lerp, punct } from "./teren";
 
 type Panza = CanvasRenderingContext2D;
-const mat = (k: number, r = 0.9) => new THREE.MeshStandardMaterial({ color: k, roughness: r });
-const desen = (w: number, h: number, f: (x: Panza) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+export const mat = (k: number, r = 0.9) => new THREE.MeshStandardMaterial({ color: k, roughness: r });
+export const desen = (w: number, h: number, f: (x: Panza) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 /** O cutie cu textura așezată la scară: `rep` metri pe o repetare. */
-const cutie = (c: THREE.Group, m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, rep = 0) => {
+export const cutie = (c: THREE.Group, m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, rep = 0) => {
   const b = new THREE.BoxGeometry(w, h, d); if (rep) { const u = b.getAttribute("uv"), n = b.getAttribute("normal"); for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) * (Math.abs(n.getX(i)) > 0.5 ? d : w)) / rep, (u.getY(i) * (Math.abs(n.getY(i)) > 0.5 ? d : h)) / rep); }
   const o = new THREE.Mesh(b, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; c.add(o); return o;
 };
-const bara = (l: THREE.BufferGeometry[], a: THREE.Vector3, b: THREE.Vector3, w: number) => { const d = b.clone().sub(a), q = new THREE.BoxGeometry(w, d.length(), w); q.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1))); l.push(q); };
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export const bara = (l: THREE.BufferGeometry[], a: THREE.Vector3, b: THREE.Vector3, w: number) => { const d = b.clone().sub(a), q = new THREE.BoxGeometry(w, d.length(), w); q.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1))); l.push(q); };
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** Acoperiș în patru ape peste un dreptunghi de w (pe x) pe d (pe z): coama merge pe direcția lungă. */
 function patruApe(c: THREE.Group, m: THREE.Material, w: number, d: number, h: number, x: number, y: number, z: number) {

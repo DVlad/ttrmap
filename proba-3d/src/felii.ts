@@ -2,7 +2,7 @@
 // ca să meargă și în lucrător (lucrator.ts), și pe firul principal, dacă lucrătorul nu pornește.
 import { seeded } from "@/three/seeded";
 import { bucata, IARBA, PLANTE, TURNURI, VREME, type FelPlanta } from "./reteta";
-import { albul, aproape, clamp, cota, CU_PIATRA, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, zgomot } from "./teren";
+import { albul, aproape, clamp, cota, CU_PIATRA, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, toamnaLa, zgomot } from "./teren";
 import { traseu } from "./traseu";
 
 /** aSp = (potecă, stâncă, pământ, pietriș); aSq = (frunze moarte, albie, lespede netedă, pământ galben) */
@@ -58,7 +58,7 @@ export function verdeata(k: number): Verdeata {
     const petic = 0.5 + 0.5 * zgomot(x * 0.13, z * 0.13), margine = d < 3.2 ? 1 : 0.86, umbra = l.frunze;
     // florile din video: umbelifere albe, galbene pe lângă lespezi și în poieni, puține violete
     const f = rnd(), flori = rnd() + 0.4 * umbra * (rnd() - 0.5), aici = IARBA.filter(([a, b]) => s > a && s < b), poiana = Math.max(0, ...aici.map((q) => q[3])); let fel = f < 0.18 ? 0 : f < 0.62 ? 1 : f < 0.86 ? 2 : 3;
-    if (VREME.toamna > 0.5) { /* s-au trecut florile */ } else if (flori < Math.max(0.02, ...aici.map((q) => q[4]))) fel = 7; else if (flori > 0.978 - poiana) fel = 5; else if (flori > 0.968 - poiana) fel = 6; else if (flori > 0.955 - poiana) fel = 4;
+    if ((VREME.verde ? toamnaLa(l.y) : VREME.toamna) > 0.5) { /* s-au trecut florile */ } else if (flori < Math.max(0.02, ...aici.map((q) => q[4]))) fel = 7; else if (flori > 0.978 - poiana) fel = 5; else if (flori > 0.968 - poiana) fel = 6; else if (flori > 0.955 - poiana) fel = 4;
     const scund = sus > 0 || d > 5 ? 1 : 1 - 0.5 * expus(s); // la buza hăului iarba nu ascunde golul
     const h = (bucata(s).verde ? 1 - 0.75 * smooth(0.05, 0.3, l.pot) : 1) * scund * aici.reduce((m, q) => m * q[2], 1) * (0.24 + 0.5 * petic) * (0.7 + 0.6 * rnd()) * margine * (sus > 0 ? 1.1 : 1) * (1 - 0.35 * umbra);
     L.push(x, l.y - 0.04, z, h); F.push((fel > 3 ? 0.45 : 0.62 + 0.45 * rnd()) * (0.75 + h * 0.6), rnd() * 6.283, fel, 0.75 * petic + 0.25 * rnd());

@@ -6,7 +6,7 @@ import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometr
 import { apropiate } from "./decor";
 import { materialStanca, zgomotTex } from "./pamant";
 import { bucata, BUSTENI, CIOTURI, FETE, FIARE, LUMINA, PERICULOASE, RADACINI, SCARI } from "./reteta";
-import { aproape, clamp, cota, langa, latRau, loc, NEAR, punct, RAU, S_MAX, zgomot } from "./teren";
+import { aproape, clamp, cota, langa, latRau, loc, NEAR, punct, punte, RAU, S_MAX, zgomot } from "./teren";
 
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
 const vede = (g: THREE.Group, m: THREE.Mesh, raza: number) => { if (m instanceof THREE.InstancedMesh) m.computeBoundingSphere(); else m.geometry.computeBoundingSphere(); g.add(m); apropiate(g).push([m, raza]); };
@@ -27,7 +27,7 @@ export function rau(g: THREE.Group, timp: { value: number }) {
   const mb = materialStanca(0), mn = materialStanca(0.25, "neted"), forme = [2, 9, 31].map((k) => rockGeometry(k, 3)), rnd = seeded(41), BU = 14;
   for (let k = 0; k * BU < RAU.length - 2; k++) {
     const l = RAU.slice(k * BU, (k + 1) * BU + 1).map((p, i) => ({ ...p, i: k * BU + i })).filter((p) => p.x > NEAR.x0 + 30 && p.x < NEAR.x1 - 30), m = l[l.length >> 1]; if (l.length < 2 || !m) continue;
-    const pas = l.map((p) => p.i), aproapeDe = Math.min(...Array.from({ length: 40 }, (_, i) => { const p = punct(i * 92); return Math.hypot(p.x - m.x, p.z - m.z); }));
+    const pas = l.map((p) => p.i), aproapeDe = Math.min(...Array.from({ length: Math.max(40, Math.ceil(S_MAX / 92)) }, (_, i) => { const p = punct(i * 92); return Math.hypot(p.x - m.x, p.z - m.z); }));
     if (aproapeDe > 260) continue;
     const pz: number[] = [], cu: number[] = [], ix: number[] = [], N = 6, sub = 4;
     for (let t = pas[0]!; t < pas[pas.length - 1]! + 1e-6; t += 1 / sub) {
@@ -46,7 +46,7 @@ export function rau(g: THREE.Group, timp: { value: number }) {
     const im = new THREE.InstancedMesh(forme[k % 3]!, k % 3 ? mb : mn, pus.length), C = new THREE.Color(); pus.forEach(([mm, v], i) => { im.setMatrixAt(i, mm); im.setColorAt(i, C.setRGB(v * 1.02, v, v * 0.95)); }); im.castShadow = im.receiveShadow = true; vede(g, im, 110);
   }
   // pietrele pe care se calcă la treceri: mari, plate, din pas în pas
-  const plate: THREE.Matrix4[] = []; if (RAU.length) for (let s = 0; s < S_MAX; s += 0.92) { const p = punct(s); let apr = 9, y = 0; for (let i = 0; i < RAU.length - 1; i++) { const q = RAU[i]!, d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 6) continue; const n = RAU[i + 1]!, ux = n.x - q.x, uz = n.z - q.z, k = clamp(((p.x - q.x) * ux + (p.z - q.z) * uz) / (ux * ux + uz * uz), 0, 1), e = Math.hypot(p.x - q.x - ux * k, p.z - q.z - uz * k); if (e < apr) { apr = e; y = q.y + (n.y - q.y) * k; } }
+  const plate: THREE.Matrix4[] = []; if (RAU.length) for (let s = 0; s < S_MAX; s += 0.92) { if (punte(s)) continue; const p = punct(s); let apr = 9, y = 0; for (let i = 0; i < RAU.length - 1; i++) { const q = RAU[i]!, d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 6) continue; const n = RAU[i + 1]!, ux = n.x - q.x, uz = n.z - q.z, k = clamp(((p.x - q.x) * ux + (p.z - q.z) * uz) / (ux * ux + uz * uz), 0, 1), e = Math.hypot(p.x - q.x - ux * k, p.z - q.z - uz * k); if (e < apr) { apr = e; y = q.y + (n.y - q.y) * k; } }
     if (apr > 3) continue; const l = langa(s, 0.35 * zgomot(s * 1.7, 3)); plate.push(new THREE.Matrix4().compose(P.set(l.x, y + 0.02, l.z), Q.setFromEuler(E.set(0.1 * zgomot(s, 1), s * 2.3, 0.1 * zgomot(s, 2))), S.set(0.38, 0.17, 0.33))); }
   if (plate.length) for (let a = 0; a < plate.length; a += 12) { const l = plate.slice(a, a + 12), im = new THREE.InstancedMesh(forme[0]!, mb, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = im.castShadow = true; vede(g, im, 90); }
 }
