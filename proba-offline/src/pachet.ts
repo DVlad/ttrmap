@@ -6,7 +6,7 @@ import { cutieBrowser, descarcare } from "./descarcare";
 /** Cum ajung octeții din fișierul de pe telefon la hartă. Proba le compară. */
 export type Metoda = "punte" | "direct";
 
-interface Fisier { nume: string; octeti: number; sha256: string }
+export interface Fisier { nume: string; octeti: number; sha256: string }
 type Dreptunghi = [vest: number, sud: number, est: number, nord: number];
 export interface Masiv { id: string; nume: string; /** Grupa din lista de hărți. */ zona?: string; /** Codul țării, doar la bucățile din afara României. */ tara?: string; bbox: Dreptunghi; fisiere: Fisier[] }
 /** O țară din lume.json. Bucățile ei stau în lume-<id>.json și se cer abia când le vrea cineva: în toată lumea sunt mii. */
@@ -65,6 +65,7 @@ export const instalate = () => puse;
 /** Pe calculator, în browser: harta detaliată se citește de pe site, bucată cu bucată, și fără descărcare. */
 let dePeNet = false;
 export const vedeDePeNet = (da: boolean) => { dePeNet = da && !nativ; };
+export const vedPeNet = () => dePeNet;
 /** Masivele cu hartă detaliată: cele descărcate întâi, apoi, cu internet pe calculator, restul din România. */
 export const laIndemana = (): Masiv[] => (dePeNet ? [...puse, ...catalog.masive.filter((m) => !puse.some((x) => x.id === m.id))] : puse);
 /** Se vede doar cu internet. */
@@ -83,9 +84,9 @@ export const areVersiuneNoua = (m: Masiv) => peTelefon(m.id) && deLuat(m).length
 
 // ---------- de unde se descarcă ----------
 /** Aplicația le ia de pe site; în browser, hărțile vin de pe același server ca pagina. */
-const ADRESA = nativ ? "https://harta.ttr.quest/harti" : new URL("./harti", document.baseURI).href;
-const bun = (f: Fisier) => /^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(f.nume) && f.octeti > 0 && /^[0-9a-f]{64}$/.test(f.sha256);
-const RASPUNS_GRESIT = "Serverul de hărți a trimis un răspuns greșit. Mai încearcă mai târziu.";
+export const ADRESA = nativ ? "https://harta.ttr.quest/harti" : new URL("./harti", document.baseURI).href;
+export const bun = (f: Fisier) => /^[a-z0-9-]+\.(pmtiles|bin|json)$/.test(f.nume) && f.octeti > 0 && /^[0-9a-f]{64}$/.test(f.sha256);
+export const RASPUNS_GRESIT = "Serverul de hărți a trimis un răspuns greșit. Mai încearcă mai târziu.";
 function manifestBun(t: string): Manifest {
   try {
     const m = JSON.parse(t) as Manifest;
@@ -152,13 +153,13 @@ async function punBaza(f: Fisier): Promise<boolean> {
   scrise[f.nume] = f.sha256; tineMinte();
   return true;
 }
-async function arunca(nume: string) {
+export async function arunca(nume: string) {
   delete scrise[nume]; tineMinte();
   if (!nativ) { inBrowser.delete(nume); await (await cutieBrowser()).delete(`/${nume}`); return; }
   for (const cale of [`${DOSAR}/${nume}`, `${DOSAR}/${nume}.part`]) if ((await marime(cale)) >= 0) await Filesystem.deleteFile({ path: cale, directory: Directory.Data });
 }
 /** Fișierul e întreg pe telefon? În browser îl și aduce în memorie. */
-async function exista(f: Fisier): Promise<boolean> {
+export async function exista(f: Fisier): Promise<boolean> {
   if (scrise[f.nume] !== f.sha256) return false;
   if (nativ) return (await marime(`${DOSAR}/${f.nume}`)) === f.octeti;
   const r = await (await cutieBrowser()).match(`/${f.nume}`);
@@ -193,8 +194,13 @@ export async function descarcaMasiv(id: string, spune: (procent: number) => void
   const deAfara = puse.find((x) => x.id === id)?.tara ?? [...aduse].find(([, l]) => l.some((x) => x.id === id))?.[0];
   const m = (deAfara ? await iaTara(deAfara) : catalog.masive).find((x) => x.id === id);
   if (!m) throw new Error("Serverul nu mai are harta asta.");
+  await aduce([...(m.tara && lume ? [lume.baza] : []), ...m.fisiere], spune);
+  tinePuse([...puse.filter((x) => x.id !== id), m]);
+}
+/** Aduce fișierele care nu sunt deja întregi pe telefon. */
+export async function aduce(fisiere: readonly Fisier[], spune: (procent: number) => void) {
   const lipsa: Fisier[] = [];
-  for (const f of [...(m.tara && lume ? [lume.baza] : []), ...m.fisiere]) if (!(await exista(f))) lipsa.push(f);
+  for (const f of fisiere) if (!(await exista(f))) lipsa.push(f);
   const total = lipsa.reduce((s, f) => s + f.octeti, 0) || 1;
   let gata = 0;
   const l = await descarcare.addListener("progres", (p) => { if (p.nume === lipsa[0]?.nume) spune(Math.min(100, Math.round(((gata + p.octeti) / total) * 100))); });
@@ -206,7 +212,6 @@ export async function descarcaMasiv(id: string, spune: (procent: number) => void
       gata += f.octeti; lipsa.shift();
     }
   } finally { await l.remove(); }
-  tinePuse([...puse.filter((x) => x.id !== id), m]);
 }
 export const opresteDescarcarea = () => descarcare.opreste();
 
@@ -216,7 +221,7 @@ export async function scoateMasiv(m: Masiv) {
   if (areLumea() && !puse.some((x) => x.tara)) await arunca(BAZA_LUMII);
 }
 export async function stergeTot() {
-  localStorage.removeItem("scrise"); localStorage.setItem("puse", "[]");
+  localStorage.removeItem("scrise"); localStorage.setItem("puse", "[]"); localStorage.removeItem("puse3d");
   if (nativ) await Filesystem.rmdir({ path: DOSAR, directory: Directory.Data, recursive: true }).catch(() => {}); else await caches.delete("harti");
 }
 
