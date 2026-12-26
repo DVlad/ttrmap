@@ -24,16 +24,16 @@ export const BUCATI: Bucata[] = [
   { de: 116, lat: 0.8, pietris: 0.8, bolovani: 0.1, stanca: 0, mal: 0.15 },
   { de: 140, lat: 1.2, pietris: 0.4, bolovani: 0.6, stanca: 0.7, mal: 0.4 },
   { de: 154, lat: 0.9, pietris: 0.25, bolovani: 0.15, stanca: 0, mal: 1 },
-  { de: 166, lat: 1.6, pietris: 0.5, bolovani: 0.8, stanca: 1, mal: 0.6 },
+  { de: 166, lat: 1.15, pietris: 0.5, bolovani: 0.8, stanca: 1, mal: 0.6 },
   { de: 214, lat: 1.0, pietris: 0.2, bolovani: 0.3, stanca: 0.15, mal: 1 },
   { de: 254, lat: 2.4, pietris: 0.2, bolovani: 0.2, stanca: 0.1, mal: 1 },
   { de: 272, lat: 0.8, pietris: 0.5, bolovani: 0.3, stanca: 0.1, mal: 0.2 },
-  { de: 298, lat: 1.5, pietris: 0.4, bolovani: 0.6, stanca: 1, mal: 0.4 },
+  { de: 298, lat: 1.15, pietris: 0.4, bolovani: 0.6, stanca: 1, mal: 0.4 },
   { de: 346, lat: 1.6, pietris: 0.6, bolovani: 0.7, stanca: 0.4, mal: 0.6 },
   { de: 372, lat: 1.7, pietris: 0.9, bolovani: 1, stanca: 0.1, mal: 0.3 },
   { de: 402, lat: 1.8, pietris: 0.4, bolovani: 0.5, stanca: 0.1, mal: 0.8 },
   { de: 436, lat: 1.4, pietris: 0.7, bolovani: 0.7, stanca: 0.8, mal: 0.4 },
-  { de: 470, lat: 1.3, pietris: 0.5, bolovani: 0.5, stanca: 0.7, mal: 0.3 },
+  { de: 470, lat: 1.1, pietris: 0.5, bolovani: 0.5, stanca: 0.7, mal: 0.3 },
   { de: 510, lat: 1.2, pietris: 0.5, bolovani: 0.4, stanca: 0.4, mal: 0.3 },
 ];
 export function bucata(s: number): Bucata {
@@ -48,6 +48,13 @@ export function bucata(s: number): Bucata {
 /** lanțurile, mereu pe latura dinspre munte: [de la, până la] */
 export const LANTURI = [[164, 212], [299, 344], [441, 458], [488, 499]] as const;
 
+/**
+ * zonele expuse, unde sub potecă e hău: relieful de 30 m le netezește la vreo 33°, în video cad mult mai abrupt.
+ * [de la, până la, buza de la marginea potecii (m), cât cade (m), panta la început (m pe m), câtă stâncă la zi,
+ * dacă dedesubt e o râpă (poteca o ocolește pe la capăt) sau poteca de mai jos]
+ */
+export const HAURI = [[143, 254, 0.3, 36, 2.3, 0.45, false], [284, 348, 0.3, 32, 2.6, 0.62, true], [456, 500, 0.35, 30, 2.2, 0.6, false]] as const;
+
 /** blocurile și pereții de stâncă: [s, lateral (+ sus, − jos), lat, înalt, lung, cât intră în pământ] */
 export const STANCI: [number, number, number, number, number, number][] = [
   // peretele de sub care trece poteca (secundele 48–140)
@@ -57,8 +64,6 @@ export const STANCI: [number, number, number, number, number, number][] = [
   // lespezile cu lanț
   [170, 2.6, 1.9, 1.7, 3.2, 0.4], [178, 3.0, 2.2, 2.3, 3.4, 0.4], [187, 2.7, 1.8, 1.8, 3.4, 0.4], [197, 3.0, 2.1, 2.1, 3.6, 0.4], [207, 2.6, 1.7, 1.5, 3.0, 0.4],
   [303, 2.8, 2.1, 2.2, 3.8, 0.4], [312, 3.2, 2.6, 3.0, 4.0, 0.4], [322, 2.9, 2.2, 2.5, 3.6, 0.4], [333, 2.9, 2.2, 2.3, 3.4, 0.4], [341, 3.3, 2.0, 2.4, 3.0, 0.4],
-  // capătul văii, când poteca o ia înapoi (226–262): stânca de peste râpă
-  [318, -20, 9, 12, 12, 0.45], [336, -24, 11, 15, 13, 0.4],
   // peretele de deasupra larițelor (344–410)
   [428, 14, 4, 5, 6, 0.45], [448, 13, 4, 5, 6, 0.45], [468, 12, 4, 6, 7, 0.45], [488, 11, 3.5, 5, 6, 0.45],
   [446, 2.7, 1.8, 2.2, 3.0, 0.4], [454, 2.9, 1.9, 2.5, 3.2, 0.4], [493, 2.7, 1.7, 2.1, 3.0, 0.4],

@@ -7,7 +7,7 @@ import { seeded } from "@/three/seeded";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { materialStanca } from "./pamant";
 import { bucata, LANTURI, MARCAJE, STALPI, STANCI } from "./reteta";
-import { aproape, clamp, COPACI, cota, langa, loc, punct, smooth, zgomot } from "./teren";
+import { aproape, clamp, COPACI, cota, expus, langa, loc, punct, smooth, zgomot } from "./teren";
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
 
@@ -17,6 +17,7 @@ export function arbori(): TallWoods {
   const pune = (x: number, z: number, h: number) => {
     const d = aproape(x, z); if (d && d.d < 2.6 + h * 0.06) return;
     if (STANCI.some(([s, l, w, , b]) => { const q = langa(s, l); return w > 5 && Math.hypot(q.x - x, q.z - z) < Math.max(w, b) * 0.6; })) return;
+    if (loc(x, z).sta > 0.7) return; // pe stâncă goală nu crește nimic înalt
     const id = rnd(), jos = h <= 3.4 && id < 0.65;
     t.push({ x, z, h: jos ? 1.5 + id : h * (0.92 + 0.25 * rnd()), y: cota(x, z), kind: jos ? "mugo" : id < 0.38 ? "larch" : h < 6 ? "youngSpruce" : "spruceEdge", deep: 0.15, id });
   };
@@ -74,7 +75,8 @@ export function iarba(g: THREE.Group, timp: { value: number }) {
     // florile din video: umbelifere albe la cabană, galbene pe lângă lespezi, puține violete
     const f = rnd(), s = aproape(x, z)?.s ?? 0; let fel = f < 0.18 ? 0 : f < 0.62 ? 1 : f < 0.86 ? 2 : 3;
     const flori = rnd(); if (flori < (s < 14 ? 0.11 : 0.02)) fel = 7; else if (flori > 0.978) fel = 5; else if (flori > 0.968) fel = 6; else if (flori > 0.955) fel = 4;
-    const h = (0.24 + 0.5 * petic) * (0.7 + 0.6 * rnd()) * margine * (s < 0 ? 0.55 : 1) * (sus > 0 ? 1.1 : 1), k = `${Math.floor(x / CEL)},${Math.floor(z / CEL)}`;
+    const scund = sus > 0 || d > 5 ? 1 : 1 - 0.5 * expus(s); // la buza hăului iarba nu ascunde golul
+    const h = scund * (0.24 + 0.5 * petic) * (0.7 + 0.6 * rnd()) * margine * (s < 0 ? 0.55 : 1) * (sus > 0 ? 1.1 : 1), k = `${Math.floor(x / CEL)},${Math.floor(z / CEL)}`;
     let c = celule.get(k); if (!c) celule.set(k, (c = []));
     c.push(x, l.y - 0.04, z, h, (fel > 3 ? 0.45 : 0.62 + 0.45 * rnd()) * (0.75 + h * 0.6), rnd() * 6.283, fel, 0.75 * petic + 0.25 * rnd());
   };

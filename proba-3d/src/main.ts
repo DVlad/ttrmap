@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { arbori, cabana, iarba, lanturi, marcaje, pietre, stanci } from "./decor";
 import { teren, zare } from "./pamant";
 import { LOCURI, LUNGIME, secunda } from "./reteta";
-import { clamp, cota, E0, lerp, punct, smooth } from "./teren";
+import { clamp, cota, E0, expus, lerp, punct, smooth } from "./teren";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const VIDEO = "https://youtu.be/TWVETXPuM9A";
@@ -47,12 +47,14 @@ async function porneste() {
   // ---------- mersul ----------
   const VITEZE = [1.3, 2.6, 5.2]; let s = -9, viteza = 0, merge = false, yaw = innerWidth < innerHeight ? -1.9 : -2.2, pitch = 0.08, ultimLoc = -1e3, tinta: number | null = null;
   const taste = new Set<string>(), apropiate = lume.userData.apropiate as [THREE.Mesh, number][], uita = new THREE.Vector3(), aEuler = new THREE.Euler(0, 0, 0, "YXZ");
-  let directie = 0, panta = 0, prima = true;
+  let directie = 0, panta = 0, prima = true, spreHau = 0, faraHau = false;
   function aseaza(dt: number) {
     const p = punct(s), a = punct(s + 3), b = punct(s + 8), yo = Math.atan2(-(b.x + a.x - 2 * p.x), -(b.z + a.z - 2 * p.z)), po = Math.atan2(b.y - p.y, 8) * 0.75 - 0.06;
     const k = prima ? 1 : 1 - Math.exp(-dt * 2.6); let d = yo - directie; d -= Math.round(d / 6.28318) * 6.28318; directie += d * k; panta += (po - panta) * k;
+    // în zonele expuse privirea alunecă singură spre hău, dacă n-ai cerut să te uiți înainte
+    const e = expus(s); if (e <= 0) faraHau = false; spreHau += ((faraHau ? 0 : e) - spreHau) * (prima ? 1 : 1 - Math.exp(-dt * 1.3));
     const talpa = (cota(p.x, p.z) + cota(p.x + p.tx * 0.5, p.z + p.tz * 0.5) + cota(p.x - p.tx * 0.5, p.z - p.tz * 0.5)) / 3, y = talpa + 1.66 + (merge ? Math.sin(s * 4.4) * 0.018 : 0);
-    cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch, -1.45, 1.45), directie + yaw, 0)); prima = false;
+    cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch - 0.24 * spreHau, -1.45, 1.45), directie + yaw - (cam.aspect < 1 ? 0.42 : 0.6) * p.sus * spreHau, 0)); prima = false;
     if (Math.hypot(p.x - uita.x, p.z - uita.z) > 9 || ultimLoc < 0) { uita.set(p.x, 0, p.z); ultimLoc = s < 0 ? 0 : s; cod.place(uita); }
     const q = 1.5, sx = Math.round((p.x + p.tx * 14) / q) * q, sz = Math.round((p.z + p.tz * 14) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
     for (const [m, raza] of apropiate) { const c = m instanceof THREE.InstancedMesh ? m.boundingSphere! : m.geometry.boundingSphere!; m.visible = c.center.distanceTo(cam.position) < raza + c.radius; }
@@ -73,7 +75,7 @@ async function porneste() {
   b.onclick = () => porneste_(!merge);
   vb.onclick = () => { viteza = (viteza + 1) % VITEZE.length; vb.textContent = `${[1, 2, 4][viteza]}×`; vb.setAttribute("aria-label", `Viteza ${[1, 2, 4][viteza]}×`); };
   glis.oninput = () => { tinta = +glis.value; }; $("#iar").onclick = () => { s = -9; yaw = innerWidth < innerHeight ? -1.9 : -2.2; pitch = 0.08; prima = true; porneste_(true); };
-  $("#drept").onclick = () => { yaw = pitch = 0; };
+  $("#drept").onclick = () => { yaw = pitch = 0; faraHau = true; };
   let atins: { x: number; y: number; id: number } | null = null;
   canvas.onpointerdown = (e) => { atins = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointermove = (e) => { if (!atins || e.pointerId !== atins.id) return; const k = 2.1 / Math.min(innerWidth, innerHeight); yaw += (e.clientX - atins.x) * k; pitch = clamp(pitch + (e.clientY - atins.y) * k, -1.3, 1.2); atins = { x: e.clientX, y: e.clientY, id: e.pointerId }; };

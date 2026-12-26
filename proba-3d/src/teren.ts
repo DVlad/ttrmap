@@ -1,5 +1,5 @@
 // Terenul: relieful Copernicus (30 m) netezit, adus la cota potecii și tăiat după ea, plus denivelările mici inventate.
-import { bucata } from "./reteta";
+import { bucata, HAURI } from "./reteta";
 import date from "../date/jepii.json";
 
 const oct = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
@@ -69,7 +69,7 @@ const RARE = PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((_, i) => 
 function depanat(x: number, z: number) { let bun = RARE[0]!, d2 = 1e12; for (const q of RARE) { const e = (q.p.x - x) ** 2 + (q.p.z - z) ** 2; if (e < d2) { d2 = e; bun = q; } } const { p } = bun; return { d: Math.sqrt(d2), s: bun.s, lat: ((x - p.x) * p.tz - (z - p.z) * p.tx) * p.sus }; }
 /** Pereții văzuți în video, pe care relieful de 30 m îi netezește: [s de la, până la, laterala piciorului, cât de înalt]. */
 interface Perete { p: { x: number; z: number; nx: number; nz: number; t: number }[]; h: number }
-const PERETI: Perete[] = ([[98, 226, 27, 24], [404, 530, 14, 15]] as const).map(([a, b, lat, h]) => {
+const PERETI: Perete[] = ([[98, 226, 27, 24], [454, 498, 13, 15]] as const).map(([a, b, lat, h]) => {
   const n = Math.round((b - a) / 3), brut = Array.from({ length: n + 1 }, (_, i) => langa(a + ((b - a) * i) / n, lat)), sus = punct((a + b) / 2).sus;
   const m = brut.map((_, i) => { let x = 0, z = 0, w = 0; for (let k = -6; k <= 6; k++) { const q = brut[clamp(i + k, 0, n)]!; x += q.x; z += q.z; w++; } return { x: x / w, z: z / w }; });
   return { h, p: m.map((q, i) => { const u = m[Math.max(0, i - 1)]!, v = m[Math.min(n, i + 1)]!, l = Math.hypot(v.x - u.x, v.z - u.z) || 1; return { ...q, nx: ((v.z - u.z) / l) * sus, nz: (-(v.x - u.x) / l) * sus, t: i / n }; }) };
@@ -83,6 +83,35 @@ function peretele({ p, h }: Perete, x: number, z: number) {
   }
   if (lat < -20) return null;
   return { d: lat - 4 * zgomot(x * 0.09, z * 0.09) - 1.8 * zgomot(x * 0.3, z * 0.3), cat: h * smooth(0, 0.28, t) * (1 - smooth(0.72, 1, t)) * (0.85 + 0.35 * zgomot(x * 0.06, z * 0.06)) };
+}
+
+// ---------- hăurile de sub zonele cu lanț ----------
+const hauri = HAURI.map(([de, la, buza, h, panta, stanca, ravena]) => ({ de, la, buza, h, panta, stanca, ravena,
+  linie: PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((q, i) => i % 3 === 0 && q.s >= de && q.s <= la),
+  // celelalte bucăți de potecă, pe care hăul nu are voie să le îngroape sau să le lase în aer
+  restul: RARE.filter((q) => q.s > la + (ravena ? 0 : 14)).map((q) => q.p) }));
+/** Cât de expus e locul din potecă, 0–1. */
+export const expus = (s: number) => hauri.reduce((m, h) => Math.max(m, smooth(h.de, h.de + 9, s) * (1 - smooth(h.la - 9, h.la, s))), 0);
+/** Cota tăiată a hăului într-un loc dinspre vale, dacă e mai jos decât relieful. */
+function haul(x: number, z: number, y: number, langa: { s: number; stanga: boolean }): { y: number; k: number; sta: number } | null {
+  for (const h of hauri) {
+    // râpa e doar în stânga mersului, între lanț și poteca de dincolo de ea
+    if (h.ravena && (!langa.stanga || langa.s < h.de - 20)) continue;
+    let d2 = 58 * 58, s = 0, lat = 0, yp = 0;
+    for (let i = 0; i < h.linie.length - 1; i++) {
+      const a = h.linie[i]!, b = h.linie[i + 1]!, ux = b.p.x - a.p.x, uz = b.p.z - a.p.z, k = clamp(((x - a.p.x) * ux + (z - a.p.z) * uz) / (ux * ux + uz * uz), 0, 1), dx = x - a.p.x - ux * k, dz = z - a.p.z - uz * k, e = dx * dx + dz * dz;
+      if (e < d2) { d2 = e; s = lerp(a.s, b.s, k); yp = lerp(a.p.y, b.p.y, k); lat = (dx * uz - dz * ux) * a.p.sus; }
+    }
+    const k = smooth(h.de, h.de + 9, s) * (h.ravena ? 1 - smooth(34, 56, Math.sqrt(d2)) : 1 - smooth(h.la - 9, h.la, s)); if (d2 >= 58 * 58 || lat >= 0 || k <= 0) continue;
+    // marginea nu e trasă cu rigla: intră și iese, cu văiugi care coboară
+    const d = Math.sqrt(d2), u = d - bucata(s).lat / 2 - h.buza - 0.45 * zgomot(s * 0.33, 3) - smooth(3, 14, d) * 2.2 * zgomot(x * 0.13, z * 0.13); if (u <= 0) continue;
+    const coaste = smooth(1.2, 6, u) * (1.9 * Math.abs(zgomot(s * 0.33, 11)) + 1.1 * Math.abs(zgomot(s * 0.9, u * 0.12)) + 0.5 * Math.abs(zgomot(s * 2.1, u * 0.3))); // muchii și jgheaburi care coboară
+    let jos = yp - h.h * (1 - Math.exp((-(u - coaste) * h.panta) / h.h)); let prag = -1e9;
+    for (const p of h.restul) { const e = Math.hypot(p.x - x, p.z - z); if (e < 70) prag = Math.max(prag, h.ravena ? p.y - 0.95 * (e - 3) : p.y + 0.4 + 0.06 * e); }
+    jos = Math.max(jos, prag); if (jos >= y) continue;
+    return { y: lerp(y, jos, k), k, sta: k * smooth(-0.35, 0.15, zgomot(x * 0.19, z * 0.19) * 0.7 + zgomot(x * 0.6, z * 0.6) * 0.35 + h.stanca * 1.2 - 0.75) * smooth(0.1, 0.8, u) * (1 - smooth(22, 40, d)) };
+  }
+  return null;
 }
 
 // ---------- cota ----------
@@ -118,19 +147,22 @@ export function loc(x: number, z: number): Loc {
   // coastele abrupte de departe: muchii și văiugi
   const dd = l.d, ab = smooth(0.75, 1.3, panta) * smooth(24, 80, dd); if (ab > 0) y += ab * ((1 - Math.abs(fbm(x * 0.022, z * 0.022, 3)) * 3.2) * 9 + (1 - Math.abs(zgomot(x * 0.07, z * 0.07)) * 2) * 3);
   y += fbm(x * 0.035 + 7, z * 0.035, 2) * 3 * smooth(10, 40, dd);
+  const lp = punct(l.s), h = l.d < 58 ? haul(x, z, y, { s: l.s, stanga: (x - lp.x) * lp.tz - (z - lp.z) * lp.tx > 0 }) : null; if (h) { // stâncă ruptă, colțuroasă, nu polițe
+    y = h.y + h.k * smooth(1.5, 6, d) * (0.9 * (1 - 2.6 * Math.abs(zgomot(x * 0.42, z * 0.42))) + 0.45 * (1 - 2.6 * Math.abs(zgomot(x * 1.05 + 5, z * 1.05)))) * (0.35 + 0.65 * h.sta); sta = Math.max(sta * 0.6, h.sta);
+  }
   { // pereții: polițe și muchii, nu o pantă netedă
-    const q = sta * smooth(3, 9, d), v = zgomot(x * 0.16, z * 0.16) * 0.9 + zgomot(x * 0.37 + 9, z * 0.37) * 0.7, t = y / 3.1 + v, e = t - Math.floor(t);
+    const q = sta * smooth(3, 9, d) * (h ? 1 - 0.8 * h.k : 1), v = zgomot(x * 0.16, z * 0.16) * 0.9 + zgomot(x * 0.37 + 9, z * 0.37) * 0.7, t = y / 3.1 + v, e = t - Math.floor(t);
     y += q * ((smooth(0.25, 0.75, e) - e) * 2.6 + (1 - Math.abs(zgomot(x * 0.3, z * 0.3)) * 2) * 0.7);
   }
   if (n) {
-    const b = bucata(n.s), marg = fbm(n.s * 0.55, n.lat > 0 ? 3 : 40, 2) * 0.35, w = b.lat / 2 + marg, sus = n.lat > 0;
-    const dincolo = d - w, mal = sus ? lerp(1.5, 0.55, b.mal) : 1.7;
+    const b = bucata(n.s), ex = expus(n.s), marg = fbm(n.s * 0.55, n.lat > 0 ? 3 : 40, 2) * 0.35, w = b.lat / 2 + marg, sus = n.lat > 0;
+    const dincolo = d - w, mal = sus ? lerp(1.5, 0.55, b.mal) : lerp(1.7, 0.75, ex);
     const k = smooth(0, mal, dincolo);
     // drumul: ușor albiat, cu trepte și pietre acolo unde iese stânca
     const treapta = b.stanca * (0.17 * zgomot(n.s * 0.8, n.lat * 0.9) + 0.09 * zgomot(x * 2.1, z * 2.1)) + 0.05 * zgomot(x * 1.7, z * 1.7);
-    const talpa = n.y + treapta * smooth(0, 0.5, d + 0.2) * 0.9 - 0.07 * (1 - smooth(0, w, d));
+    const talpa = n.y + treapta * smooth(0, 0.5, d + 0.2) * 0.9 - 0.07 * (1 - smooth(0, w, d)) + clamp(n.lat, -w, w) * 0.2 * ex; // la lanțuri lespedea e înclinată spre vale
     // marginea dinspre vale: o buză de iarbă, ca în video
-    const buza = !sus ? 0.24 * b.mal * smooth(0, 0.5, dincolo) * (1 - smooth(0.6, 2.4, dincolo)) : 0.32 * b.mal * smooth(0.1, 0.5, dincolo) * (1 - smooth(0.8, 3, dincolo));
+    const buza = !sus ? (0.24 - 0.2 * ex) * b.mal * smooth(0, 0.5, dincolo) * (1 - smooth(0.6, 2.4, dincolo)) : 0.32 * b.mal * smooth(0.1, 0.5, dincolo) * (1 - smooth(0.8, 3, dincolo));
     y = lerp(talpa, y, k) + buza;
     pot = 1 - smooth(-0.12, 0.28, dincolo);
     pam = b.mal * smooth(-0.1, 0.1, dincolo) * (1 - smooth(mal * 0.7, mal * 1.1, dincolo)) * (sus ? 1 : 0.5);

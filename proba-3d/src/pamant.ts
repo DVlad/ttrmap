@@ -115,7 +115,7 @@ export function* teren(grup: THREE.Group) {
     const o: Plasa = { p: [], n: [], s: [], i: [] };
     for (let z = bz; z < Math.min(RAZA, bz + bloc); z += BUC) for (let x = bx; x < Math.min(RAZA, bx + bloc); x += BUC) {
       const d = aproape(x + BUC / 2, z + BUC / 2)?.d ?? 99;
-      petic(x, z, BUC, d < 12 ? 48 : d < 23 ? 20 : abrupt(x, z) ? 20 : 8, o);
+      petic(x, z, BUC, d < 12 ? 48 : d < 23 ? 28 : abrupt(x, z) ? 24 : 8, o);
     }
     gata(o); yield (bz + RAZA) / (2 * RAZA);
   }
