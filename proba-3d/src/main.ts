@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { apropiate, arbori, cabana, iarba, lanturi, marcaje, pietre, stanci } from "./decor";
 import { colti, marunte, rau } from "./elemente";
+import { crucea, jaloane, panouri, surplombe } from "./repere";
 import { F0, F1, FELIE } from "./felii";
 import { type Cerere, Flux } from "./flux";
 import { blocuri, zare } from "./pamant";
-import { LOCURI, LUNGIME, PERICULOASE, reteta, secunda } from "./reteta";
-import { calca, clamp, E0, expus, inLume, lerp, padure, punct, smooth } from "./teren";
+import { LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda } from "./reteta";
+import { calca, clamp, E0, expus, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 for (const e of document.querySelectorAll<HTMLElement>("[data-t]")) e.textContent = String(reteta[e.dataset.t as "nume"]);
@@ -18,9 +19,9 @@ async function porneste() {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
   const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, 16000), CEATA = new THREE.Color(0x9fb8d3);
-  scena.fog = new THREE.FogExp2(CEATA, 0.00017);
+  scena.fog = new THREE.FogExp2(CEATA, LUMINA.ceata);
   const spreSoare = new THREE.Vector3(-0.32, 0.8, 0.5).normalize();
-  const soare = new THREE.DirectionalLight(0xfff0d8, 3.7), cer = new THREE.HemisphereLight(0xbfd6f2, 0x74804e, 1.95);
+  const soare = new THREE.DirectionalLight(0xfff0d8, 3.7), cer = new THREE.HemisphereLight(0xbfd6f2, LUMINA.deJos, 1.95);
   soare.castShadow = true; soare.shadow.mapSize.set(2048, 2048); soare.shadow.bias = -0.0006; soare.shadow.normalBias = 0.06;
   Object.assign(soare.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 220 }); scena.add(soare, soare.target, cer);
   // cerul: senin sus, alburiu la orizont, cu norii din video
@@ -39,7 +40,7 @@ async function porneste() {
 
   const lume = new THREE.Group(), timp = { value: 0 }; scena.add(lume);
   const bara = $("#bara"), spune = $("#spune"), pas = async (k: number, t: string) => { bara.style.width = `${Math.round(k * 100)}%`; spune.textContent = t; await new Promise((f) => setTimeout(f, 0)); };
-  // `s` e mereu metrul din potecă, de la cabană. Pe ecran și în vorba cu harta sunt metrii parcurși în sensul în care mergi (`parcurs`).
+  // `s` e mereu metrul din potecă, cum e scris traseul. Pe ecran și în vorba cu harta sunt metrii parcurși în sensul în care mergi (`parcurs`).
   const cerut = new URLSearchParams(location.search); let sens: 1 | -1 = cerut.has("intors") ? -1 : 1;
   const parcurs = (m: number) => (sens > 0 ? m : LUNGIME - m), inceputul = () => (sens > 0 ? -9 : LUNGIME), laCapat = () => (sens > 0 ? s >= LUNGIME : s <= 0);
   let s = Number(cerut.get("la")) ? parcurs(clamp(Number(cerut.get("la")), 0, LUNGIME)) : inceputul();
@@ -52,14 +53,14 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); colti(lume); }], ["Dau drumul la apă", () => rau(lume, timp)], ["Prind lanțurile", () => lanturi(lume)], ["Pun marcajele", () => { marcaje(lume); marunte(lume); if (reteta.cabana) cabana(lume); }]];
+  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ["Prind lanțurile", () => lanturi(lume)], ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
   await pas(0.46, "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
   await pas(0.98, "Gata imediat");
 
   // ---------- mersul ----------
-  const VITEZE = [1.3, 2.6, 5.2]; let viteza = 0, merge = false, yaw = innerWidth < innerHeight ? -1.9 : -2.2, pitch = 0.08, ultimLoc = -1e3, tinta: number | null = null;
+  const VITEZE = [1.3, 2.6, 5.2]; let viteza = 0, merge = false, yaw = reteta.privire[innerWidth < innerHeight ? 0 : 1], pitch = reteta.privire[2], ultimLoc = -1e3, tinta: number | null = null;
   const taste = new Set<string>(), departe = apropiate(lume).map(([m, raza]) => { m.updateMatrixWorld(); const b = (m instanceof THREE.InstancedMesh ? m.boundingSphere! : (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!))).clone().applyMatrix4(m.matrixWorld); return { m, c: b.center, r: raza + b.radius }; }), uita = new THREE.Vector3(), aEuler = new THREE.Euler(0, 0, 0, "YXZ");
   if (s > 0) yaw = pitch = 0; // continui de unde ai rămas: privești înainte
   const zona = (m: number) => PERICULOASE.find(([a, b]) => m >= a && m <= b);
@@ -70,7 +71,7 @@ async function porneste() {
     // în zonele expuse privirea alunecă singură spre hău, dacă n-ai cerut să te uiți înainte
     const e = Math.min(expus(s), zona(s) ? 1 : 0); if (e <= 0) faraHau = false; spreHau += ((faraHau ? 0 : e) - spreHau) * (prima ? 1 : 1 - Math.exp(-dt * 1.3));
     const talpa = (calca(p.x, p.z) + calca(p.x + p.tx * 0.5, p.z + p.tz * 0.5) + calca(p.x - p.tx * 0.5, p.z - p.tz * 0.5)) / 3, y = talpa + 1.66 + (merge ? Math.sin(s * 4.4) * 0.018 : 0);
-    cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch - 0.24 * spreHau, -1.45, 1.45), directie + yaw - (cam.aspect < 1 ? 0.42 : 0.6) * p.sus * sens * spreHau, 0)); prima = false;
+    cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch - 0.24 * LUMINA.privireHau * spreHau, -1.45, 1.45), directie + yaw - (cam.aspect < 1 ? 0.42 : 0.6) * LUMINA.privireHau * p.sus * sens * spreHau, 0)); prima = false;
     if (Math.hypot(p.x - uita.x, p.z - uita.z) > 9 || ultimLoc < 0) { uita.set(p.x, 0, p.z); ultimLoc = s < 0 ? 0 : s; cod.place(uita); inJur(p.x, p.z); }
     const q = 1.5, sx = Math.round((p.x + p.tx * 14 * sens) / q) * q, sz = Math.round((p.z + p.tz * 14 * sens) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
     for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r;
@@ -104,12 +105,12 @@ async function porneste() {
     const sec = secunda(clamp(s, 0, LUNGIME)); clipa.href = `${reteta.video}?t=${sec}`; clipa.textContent = `Vezi în video, ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     b.setAttribute("aria-label", merge ? "Oprește-te" : "Pornește"); b.classList.toggle("on", merge); $("#gata").hidden = !laCapat();
   }
-  /** La începutul sensului ales. La cabană te uiți întâi spre ea și spre vale, altfel înainte. */
-  const dinCap = () => { s = inceputul(); prima = true; tinta = null; if (sens > 0) { yaw = innerWidth < innerHeight ? -1.9 : -2.2; pitch = 0.08; } else yaw = pitch = 0; };
+  /** La începutul sensului ales. La s = 0 te uiți întâi încotro zice rețeta (cabana, Crucea), altfel înainte. */
+  const dinCap = () => { s = inceputul(); prima = true; tinta = null; if (sens > 0) { yaw = reteta.privire[innerWidth < innerHeight ? 0 : 1]; pitch = reteta.privire[2]; } else yaw = pitch = 0; };
   /** Scrie ce ține de sens: titlul, capătul, profilul și butoanele de întors. */
   const scrieSensul = () => {
     const [x, y] = sens > 0 ? reteta.sensuri : [reteta.sensuri[1], reteta.sensuri[0]];
-    $("#bucata").textContent = x.bucata; $("#capat").textContent = x.capat; $("#rest").textContent = x.rest; $("#sens").textContent = `${y.verb} de aici`; $("#intoarce").textContent = `${y.verb} înapoi`;
+    $("#bucata").textContent = x.bucata; $("#capat").textContent = x.capat; $("#rest").textContent = x.rest; $("#sens").textContent = `${y.verb} de aici`; $("#intoarce").textContent = y.inapoi ?? `${y.verb} înapoi`;
     zone = zoneleTale(); profil(); scris = "";
   };
   scrieSensul();
@@ -155,7 +156,7 @@ async function porneste() {
     if (taste.has("ArrowLeft") || taste.has("KeyA")) yaw += dt * 1.4; if (taste.has("ArrowRight") || taste.has("KeyD")) yaw -= dt * 1.4;
     if (tinta !== null) { const d = tinta - s; if (Math.abs(d) > 25) { s = tinta; prima = true; tinta = null; } else { s += d * (1 - Math.exp(-dt * 8)); if (Math.abs(d) < 0.2) tinta = null; } }
     s = clamp(s + v * dt * sens, sens > 0 ? -9 : 0, LUNGIME); if (laCapat()) merge = false;
-    // la început privești cabana și valea; după primii pași, poteca
+    // la început privești cabana sau Crucea; după primii pași, poteca
     if (merge && !atins && sens > 0 && s < 6) { const k = Math.exp(-dt * 1.1); yaw *= k; pitch *= k; }
     flux.pas(); { const [a, b] = flux.stare(24); val.classList.toggle("da", a < b); }
     timp.value += dt; (bolta.material as THREE.ShaderMaterial).uniforms.uT!.value = timp.value; aseaza(dt); scrie(); spuneHartii(performance.now()); r.render(scena, cam);

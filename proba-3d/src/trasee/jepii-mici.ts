@@ -147,7 +147,7 @@ const MARCAJE: Reteta["marcaje"] = [
   [1640, 101.6], [1833, 101.4], [1935, 101.5], [2060, 101.6], [2152, 1.7], [2240, 101.5], [2330, 101.5], [2520, 101.4], [2640, 101.5], [2790, 101.6], [3010, 101.8], [3140, 101.9], [3280, 102.1], [3440, 102.9],
 ];
 /** stâlpii cu săgeți de la cabană */
-const STALPI: Reteta["stalpi"] = [[-14, 4.2], [-1, -3.4]];
+const STALPI: Reteta["stalpi"] = [[-14, 4.2, [["Bușteni", "Valea Jepilor", -0.25], ["Crucea Caraiman", "peste brâu", 0.7]]], [-1, -3.4, [["Bușteni", "Valea Jepilor", -0.25]]]];
 
 const LOCURI: Reteta["locuri"] = [
   { s: 0, nume: "Cabana Caraiman" }, { s: 100, nume: "Sub perete" }, { s: 166, nume: "Lanțul de sus" }, { s: 256, nume: "Serpentina" }, { s: 299, nume: "Lespedea cu lanț" },
@@ -192,7 +192,8 @@ const jepiiMici: Reteta = {
     { nume: "Coborâre", verb: "Coboară", bucata: "De la Cabana Caraiman la Bușteni", capat: "Ai coborât tot traseul", rest: "Drumul forestier duce mai departe, în Bușteni." },
     { nume: "Urcare", verb: "Urcă", bucata: "De la Bușteni la Cabana Caraiman", capat: "Ai urcat tot traseul", rest: "Ai ajuns la Cabana Caraiman." },
   ],
-  video: "https://youtu.be/TWVETXPuM9A", autor: "magia muntelui", lungime: 3548, cabana: true,
+  video: "https://youtu.be/TWVETXPuM9A", autor: "magia muntelui", lungime: 3548, cabana: [-109.4, 29.7, 127.3, -121.3, 19.8], privire: [-1.9, -2.2, 0.08], semn: { forma: "cruce", culoare: "#1c66b8" },
+  iarba: [[-99, 0, 0.55, 0, 0], [-99, 14, 1, 0, 0.11], [556, 1470, 1.25, 0, 0], [1290, 1480, 1, 0.03, 0]],
   ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU,
   sus: [[434, 453, -1], [455, 503, 1], [506, 549, -1], [776, 807, -1], [810, 1030, 1], [1160, 1262, -1], [1290, 1330, 1], [1700, 1935, 1], [2180, 2460, -1], [2864, 2950, -1]],
   fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI,

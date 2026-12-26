@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { seeded } from "@/three/seeded";
 import { BLOC, FASII, type Plasa } from "./felii";
 import type { Cerere } from "./flux";
+import { LUMINA } from "./reteta";
 import { clamp, departe, FAR, NEAR, SAT, zgomot } from "./teren";
 
 export const zgomotTex = (() => {
@@ -24,27 +25,29 @@ export const zgomotTex = (() => {
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 })();
 
+// calcarul e în straturi: desenul e turtit pe verticală; la conglomerat nu, altfel pereții înalți ies dungați
+const [VMARE, VMIC] = LUMINA.straturi < 0.5 ? ["vec2(0.083, 0.047)", "vec2(0.37, 0.21)"] : ["vec2(0.11, 0.17)", "vec2(0.55, 0.9)"];
 const CULORI = /* glsl */ `
 vec3 relief(vec3 n, vec3 v, float h0, float hx, float hy) { vec3 dx = dFdx(v), dy = dFdy(v), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1); return normalize(abs(det) * n + sign(det) * ((hx - h0) * r1 + (hy - h0) * r2)); }
 vec3 stancaC(vec3 p, vec3 n, sampler2D z) {
   vec3 w = pow(abs(n), vec3(3.0)); w /= w.x + w.y + w.z;
-  vec4 mare = texture2D(z, p.zy * vec2(0.11, 0.17)) * w.x + texture2D(z, p.xz * 0.12) * w.y + texture2D(z, p.xy * vec2(0.11, 0.17)) * w.z;
-  vec4 mic = texture2D(z, p.zy * vec2(0.55, 0.9)) * w.x + texture2D(z, p.xz * 0.6) * w.y + texture2D(z, p.xy * vec2(0.55, 0.9)) * w.z;
+  vec4 mare = texture2D(z, p.zy * ${VMARE}) * w.x + texture2D(z, p.xz * 0.12) * w.y + texture2D(z, p.xy * ${VMARE}) * w.z;
+  vec4 mic = texture2D(z, p.zy * ${VMIC}) * w.x + texture2D(z, p.xz * 0.6) * w.y + texture2D(z, p.xy * ${VMIC}) * w.z;
   float crap = smoothstep(0.0, 0.16, abs(mare.r - 0.5)) * 0.5 + 0.5;
   vec3 c = mix(vec3(0.125, 0.125, 0.12), vec3(0.43, 0.42, 0.39), mic.r * 0.6 + mare.b * 0.4);
   c = mix(c, vec3(0.35, 0.285, 0.21), smoothstep(0.55, 0.8, mare.r) * 0.45);           // pete ruginii
   c = mix(c, vec3(0.17, 0.175, 0.16), smoothstep(0.62, 0.85, mic.b) * 0.5);            // licheni închiși
   // pete și scurgeri mari, ca desenul să nu se repete pe pereții de departe
   vec2 lat = vec2(p.x + p.z, p.y); vec4 larg = texture2D(z, lat * vec2(0.019, 0.0061)), curg = texture2D(z, lat * vec2(0.067, 0.009) + 0.37), strat = texture2D(z, vec2(lat.x * 0.004, p.y * 0.031 + larg.r * 0.06));
-  float ab = smoothstep(0.85, 0.5, abs(n.y)); c *= mix(1.0, mix(0.58, 1.12, larg.r) * mix(0.72, 1.08, smoothstep(0.35, 0.6, curg.r)) * mix(0.78, 1.05, smoothstep(0.38, 0.5, strat.r)), ab);
+  float ab = smoothstep(0.85, 0.5, abs(n.y)); c *= mix(1.0, mix(0.58, 1.12, larg.r) * mix(0.72, 1.08, smoothstep(0.35, 0.6, curg.r)) * mix(1.0, mix(0.78, 1.05, smoothstep(0.38, 0.5, strat.r)), ${LUMINA.straturi.toFixed(2)}), ab);
   float fis = smoothstep(0.0, 0.11, texture2D(z, (abs(n.y) > 0.6 ? p.xz : lat) * 0.13 + 0.1).g); c *= mix(1.0, 0.7 + 0.3 * fis, smoothstep(0.45, 0.6, mare.b * 0.5 + larg.b * 0.5));
-  return c * mix(0.62, 1.0, crap) * (0.8 + 0.4 * mic.b) * 0.84;
+  return c * mix(0.62, 1.0, crap) * (0.8 + 0.4 * mic.b) * ${(0.84 * LUMINA.piatra).toFixed(3)};
 }`;
 
 /** Lespezile netede din chei: cenușii, spălate de apă, cu dungi care curg. */
 const NETED = /* glsl */ `
 vec3 netedC(vec3 p, sampler2D z) { float d = texture2D(z, vec2(p.x + p.z, p.y * 0.12) * 0.11).r, g = texture2D(z, (p.xz + p.y) * 0.7).b, c = texture2D(z, vec2(p.x - p.z, p.y) * 0.05 + 0.2).r;
-  return mix(mix(vec3(0.19, 0.19, 0.18), vec3(0.38, 0.375, 0.35), d), vec3(0.135, 0.13, 0.11), smoothstep(0.5, 0.72, c) * 0.65) * (0.82 + 0.34 * g) * mix(0.72, 1.0, smoothstep(0.0, 0.1, texture2D(z, vec2(p.x + p.z, p.y * 1.7) * 0.055).g)); }`;
+  return mix(mix(vec3(0.19, 0.19, 0.18), vec3(0.38, 0.375, 0.35), d), vec3(0.135, 0.13, 0.11), smoothstep(0.5, 0.72, c) * 0.65) * (0.82 + 0.34 * g) * mix(0.72, 1.0, smoothstep(0.0, 0.1, texture2D(z, vec2(p.x + p.z, p.y * 1.7) * 0.055).g)) * ${LUMINA.piatra.toFixed(2)}; }`;
 
 /** Stânca, pentru blocuri: aceeași culoare ca la zi în teren, cu iarbă pe polițe; `neted` = lespezile din chei, `muschi` = blocurile din pădure. */
 export function materialStanca(iarba = 1, fel: "neted" | "muschi" | "" = "") {
@@ -65,7 +68,9 @@ export function materialStanca(iarba = 1, fel: "neted" | "muschi" | "" = "") {
         float prins = smoothstep(0.72, 0.9, nn.y + (texture2D(uZ, vW.xz * 0.21).r - 0.5) * 0.7) * ${iarba.toFixed(2)};
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.095, 0.03) * (0.6 + 0.8 * texture2D(uZ, vW.xz * 0.9).b), prins);`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-        #define HS(p) (texture2D(uZ, (p).xz * 0.45 + (p).y * vec2(0.37, 0.61)).b * 0.035 + texture2D(uZ, (p).xy * 0.13 + (p).z * 0.09).r * 0.22)
+        ${LUMINA.straturi < 0.5 ? `// conglomerat: pietre rotunde prinse în stâncă, nu straturi
+        #define HF(p) (nn.y > 0.6 || nn.y < -0.6 ? (p).xz : abs(nn.x) > abs(nn.z) ? (p).zy : (p).xy)
+        #define HS(p) (texture2D(uZ, HF(p) * 0.5).g * 0.022 + texture2D(uZ, HF(p) * 0.4).b * 0.05 + texture2D(uZ, HF(p) * 0.12).r * 0.2)` : `#define HS(p) (texture2D(uZ, (p).xz * 0.45 + (p).y * vec2(0.37, 0.61)).b * 0.035 + texture2D(uZ, (p).xy * 0.13 + (p).z * 0.09).r * 0.22)`}
         normal = relief(normal, vViewPosition, HS(vW), HS(vW + dFdx(vW)), HS(vW + dFdy(vW)));`);
   };
   m.customProgramCacheKey = () => `stanca${iarba}${fel}`;
@@ -89,9 +94,9 @@ export function materialPamant() {
         vec3 pam = mix(vec3(0.25, 0.175, 0.11), vec3(0.42, 0.32, 0.215), a.r) * (0.75 + 0.5 * c.b);
         // poteca: praf bej, pietricele în două mărimi
         vec3 praf = mix(vec3(0.255, 0.21, 0.155), vec3(0.42, 0.355, 0.275), a.r * 0.6 + c.b * 0.4);
-        vec3 pietre = mix(vec3(0.27, 0.245, 0.21), vec3(0.54, 0.495, 0.43), pp.a);
+        vec3 pietre = mix(vec3(0.27, 0.245, 0.21), vec3(0.54, 0.495, 0.43) * ${LUMINA.pietris.toFixed(2)}, pp.a);
         float p1 = smoothstep(0.10, 0.45, pp.g) * smoothstep(1.12 - vSp.w * 0.62, 1.16 - vSp.w * 0.62, pp.a + a.r * 0.35 - 0.12), p2 = smoothstep(0.12, 0.5, pm.g) * smoothstep(1.12 - vSp.w * 0.4, 1.16 - vSp.w * 0.4, pm.a + a.b * 0.3 - 0.1);
-        vec3 drum = mix(praf * (0.86 + 0.28 * c.r), pietre, p1 * 0.85); drum = mix(drum, mix(vec3(0.30, 0.28, 0.25), vec3(0.53, 0.50, 0.45), pm.a), p2);
+        vec3 drum = mix(praf * (0.86 + 0.28 * c.r), pietre, p1 * 0.85); drum = mix(drum, mix(vec3(0.30, 0.28, 0.25), vec3(0.53, 0.50, 0.45) * ${LUMINA.pietris.toFixed(2)}, pm.a), p2);
         float mg = (a.b - 0.5) * 0.9 + (c.r - 0.5) * 0.35;
         float kP = smoothstep(0.35, 0.65, vSp.x + mg), kS = smoothstep(0.38, 0.62, vSp.y + mg * 0.8), kM = smoothstep(0.35, 0.65, vSp.z + mg);
         // pe jos în pădure: frunze de fag și ace, bucată cu bucată
@@ -171,7 +176,7 @@ export async function zare(grup: THREE.Group): Promise<Cerere[]> {
         ${aproape ? "if (min(min(plin(vW.xz + vec2(5.0, 5.0)), plin(vW.xz + vec2(-5.0, 5.0))), min(plin(vW.xz + vec2(5.0, -5.0)), plin(vW.xz - 5.0))) > 0.5) discard;" : ""}
         vec3 nn = normalize(vN); vec4 a = texture2D(uZ, vW.xz * 0.021), b = texture2D(uZ, vW.xz * 0.0043); diffuseColor.rgb *= 0.72 + 0.56 * (a.b * 0.6 + b.r * 0.4);
         diffuseColor.rgb = mix(diffuseColor.rgb, (stancaC(vW * 0.16, nn, uZ) * 0.5 + stancaC(vW * 0.7, nn, uZ) * 0.25), smoothstep(0.70, 0.56, nn.y + (a.r - 0.5) * 0.35) * 0.75);
-        { vec4 g = texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.35) * 0.0105), k = texture2D(uZ, vec2(vW.x - vW.z * 0.6, vW.y * 2.2) * 0.013 + 0.3); float ab = smoothstep(0.86, 0.66, nn.y);
+        { vec4 g = texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.35) * 0.0105), k = texture2D(uZ, vec2(vW.x - vW.z * 0.6, vW.y * ${(0.8 + 1.4 * LUMINA.straturi).toFixed(2)}) * 0.013 + 0.3); float ab = smoothstep(0.86, 0.66, nn.y);
           diffuseColor.rgb *= mix(1.0, mix(0.42, 1.12, smoothstep(0.34, 0.62, g.r * 0.7 + g.b * 0.3)), ab); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.11, 0.035) * (0.6 + a.b), ab * smoothstep(0.52, 0.64, k.r * 0.75 + a.b * 0.25) * 0.85); }`);
     };
     mat.customProgramCacheKey = () => (aproape ? "zare-aproape" : "zare"); return mat;

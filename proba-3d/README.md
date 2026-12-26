@@ -1,6 +1,6 @@
 # Plimbări 3D
 
-Bucăți de traseu real, mers la firul ierbii. Prima e Jepii Mici, tot traseul, de la Cabana Caraiman până deasupra Buștenilor (3,5 km). Din același cod ies două lucruri:
+Trasee reale, mers la firul ierbii. Sunt două, care se leagă la Cabana Caraiman: Jepii Mici, de la cabană până deasupra Buștenilor (3,5 km), și Brâna Mare a Caraimanului, de la Crucea Eroilor la cabană (1,6 km). Din același cod ies două lucruri:
 
 ```sh
 node construieste.mjs <builder/frontend> <dosar cu three și esbuild> --aplicatie                       # în ../proba-offline
@@ -12,10 +12,11 @@ Cu `--aplicatie` scrie `../proba-offline/public/plimbare/` (pagina, motorul, un 
 Traseul e lung, deci lumea se construiește pe măsură ce mergi. `src/felii.ts` face bucățile (blocuri de teren de 64 m, iarba și pietrele pe felii de 16 m), pe alt fir (`src/lucrator.ts`), iar `src/flux.ts` ține în scenă doar ce e la vreo 200 m. Lanțurile, stâncile, apa și arborii se pun o dată, la pornire, și se desenează doar de aproape.
 
 - `src/trasee/<id>.ts`: ce s-a văzut în video, pe metri: felul potecii, lanțuri, hăuri, pereți, stânci, marcaje, zone periculoase. Tipurile sunt în `src/reteta.ts`.
-- `date/<id>.json`, făcut de `date/bake.py`: relief Copernicus GLO-30, traseul și râul din OpenStreetMap (pachetul Bucegi), pădurea din harta coroanelor Meta/WRI, culorile din Sentinel-2. Se pornește cu dosarul de lucru: `python3 bake.py <dosar>`, unde stau `pachete/` din `pachete.zip`, `dem.npz`, `chm.npz` (decupaje ale rasterelor) și `apa.json` (râul). Serpentina de la metrul 770 lipsește din OpenStreetMap și e pusă din video.
-- Un traseu nou înseamnă un fișier în `src/trasee/`, unul în `date/` și încă o construire cu `--aplicatie`.
+- `src/repere.ts`: ce nu ține de teren: Crucea Eroilor, stânca aplecată peste potecă, panourile galbene, jaloanele. Se pun din rețetă (`crucea`, `surplombe`, `panouri`, `jaloane`).
+- `date/<id>.json`, făcut de `date/<id>.py` (ce e la fel la toate e în `date/comun.py`): relief Copernicus GLO-30, traseul și râul din OpenStreetMap (pachetul Bucegi), pădurea din harta coroanelor Meta/WRI, culorile din Sentinel-2. Se pornește cu dosarul de lucru: `python3 <id>.py <dosar>`, unde stau `pachete/` din `pachete.zip`, `dem.npz`, `chm.npz` (decupaje ale rasterelor) și `apa.json` (râul). Serpentina de la metrul 770 de pe Jepii Mici lipsește din OpenStreetMap și e pusă din video. Pe Brâna Mare, linia de pe hartă urcă și coboară cu 50 m peste relieful de 30 m, așa că altitudinea potecii e netezită.
+- Un traseu nou înseamnă un fișier în `src/trasee/`, două în `date/` și încă o construire cu `--aplicatie`.
 
-Hăurile de sub zonele cu lanț sunt tăiate în relief de `haul` din `src/teren.ts`; acolo privirea alunecă singură spre vale.
+Hăurile de sub zonele cu lanț sunt tăiate în relief de `haul` din `src/teren.ts`; acolo privirea alunecă singură spre vale. Pereții de deasupra potecii sunt puși după video: scurți (`pereti`) sau o faleză lungă, cu platou deasupra (`faleza`).
 
 ## Pagina și harta
 

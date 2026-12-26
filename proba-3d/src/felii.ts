@@ -1,7 +1,7 @@
 // Bucățile din care se construiește lumea pe măsură ce mergi: petice de teren, iarbă, pietre. Doar numere, fără three,
 // ca să meargă și în lucrător (lucrator.ts), și pe firul principal, dacă lucrătorul nu pornește.
 import { seeded } from "@/three/seeded";
-import { bucata, PLANTE, type FelPlanta } from "./reteta";
+import { bucata, IARBA, PLANTE, type FelPlanta } from "./reteta";
 import { aproape, clamp, cota, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, zgomot } from "./teren";
 
 /** aSp = (potecă, stâncă, pământ, pietriș); aSq = (frunze moarte, albie, lespede netedă, pământ galben) */
@@ -55,11 +55,11 @@ export function verdeata(k: number): Verdeata {
     const l = loc(x, z), plin = 1 - Math.max(l.pot * 1.1, l.sta * 1.05, l.pam * 1.15, l.albie * 1.2, l.galben * 1.2, l.frunze * (d < 3.2 ? 0.72 : 0.94)); if (plin < 0.35 + 0.35 * rnd()) return;
     if (sus > 0 && d < 12 && Math.abs(loc(x + 0.4, z + 0.4).y - l.y) > 0.75) return; // pe fața pereților nu crește iarbă
     const petic = 0.5 + 0.5 * zgomot(x * 0.13, z * 0.13), margine = d < 3.2 ? 1 : 0.86, umbra = l.frunze;
-    // florile din video: umbelifere albe la cabană, galbene pe lângă lespezi și în poiana de la râu, puține violete
-    const f = rnd(), flori = rnd() + 0.4 * umbra * (rnd() - 0.5), poiana = s > 1290 && s < 1480 ? 0.03 : 0; let fel = f < 0.18 ? 0 : f < 0.62 ? 1 : f < 0.86 ? 2 : 3;
-    if (flori < (s < 14 ? 0.11 : 0.02)) fel = 7; else if (flori > 0.978 - poiana) fel = 5; else if (flori > 0.968 - poiana) fel = 6; else if (flori > 0.955 - poiana) fel = 4;
+    // florile din video: umbelifere albe, galbene pe lângă lespezi și în poieni, puține violete
+    const f = rnd(), flori = rnd() + 0.4 * umbra * (rnd() - 0.5), aici = IARBA.filter(([a, b]) => s > a && s < b), poiana = Math.max(0, ...aici.map((q) => q[3])); let fel = f < 0.18 ? 0 : f < 0.62 ? 1 : f < 0.86 ? 2 : 3;
+    if (flori < Math.max(0.02, ...aici.map((q) => q[4]))) fel = 7; else if (flori > 0.978 - poiana) fel = 5; else if (flori > 0.968 - poiana) fel = 6; else if (flori > 0.955 - poiana) fel = 4;
     const scund = sus > 0 || d > 5 ? 1 : 1 - 0.5 * expus(s); // la buza hăului iarba nu ascunde golul
-    const inalta = s > 556 && s < 1470 ? 1.25 : 1, h = scund * inalta * (0.24 + 0.5 * petic) * (0.7 + 0.6 * rnd()) * margine * (s < 0 ? 0.55 : 1) * (sus > 0 ? 1.1 : 1) * (1 - 0.35 * umbra);
+    const h = scund * aici.reduce((m, q) => m * q[2], 1) * (0.24 + 0.5 * petic) * (0.7 + 0.6 * rnd()) * margine * (sus > 0 ? 1.1 : 1) * (1 - 0.35 * umbra);
     L.push(x, l.y - 0.04, z, h); F.push((fel > 3 ? 0.45 : 0.62 + 0.45 * rnd()) * (0.75 + h * 0.6), rnd() * 6.283, fel, 0.75 * petic + 0.25 * rnd());
   };
   for (let s = de; s < de + FELIE; s += 0.5) {

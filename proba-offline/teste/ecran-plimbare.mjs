@@ -1,6 +1,6 @@
 // Plimbarea 3D deschisă din hartă, în Chromium, pe telefon și pe ecran lat, fără internet după descărcare. Se pornește de mână, din proba-offline, după `npm run build`:
-//   node teste/ecran-plimbare.mjs [telefon|lat] [dosar-capturi]
-import { mkdirSync } from "node:fs";
+//   node teste/ecran-plimbare.mjs [telefon|lat] [dosar-capturi]      cu DOAR="al doilea" rulează doar pașii care au vorbele astea în nume
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +13,7 @@ const br = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-u
 const c = await br.newContext({ viewport: lat ? { width: 1200, height: 750 } : { width: 390, height: 844 }, isMobile: !lat, hasTouch: !lat, locale: "ro-RO", timezoneId: "Europe/Bucharest", colorScheme: lat ? "light" : "dark" }), p = await c.newPage();
 let rau = 0, n = 0;
 const sigur = (b, t) => { if (!b) throw new Error(t); };
-const pas = async (ce, f) => { try { await f(); console.log(`✓ ${ce}`); } catch (e) { rau++; console.log(`✗ ${ce}\n    ${String(e.message).split("\n").slice(0, 5).join("\n    ")}`); } await p.screenshot({ path: join(capturi, `${lat ? "lat" : "telefon"}-${++n}.jpg`), type: "jpeg", quality: 85, timeout: 90000 }).catch((e) => console.log("    fără captură:", e.message.split("\n")[0])); };
+const pas = async (ce, f) => { if (process.env.DOAR && !ce.includes(process.env.DOAR)) return; try { await f(); console.log(`✓ ${ce}`); } catch (e) { rau++; console.log(`✗ ${ce}\n    ${String(e.message).split("\n").slice(0, 5).join("\n    ")}`); } await p.screenshot({ path: join(capturi, `${lat ? "lat" : "telefon"}-${++n}.jpg`), type: "jpeg", quality: 85, timeout: 90000 }).catch((e) => console.log("    fără captură:", e.message.split("\n")[0])); };
 const erori = [], afara = []; p.on("pageerror", (e) => erori.push(e.message)); p.setDefaultTimeout(30000);
 await c.route((u) => !u.href.startsWith(acasa), (r) => { if (/^https?:/.test(r.request().url())) afara.push(r.request().url()); return r.abort(); });
 const f = (x, v) => p.locator(`:is(#jos, #sus, #meniu, #lateral) [data-f="${x}"]${v ? `[data-v="${v}"]` : ""}:visible`).first();
@@ -23,17 +23,18 @@ const linistita = () => p.waitForFunction(() => window.harta && !window.harta.is
 const sari = (m) => cadru.locator("#glis").evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, m);
 const pana = async (g, ce) => { for (let i = 0; i < 60; i++) { if (await g()) return; await p.waitForTimeout(500); } throw new Error(ce); };
 const locul = () => p.evaluate(() => { const e = document.querySelector(".eu.mers")?.getBoundingClientRect(), q = document.querySelector("#harta").getBoundingClientRect(); return e && { x: e.x + e.width / 2 - q.x, y: e.y + e.height / 2 - q.y, l: q.width, i: q.height }; });
-/** Unde vine pe ecran un metru al bucății 3D. */
-const peEcran = (m) => p.evaluate(async (m) => { const d = await window.harta.getSource("plimbari").getData(), q = window.harta.project(d.features[0].geometry.coordinates[m / 4]), r = document.querySelector("#harta").getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, m);
+const semn = (nume) => p.locator(`.semn-3d[aria-label="${nume} în 3D"]`), plimbari = JSON.parse(readFileSync("src/plimbari.json", "utf8")), NR = plimbari.findIndex((x) => x.id === "jepii-mici");
+/** Unde vine pe ecran un metru de pe Jepii Mici. */
+const peEcran = (m) => p.evaluate(async ([m, nr]) => { const d = await window.harta.getSource("plimbari").getData(), q = window.harta.project(d.features.find((x) => x.properties.nr === nr && !x.properties.rau).geometry.coordinates[m / 4]), r = document.querySelector("#harta").getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, [m, NR]);
 const apasa = ([x, y]) => (lat ? p.mouse.click(x, y) : p.touchscreen.tap(x, y)), start = async () => parseInt(await p.locator("#jos .start b").innerText()), aproape = async (m, cat = 4) => pana(async () => Math.abs(await start() - m) <= cat, `startul e la ${await start()} m, nu la ${m}`);
 const MIJLOC = [25.4876, 45.4091];
 if (!lat) await (await c.newCDPSession(p)).send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 40, bottom: 24 } });
 try {
   await p.goto(acasa);
   await f("harti").click(); await f("descarca", "bucegi").click(); await (lat ? p.locator("#cautAcasa") : f("ruta")).waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.getSource("plimbari"), null, { timeout: 60000 });
-  await pas("de departe e doar semnul 3D", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 11 }), MIJLOC); await p.waitForTimeout(1500); await p.locator(".semn-3d").waitFor(); });
+  await pas("de departe e doar semnul 3D", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 11 }), MIJLOC); await p.waitForTimeout(1500); await semn("Jepii Mici").waitFor(); await semn("Brâna Mare a Caraimanului").waitFor(); });
   await pas("de aproape se vede bucata, cu zonele periculoase", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 15.5 }), MIJLOC); await p.waitForFunction(() => window.harta.queryRenderedFeatures({ layers: ["plimbari"] }).some((q) => q.properties.rau), null, { timeout: 30000 }); await p.waitForTimeout(1500); });
-  await pas("semnul deschide fișa", async () => { await p.locator(".semn-3d").click(); await f("plimba").waitFor(); await linistita(); });
+  await pas("semnul deschide fișa", async () => { await semn("Jepii Mici").click(); await f("plimba").waitFor(); await linistita(); });
   await pas("butoanele mută startul din 10 în 10 m și la zona periculoasă următoare", async () => { await f("pas3d", "10").click(); sigur(await start() === 10, `${await start()}`); await f("pas3d", "zona").click(); await f("pas3d", "zona").click(); sigur(await start() === 281, `${await start()}`); await f("pas3d", "-10").click(); sigur(await start() === 271, `${await start()}`); });
   await pas("sensul: startul rămâne în același loc, metrii și zonele se întorc", async () => {
     const loc = () => cutie(".start-3d"), sens = (v) => f("sens3d", v).click(), apasat = () => f("sens3d", "1").getAttribute("aria-pressed");
@@ -81,6 +82,13 @@ try {
   });
   await pas("fișa traseului marcat spune că are 3D", async () => {
     await f("inchidePeste").click(); await f("trasee").click(); await p.locator("#caut").fill("Padina"); await p.locator('[data-f="veziMarcat"]', { hasText: "Bușteni" }).first().click(); await f("plimbare").waitFor(); await linistita();
+  });
+  await pas("al doilea traseu are fișa și lumea lui", async () => {
+    await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); await p.evaluate(() => window.harta.jumpTo({ center: [25.4935, 45.4132], zoom: 15, padding: { top: 0, bottom: 0, left: 0, right: 0 } })); await linistita(); await semn("Brâna Mare a Caraimanului").evaluate((e) => e.click()); await f("plimba").waitFor();
+    sigur((await p.locator("#jos .start b").innerText()) === "0 m, Crucea Eroilor", await p.locator("#jos .start b").innerText()); sigur((await f("sens3d", "1").innerText()) === "Spre Cruce", await f("sens3d", "1").innerText()); await linistita(); await p.screenshot({ path: join(capturi, `${lat ? "lat" : "telefon"}-brana-fisa.jpg`), type: "jpeg", quality: 85 });
+    for (let i = 0; i < 3; i++) await f("pas3d", "zona").click(); const zona = plimbari.find((x) => x.id === "brana-mare").periculoase[2][0] - 5; sigur(await start() === zona, `${await start()} m, nu ${zona}`);
+    await f("plimba").click(); await gata(); sigur(await metri() === zona, `${await metri()} m`); sigur((await cadru.locator("h1").innerText()) === "Brâna Mare a Caraimanului" && (await cadru.locator("#sens").innerText()) === "Spre Cruce de aici", await cadru.locator("header").innerText()); await sari(996); await pana(async () => await metri() === 996, "nu a sărit");
+    if (!lat) { await cadru.locator("#cuharta").click(); await pana(async () => await cadru.locator("#cuharta").getAttribute("aria-pressed") === "true", "nu vine harta"); } await p.waitForTimeout(2500);
   });
   await pas("fără erori și fără cereri în afară", async () => { const x = afara.filter((u) => !/open-meteo|harta\.ttr/.test(u)); sigur(!erori.length && !x.length, [...erori, ...x].join("; ")); });
 } catch (e) { rau++; console.log(`✗ ${e.message}`); await p.screenshot({ path: join(capturi, "cade.png") }).catch(() => {}); } finally { await br.close(); await web.close(); }

@@ -2,11 +2,11 @@
 import * as THREE from "three";
 import { rockGeometry } from "@/ttr/rockLook";
 import { seeded } from "@/three/seeded";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { apropiate } from "./decor";
 import { materialStanca, zgomotTex } from "./pamant";
-import { bucata, BUSTENI, CIOTURI, FETE, FIARE, PERICULOASE, RADACINI, SCARI } from "./reteta";
-import { aproape, clamp, cota, langa, latRau, loc, NEAR, punct, RAU, zgomot } from "./teren";
+import { bucata, BUSTENI, CIOTURI, FETE, FIARE, LUMINA, PERICULOASE, RADACINI, SCARI } from "./reteta";
+import { aproape, clamp, cota, langa, latRau, loc, NEAR, punct, RAU, S_MAX, zgomot } from "./teren";
 
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
 const vede = (g: THREE.Group, m: THREE.Mesh, raza: number) => { if (m instanceof THREE.InstancedMesh) m.computeBoundingSphere(); else m.geometry.computeBoundingSphere(); g.add(m); apropiate(g).push([m, raza]); };
@@ -46,7 +46,7 @@ export function rau(g: THREE.Group, timp: { value: number }) {
     const im = new THREE.InstancedMesh(forme[k % 3]!, k % 3 ? mb : mn, pus.length), C = new THREE.Color(); pus.forEach(([mm, v], i) => { im.setMatrixAt(i, mm); im.setColorAt(i, C.setRGB(v * 1.02, v, v * 0.95)); }); im.castShadow = im.receiveShadow = true; vede(g, im, 110);
   }
   // pietrele pe care se calcă la treceri: mari, plate, din pas în pas
-  const plate: THREE.Matrix4[] = []; for (let s = 0; s < 3500; s += 0.92) { const p = punct(s); let apr = 9, y = 0; for (let i = 0; i < RAU.length - 1; i++) { const q = RAU[i]!, d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 6) continue; const n = RAU[i + 1]!, ux = n.x - q.x, uz = n.z - q.z, k = clamp(((p.x - q.x) * ux + (p.z - q.z) * uz) / (ux * ux + uz * uz), 0, 1), e = Math.hypot(p.x - q.x - ux * k, p.z - q.z - uz * k); if (e < apr) { apr = e; y = q.y + (n.y - q.y) * k; } }
+  const plate: THREE.Matrix4[] = []; if (RAU.length) for (let s = 0; s < S_MAX; s += 0.92) { const p = punct(s); let apr = 9, y = 0; for (let i = 0; i < RAU.length - 1; i++) { const q = RAU[i]!, d = Math.hypot(q.x - p.x, q.z - p.z); if (d > 6) continue; const n = RAU[i + 1]!, ux = n.x - q.x, uz = n.z - q.z, k = clamp(((p.x - q.x) * ux + (p.z - q.z) * uz) / (ux * ux + uz * uz), 0, 1), e = Math.hypot(p.x - q.x - ux * k, p.z - q.z - uz * k); if (e < apr) { apr = e; y = q.y + (n.y - q.y) * k; } }
     if (apr > 3) continue; const l = langa(s, 0.35 * zgomot(s * 1.7, 3)); plate.push(new THREE.Matrix4().compose(P.set(l.x, y + 0.02, l.z), Q.setFromEuler(E.set(0.1 * zgomot(s, 1), s * 2.3, 0.1 * zgomot(s, 2))), S.set(0.38, 0.17, 0.33))); }
   if (plate.length) for (let a = 0; a < plate.length; a += 12) { const l = plate.slice(a, a + 12), im = new THREE.InstancedMesh(forme[0]!, mb, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = im.castShadow = true; vede(g, im, 90); }
 }
@@ -83,7 +83,7 @@ export function marunte(g: THREE.Group) {
 
 /** Colții de stâncă de lângă potecă, unde se coboară pe stâncă: ies pe jumătate din pământ, pe amândouă părțile. */
 export function colti(g: THREE.Group) {
-  const rnd = seeded(83), forme = [4, 13, 22].map((k) => rockGeometry(k, 5)), mate = [materialStanca(0.55), materialStanca(0.15, "neted")];
+  const rnd = seeded(83), neteda = (b: THREE.BufferGeometry) => { b.deleteAttribute("normal"); b.deleteAttribute("uv"); const a = mergeVertices(b, 1e-3); a.computeVertexNormals(); return a; }, forme = [4, 13, 22].map((k) => (LUMINA.straturi < 0.5 ? neteda(rockGeometry(k, 9)) : rockGeometry(k, 5))), mate = [materialStanca(0.55), materialStanca(0.15, "neted")];
   for (const [de, la] of PERICULOASE) for (let s0 = de - 6; s0 < la + 6; s0 += 14) {
     const l: THREE.Matrix4[] = [], neted = FETE.some(([a, b, , , f, t]) => f === "neted" && t > 0.8 && s0 > a && s0 < b && b - a > 40);
     for (let s = s0; s < Math.min(la + 6, s0 + 14); s += 0.55) {
