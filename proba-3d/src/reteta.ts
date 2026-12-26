@@ -27,8 +27,18 @@ export interface Reteta {
   inierbat?: number;
   /** între ce cote ale scenei poteca și malurile sunt de pământ maroniu, de pădure, nu de praf deschis la culoare: [de sus, până jos] */
   pamantNegru?: [sus: number, jos: number];
+  /** munte de șist: ce e alb în poza din satelit (`piatra`) e grohotiș de lespezi cenușii, nu calcar la zi; stâncile sunt stive de lespezi înclinate, iar poteca e de praf deschis */
+  sist?: true;
+  /** tufe scunde de ienupăr și afin: [s, lateral, rază, înălțime] */
+  tufe?: [s: number, lateral: number, raza: number, h: number][];
+  /** stâlpii vopsiți de pe vârfuri și din șei: dungi negre cu alb, cu galben sau roșii cu alb; `momaie` = raza grămezii de lespezi de la bază */
+  stalpiVopsiti?: { s: number; lateral: number; h: number; culori: "alb" | "galben" | "rosu"; momaie?: number; steag?: true; tablita?: [string, string]; sageti?: [string, string, number][] }[];
+  /** momâi, grămezi de lespezi: [s, lateral, rază, înălțime] */
+  momai?: [s: number, lateral: number, raza: number, h: number][];
+  /** panouri albe cu harta potecilor: [s, lateral, spre ce metru se uită] */
+  harti?: [s: number, lateral: number, spre: number][];
   /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
-  vreme?: { toamna: number; nori: number; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
+  vreme?: { toamna: number; nori: number; /** iarbă de vară uscată, ca paiul: cât de spălăcită e culoarea, 0–1 */ pal?: number; /** cer albastru, cu nori puțini și pufoși, 0–1 */ senin?: number; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
   privire: [number, number, number];
   /** semnul pictat pe pietre și pe săgeți */
@@ -100,7 +110,7 @@ export interface Reteta {
   radacini: [de: number, la: number, cate: number][];
 }
 export const { reteta } = traseu;
-export const MOLIDIS = !!reteta.molidis;
+export const MOLIDIS = !!reteta.molidis, SIST = !!reteta.sist;
 export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], coasta: COASTA = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
 
 /** metrul din potecă → secunda din video */

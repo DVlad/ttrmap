@@ -1,7 +1,7 @@
 // Bucățile din care se construiește lumea pe măsură ce mergi: petice de teren, iarbă, pietre. Doar numere, fără three,
 // ca să meargă și în lucrător (lucrator.ts), și pe firul principal, dacă lucrătorul nu pornește.
 import { seeded } from "@/three/seeded";
-import { bucata, IARBA, PLANTE, TURNURI, VREME, type FelPlanta } from "./reteta";
+import { bucata, FETE, IARBA, PLANTE, SIST, TURNURI, VREME, type FelPlanta } from "./reteta";
 import { albul, aproape, clamp, cota, CU_PIATRA, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, zgomot } from "./teren";
 import { traseu } from "./traseu";
 
@@ -60,7 +60,7 @@ export function verdeata(k: number): Verdeata {
     const f = rnd(), flori = rnd() + 0.4 * umbra * (rnd() - 0.5), aici = IARBA.filter(([a, b]) => s > a && s < b), poiana = Math.max(0, ...aici.map((q) => q[3])); let fel = f < 0.18 ? 0 : f < 0.62 ? 1 : f < 0.86 ? 2 : 3;
     if (VREME.toamna > 0.5) { /* s-au trecut florile */ } else if (flori < Math.max(0.02, ...aici.map((q) => q[4]))) fel = 7; else if (flori > 0.978 - poiana) fel = 5; else if (flori > 0.968 - poiana) fel = 6; else if (flori > 0.955 - poiana) fel = 4;
     const scund = sus > 0 || d > 5 ? 1 : 1 - 0.5 * expus(s); // la buza hăului iarba nu ascunde golul
-    const h = (bucata(s).verde ? 1 - 0.75 * smooth(0.05, 0.3, l.pot) : 1) * scund * aici.reduce((m, q) => m * q[2], 1) * (0.24 + 0.5 * petic) * (0.7 + 0.6 * rnd()) * margine * (sus > 0 ? 1.1 : 1) * (1 - 0.35 * umbra);
+    const h = (bucata(s).verde ? 1 - (SIST ? 0.6 * smooth(0.03, 0.12, l.pot) : 0.75 * smooth(0.05, 0.3, l.pot)) : 1) * scund * aici.reduce((m, q) => m * q[2], 1) * (0.24 + 0.5 * petic) * (0.7 + 0.6 * rnd()) * margine * (sus > 0 ? 1.1 : 1) * (1 - 0.35 * umbra);
     L.push(x, l.y - 0.04, z, h); F.push((fel > 3 ? 0.45 : 0.62 + 0.45 * rnd()) * (0.75 + h * 0.6), rnd() * 6.283, fel, 0.75 * petic + 0.25 * rnd());
   };
   for (let s = de; s < de + FELIE; s += 0.5) {
@@ -96,7 +96,11 @@ export function pietre(k: number): Float32Array {
     // grohotișul și albia: bolovani de toate mărimile
     for (let i = 0; i < 3; i++) { const q = langa(s + rnd(), (rnd() - 0.5) * 24), l = loc(q.x, q.z); if (l.albie > 0.3 + 0.5 * rnd() && l.pot < 0.4) una(q.x, q.z, 0.09 + 0.5 * rnd() ** 3); }
     // pietrele albe risipite prin iarbă, unde satelitul vede calcar
-    if (CU_PIATRA) for (let i = 0; i < 3; i++) { const q = langa(s + rnd(), (rnd() - 0.5) * 42), v = albul(q.x, q.z); if (v > 0.04 && rnd() < v * 0.9 + 0.05 && loc(q.x, q.z).pot < 0.25) una(q.x, q.z, 0.1 + 0.55 * rnd() ** 3); }
+    if (SIST) for (let i = 0; i < 22; i++) { // grohotiș de lespezi: dese, de la o palmă până la un metru
+      const t = s + rnd(), lat = (rnd() - 0.5) * 46, q = langa(t, lat); if (albul(q.x, q.z) < 0.2 && !FETE.some(([a, b, l0, l1, fel]) => fel === "grohotis" && t > a && t < b && lat > l0 && lat < l1)) continue;
+      const l = loc(q.x, q.z), r = 0.12 + 0.6 * rnd() ** 1.9; if (l.albie < 0.12 + 0.5 * rnd() || l.pot > 0.3) continue;
+      o.push(q.x, l.y + r * 0.05, q.z, (rnd() - 0.5) * 0.9, rnd() * 6.28, (rnd() - 0.5) * 0.9, r * (0.8 + rnd() * 0.5), r * (0.28 + rnd() * 0.4), r * (0.8 + rnd() * 0.5), Math.floor(rnd() * 3), 0.8 + rnd() * 0.5);
+    } else if (CU_PIATRA) for (let i = 0; i < 3; i++) { const q = langa(s + rnd(), (rnd() - 0.5) * 42), v = albul(q.x, q.z); if (v > 0.04 && rnd() < v * 0.9 + 0.05 && loc(q.x, q.z).pot < 0.25) una(q.x, q.z, 0.1 + 0.55 * rnd() ** 3); }
   }
   return new Float32Array(o);
 }

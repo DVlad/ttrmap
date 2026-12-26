@@ -5,7 +5,8 @@ import { seeded } from "@/three/seeded";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { apropiate, peStanca } from "./decor";
 import { materialStanca } from "./pamant";
-import { JALOANE, PANOURI, SURPLOMBE } from "./reteta";
+import { JALOANE, PANOURI, SIST, SURPLOMBE } from "./reteta";
+import { lespede, stiva } from "./sist";
 import { albul, aproape, cota, langa, lerp, loc, punct, S_MAX, smooth, zgomot } from "./teren";
 
 const pune = (g: THREE.Group, m: THREE.Mesh, raza: number) => { m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); g.add(m); apropiate(g).push([m, raza]); };
@@ -93,7 +94,7 @@ export function crucea(g: THREE.Group, [s, l]: [number, number]) {
 
 /** Colții de calcar din iarbă, acolo unde poza din satelit e albă: până la 130 m de potecă, strânși pe pătrate de 80 m. */
 export function colturi(g: THREE.Group) {
-  const rnd = seeded(57), CEL = 10, vazut = new Set<string>(), bucati = new Map<string, THREE.Matrix4[]>(), forme = [4, 13, 22].map((k) => rockGeometry(k, 4)), mat = materialStanca(0.45);
+  const rnd = seeded(57), CEL = 10, vazut = new Set<string>(), bucati = new Map<string, THREE.Matrix4[]>(), forme = SIST ? [lespede(4), stiva(9), lespede(8)] : [4, 13, 22].map((k) => rockGeometry(k, 4)), mat = materialStanca(SIST ? 0 : 0.45);
   const Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
   for (let s = 0; s < S_MAX; s += 20) {
     const p = punct(s), n = 13;

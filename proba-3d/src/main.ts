@@ -8,6 +8,7 @@ import { F0, F1, FELIE } from "./felii";
 import { type Cerere, Flux } from "./flux";
 import { blocuri, zare } from "./pamant";
 import { JNEPENI, LANTURI, LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda, VREME } from "./reteta";
+import { semne, tufe } from "./sist";
 import { steag, turnuri } from "./turnuri";
 import { calca, clamp, E0, expus, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
 
@@ -36,8 +37,9 @@ async function porneste() {
       float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.07 + 13.7; a *= 0.5; } return s; }
       void main(){ vec3 v = normalize(d); float y = max(v.y, 0.0);
         vec3 c = mix(vec3(0.44, 0.56, 0.69), vec3(0.10, 0.25, 0.55), pow(y, 0.55));
-        vec2 p = v.xz / (y + 0.16) * 1.25 + uT * 0.002; float a = fb(p + fb(p * 0.6) * 0.8), g = smoothstep(0.50 - 0.42 * uN, 0.74 - 0.3 * uN, a) * smoothstep(0.0, 0.13 - 0.1 * uN, y);
+        vec2 p = v.xz / (y + 0.16) * 1.25 + uT * 0.002; float a = fb(p + fb(p * 0.6) * 0.8), g = smoothstep(0.50 - 0.42 * uN${VREME.senin ? ` + ${(0.13 * VREME.senin).toFixed(3)}` : ""}, 0.74 - 0.3 * uN${VREME.senin ? ` - ${(0.02 * VREME.senin).toFixed(3)}` : ""}, a) * smoothstep(0.0, 0.13 - 0.1 * uN, y);
         float b = fb(p + uS.xz * 0.12); vec3 nor = mix(vec3(0.92, 0.93, 0.95), vec3(0.50, 0.54, 0.61), smoothstep(0.50 - 0.18 * uN, 0.85 - 0.1 * uN, b));
+        ${VREME.senin ? `c = mix(c, mix(vec3(0.36, 0.53, 0.74), vec3(0.045, 0.165, 0.46), pow(y, 0.5)), ${VREME.senin.toFixed(2)}); nor *= ${(1 + 0.12 * VREME.senin).toFixed(3)};` : ""}
         c = mix(c, vec3(0.60, 0.66, 0.73), uN * 0.7); nor = mix(nor, nor * vec3(0.80, 0.83, 0.88), uN);
         c = mix(c, nor, g * 0.92); c += vec3(1.0, 0.85, 0.6) * pow(max(dot(v, uS), 0.0), 60.0) * 0.35 * (1.0 - uN);
         gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }` })); bolta.frustumCulled = false; bolta.renderOrder = -1; scena.add(bolta);
@@ -57,7 +59,7 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); turnuri(lume); colturi(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
+  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); turnuri(lume); colturi(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
   await pas(0.46, JNEPENI < Infinity ? "Plantez jnepenii" : "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
