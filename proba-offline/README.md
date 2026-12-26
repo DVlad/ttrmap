@@ -53,7 +53,7 @@ Caddy-ul comun al serverului pune https în față. Pe server, în `/opt/ttrmap`
 | În `/opt/ttrmap` | Ce e |
 | --- | --- |
 | `docker-compose.yml`, `Caddyfile`, `site/`, `api/`, `SHA256SUMS*` | vin din pachet și se înlocuiesc la fiecare punere |
-| `site/harti/`, `site/pachete/` | hărțile; în pachet vin doar fișierele mici (`manifest.json`, `*-puncte.json`), peste cele de acolo. Restul se copiază separat când se schimbă |
+| `site/harti/`, `site/pachete/` | hărțile; în pachet vin doar fișierele mici (`manifest.json`, `*-puncte.json`, traseele 3D), peste cele de acolo. Restul se copiază separat când se schimbă |
 | `date-rapoarte/` | baza de date și copiile ei; **nu se înlocuiește și nu se șterge niciodată** |
 
 Pachetul se face aici, după `npm run build`, APK și `dotnet publish -c Release -r linux-x64 -o publicat` în `rapoarte/`:
@@ -178,11 +178,18 @@ cd android && ./gradlew assembleRelease
 
 ## Plimbările 3D
 
-`public/plimbare/` se face din `../proba-3d` (vezi README de acolo) și nu e în repo; fără el, butonul „Plimbă-te în 3D” nu are ce deschide, iar `deploy/impacheteaza.sh` se oprește. O copie gata făcută se poate pune direct în `public/`. `src/plimbari.json` ține de aceeași construire. Pe telefon plimbarea e în APK, deci merge fără internet; pe site cere internet. Proba: `node teste/ecran-plimbare.mjs [telefon|lat]`.
+Sunt opționale: în aplicație e doar motorul (`public/plimbare/`, vreo 0,25 MB comprimat), iar traseele se descarcă la alegere, ca hărțile, de pe serverul de hărți:
+
+- `harti/3d.json`: lista, cu tot ce trebuie hărții (linia, zonele periculoase, textele, mărimea). Aplicația o cere la pornire și o ține minte. Fără ea (404) nu se vede nicio plimbare, iar restul merge.
+- `harti/3d-<id>.bin`: lumea unui traseu, JSON comprimat, sub 0,35 MB. Pe telefon se ia din fișa traseului sau din „Descărcate” și apoi merge fără internet; pe calculator vine singură când pornești plimbarea.
+
+Un traseu nou înseamnă deci două fișiere pe server, fără altă versiune de aplicație. Dacă are nevoie de un motor mai nou, cresc `MOTOR` din `src/plimbari.ts` și `motor` din rețetă: aplicațiile vechi nu îl arată. Pe server se copiază întâi fișierele `.bin`, apoi lista.
+
+Toate se fac din `../proba-3d` (vezi README de acolo) și nu sunt în repo; fără ele, `deploy/impacheteaza.sh` se oprește. O copie gata făcută se poate pune direct în `public/plimbare/` și în `harti/`. Proba: `node teste/ecran-plimbare.mjs [telefon|lat]`.
 
 ## Ce lipsește
 
-- **Plimbările 3D** (`src/plimbare.ts`). Sunt două, Jepii Mici (3,5 km) și Brâna Mare a Caraimanului (1,6 km), puse cu totul în aplicație (sub 1 MB comprimat, cu tot cu motor). Când vor fi mai multe, datele fiecăreia trebuie descărcate separat, ca hărțile.
+- **Plimbările 3D** (`src/plimbare.ts`). Sunt două, Jepii Mici (3,5 km) și Brâna Mare a Caraimanului (1,6 km), de descărcat separat. Lista are cam 15 KB de traseu și vine toată odată: la câteva zeci de trasee, liniile trebuie mutate în fișierele lor.
 - **Ieșiri de grup** (`src/iesire.ts`, `src/iesiri.ts`, pagina `iesire.html`; înțelegerea cu serverul e în `rapoarte/IESIRI.md`). Aplicația află de schimbări doar când e deschisă: nu sunt notificări de la server. Proba: `node teste/ecran-iesire.mjs`.
 - **Chatul ieșirii** (`src/chat.ts`: ce e pe telefon și schimbul cu serverul; `src/convorbire.ts`: ecranul, același în aplicație și în `iesire.html`). Mesajele sunt sigilate ca restul ieșirii și se scriu întâi pe telefon, deci pleacă și mai târziu, când e semnal. Cu chatul deschis vin singure în câteva secunde; cu aplicația închisă nu anunță nimeni. Cere și serverul nou (`POST /api/iesire/chat`). Proba: `node teste/ecran-chat.mjs`.
 - **Istoricul ieșirilor și „Intră cu TTR”** (`src/cont.ts`, `src/istoric.ts`, pagina `cont.html`; înțelegerea cu serverul și cu TTR e în `rapoarte/CONTURI.md`). Merge și fără cont, doar pe telefon. Serverul cere `TTR_CHEIE`, cheia publică din TTR, în `/opt/ttrmap/.env` (pașii: `docs/PRODUCTION_RELEASE.md` din TTR); fără ea, butonul „Intră cu TTR” nu apare, iar restul merge. Cheia se pune după ce e publicat TTR, apoi `docker compose up -d --force-recreate --wait api`; nu trebuie APK nou. Proba: `node teste/ecran-cont.mjs`; cu un TTR pornit local, `TTR_WEB=http://127.0.0.1:5173`.

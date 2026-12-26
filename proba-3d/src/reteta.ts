@@ -21,6 +21,8 @@ export interface Reteta {
   privire: [number, number, number];
   /** semnul pictat pe pietre și pe săgeți */
   semn: { forma: "cruce" | "punct"; culoare: string };
+  /** ce motor îi trebuie, când folosește ceva ce aplicațiile deja instalate nu știu (`MOTOR` din proba-offline/src/plimbari.ts); implicit 1 */
+  motor?: number;
   /** cele două sensuri: cum e scris traseul (de la s = 0) și întors. `verb` e pe butonul care te întoarce din mers. */
   sensuri: [Sens, Sens];
   ancore: [secunda: number, s: number][]; bucati: Bucata[]; periculoase: [number, number][];

@@ -1,4 +1,4 @@
-// Plimbarea 3D deschisă din hartă, în Chromium, pe telefon și pe ecran lat, fără internet după descărcare. Se pornește de mână, din proba-offline, după `npm run build`:
+// Plimbările 3D, în Chromium: pe telefon se descarcă la alegere și merg fără internet, pe ecran lat vin singure de pe site. Cere harti/3d.json (../proba-3d). Se pornește de mână, din proba-offline, după `npm run build`:
 //   node teste/ecran-plimbare.mjs [telefon|lat] [dosar-capturi]      cu DOAR="al doilea" rulează doar pașii care au vorbele astea în nume
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -23,9 +23,11 @@ const linistita = () => p.waitForFunction(() => window.harta && !window.harta.is
 const sari = (m) => cadru.locator("#glis").evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, m);
 const pana = async (g, ce) => { for (let i = 0; i < 60; i++) { if (await g()) return; await p.waitForTimeout(500); } throw new Error(ce); };
 const locul = () => p.evaluate(() => { const e = document.querySelector(".eu.mers")?.getBoundingClientRect(), q = document.querySelector("#harta").getBoundingClientRect(); return e && { x: e.x + e.width / 2 - q.x, y: e.y + e.height / 2 - q.y, l: q.width, i: q.height }; });
-const semn = (nume) => p.locator(`.semn-3d[aria-label="${nume} în 3D"]`), plimbari = JSON.parse(readFileSync("src/plimbari.json", "utf8")), NR = plimbari.findIndex((x) => x.id === "jepii-mici");
+const semn = (nume) => p.locator(`.semn-3d[aria-label^="${nume} în 3D"]`), plimbari = JSON.parse(readFileSync("harti/3d.json", "utf8")).trasee;
+/** Câte plimbări au dungă pe hartă. */
+const dungi = () => p.evaluate(async () => (await window.harta.getSource("plimbari").getData()).features.filter((x) => !x.properties.rau).map((x) => x.properties.id).join());
 /** Unde vine pe ecran un metru de pe Jepii Mici. */
-const peEcran = (m) => p.evaluate(async ([m, nr]) => { const d = await window.harta.getSource("plimbari").getData(), q = window.harta.project(d.features.find((x) => x.properties.nr === nr && !x.properties.rau).geometry.coordinates[m / 4]), r = document.querySelector("#harta").getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, [m, NR]);
+const peEcran = (m) => p.evaluate(async ([m, id]) => { const d = await window.harta.getSource("plimbari").getData(), q = window.harta.project(d.features.find((x) => x.properties.id === id && !x.properties.rau).geometry.coordinates[m / 4]), r = document.querySelector("#harta").getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, [m, "jepii-mici"]);
 const apasa = ([x, y]) => (lat ? p.mouse.click(x, y) : p.touchscreen.tap(x, y)), start = async () => parseInt(await p.locator("#jos .start b").innerText()), aproape = async (m, cat = 4) => pana(async () => Math.abs(await start() - m) <= cat, `startul e la ${await start()} m, nu la ${m}`);
 const MIJLOC = [25.4876, 45.4091];
 if (!lat) await (await c.newCDPSession(p)).send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 40, bottom: 24 } });
@@ -33,6 +35,16 @@ try {
   await p.goto(acasa);
   await f("harti").click(); await f("descarca", "bucegi").click(); await (lat ? p.locator("#cautAcasa") : f("ruta")).waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.getSource("plimbari"), null, { timeout: 60000 });
   await pas("de departe e doar semnul 3D", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 11 }), MIJLOC); await p.waitForTimeout(1500); await semn("Jepii Mici").waitFor(); await semn("Brâna Mare a Caraimanului").waitFor(); });
+  if (!lat) await pas("nedescărcată, plimbarea e doar un semn, iar fișa spune cât ocupă", async () => {
+    sigur(await dungi() === "", await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === 2, "semnele nu spun că sunt de descărcat");
+    await semn("Jepii Mici").click(); await f("descarca3d", "jepii-mici").waitFor(); sigur((await f("descarca3d").innerText()) === "Descarcă, 0,3 MB", await f("descarca3d").innerText()); await pana(async () => await dungi() === "jepii-mici", `pe hartă: ${await dungi()}`);
+    await linistita(); await p.waitForTimeout(800); await p.screenshot({ path: join(capturi, "telefon-de-luat.jpg"), type: "jpeg", quality: 85 }); await f("inchidePeste").click(); await pana(async () => await dungi() === "", "dunga a rămas după închidere");
+  });
+  if (!lat) await pas("fără internet spune de ce nu se descarcă, apoi se descarcă pe loc", async () => {
+    await semn("Jepii Mici").click(); await c.setOffline(true); await f("descarca3d").click(); await p.locator("#mesaj", { hasText: "Ai internet?" }).waitFor(); sigur((await f("descarca3d").innerText()) === "Descarcă, 0,3 MB" && await f("descarca3d").isEnabled(), "butonul nu și-a revenit");
+    await c.setOffline(false); await f("descarca3d").click(); await f("plimba").waitFor(); sigur(await dungi() === "jepii-mici", await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === 1, "semnul nu s-a schimbat"); await f("inchidePeste").click();
+  });
+  if (lat) await pas("pe calculator nu trebuie descărcate", async () => { await pana(async () => await dungi() === "brana-mare,jepii-mici", await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === 0, "cere descărcare"); });
   await pas("de aproape se vede bucata, cu zonele periculoase", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 15.5 }), MIJLOC); await p.waitForFunction(() => window.harta.queryRenderedFeatures({ layers: ["plimbari"] }).some((q) => q.properties.rau), null, { timeout: 30000 }); await p.waitForTimeout(1500); });
   await pas("semnul deschide fișa", async () => { await semn("Jepii Mici").click(); await f("plimba").waitFor(); await linistita(); });
   await pas("butoanele mută startul din 10 în 10 m și la zona periculoasă următoare", async () => { await f("pas3d", "10").click(); sigur(await start() === 10, `${await start()}`); await f("pas3d", "zona").click(); await f("pas3d", "zona").click(); sigur(await start() === 281, `${await start()}`); await f("pas3d", "-10").click(); sigur(await start() === 271, `${await start()}`); });
@@ -72,7 +84,8 @@ try {
   });
   await pas("înapoi închide plimbarea, nu aplicația", async () => { if (lat) await p.keyboard.press("Escape"); else await p.goBack(); await pana(async () => !(await deschisa()), "e tot deschisă"); await f("plimba").waitFor(); sigur((await f("plimba").innerText()).startsWith("Pornește de la 2"), await f("plimba").innerText()); sigur(await cutie("#harta").then((b) => b.y === 0 && b.x === 0), "harta nu a revenit"); sigur(await p.locator(".eu.mers").count() === 0, "a rămas săgeata"); });
   await pas("pe site, fără internet, se întoarce la fișă și spune de ce", async () => { await c.setOffline(true); await f("plimba").click(); await pana(async () => !(await deschisa()), "a rămas cadrul gol"); await p.locator("#mesaj", { hasText: "nu s-a deschis" }).waitFor(); });
-  // În aplicația de Android, fișierele vin din APK. Aici le dă testul din dist, cu rețeaua oprită.
+  if (lat) await pas("și pe calculator se poate descărca, din Descărcate", async () => { await c.setOffline(false); await f("harti").click(); await f("descarca3d", "jepii-mici").click(); await f("arata3d", "jepii-mici").click(); await f("plimba").waitFor(); await linistita(); await c.setOffline(true); });
+  // În aplicația de Android, motorul vine din APK. Aici le dă testul din dist, cu rețeaua oprită.
   await c.route((u) => u.pathname.startsWith("/plimbare/"), (r) => r.fulfill({ path: join("dist", new URL(r.request().url()).pathname) }));
   await pas("în aplicație continuă de unde ai rămas, fără internet", async () => { await f("plimba").click(); await gata(); sigur(Math.abs(await metri() - 240) <= 4, `${await metri()} m`); await c.setOffline(false); });
   await pas("butonul din pagină te întoarce la hartă", async () => { await cadru.locator("#inapoi").click(); await pana(async () => !(await deschisa()), "e tot deschisă"); });
@@ -84,11 +97,16 @@ try {
     await f("inchidePeste").click(); await f("trasee").click(); await p.locator("#caut").fill("Padina"); await p.locator('[data-f="veziMarcat"]', { hasText: "Bușteni" }).first().click(); await f("plimbare").waitFor(); await linistita();
   });
   await pas("al doilea traseu are fișa și lumea lui", async () => {
-    await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); await p.evaluate(() => window.harta.jumpTo({ center: [25.4935, 45.4132], zoom: 15, padding: { top: 0, bottom: 0, left: 0, right: 0 } })); await linistita(); await semn("Brâna Mare a Caraimanului").evaluate((e) => e.click()); await f("plimba").waitFor();
+    await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); await f("harti").click(); await p.locator("#server", { hasText: /^$/ }).waitFor({ state: "attached" }); await p.locator("#cautHarta").fill("brana"); await p.screenshot({ path: join(capturi, `${lat ? "lat" : "telefon"}-descarcate.jpg`), type: "jpeg", quality: 85 }); await f("descarca3d", "brana-mare").click(); await f("arata3d", "brana-mare").click(); await f("plimba").waitFor();
     sigur((await p.locator("#jos .start b").innerText()) === "0 m, Crucea Eroilor", await p.locator("#jos .start b").innerText()); sigur((await f("sens3d", "1").innerText()) === "Spre Cruce", await f("sens3d", "1").innerText()); await linistita(); await p.screenshot({ path: join(capturi, `${lat ? "lat" : "telefon"}-brana-fisa.jpg`), type: "jpeg", quality: 85 });
     for (let i = 0; i < 3; i++) await f("pas3d", "zona").click(); const zona = plimbari.find((x) => x.id === "brana-mare").periculoase[2][0] - 5; sigur(await start() === zona, `${await start()} m, nu ${zona}`);
     await f("plimba").click(); await gata(); sigur(await metri() === zona, `${await metri()} m`); sigur((await cadru.locator("h1").innerText()) === "Brâna Mare a Caraimanului" && (await cadru.locator("#sens").innerText()) === "Spre Cruce de aici", await cadru.locator("header").innerText()); await sari(996); await pana(async () => await metri() === 996, "nu a sărit");
     if (!lat) { await cadru.locator("#cuharta").click(); await pana(async () => await cadru.locator("#cuharta").getAttribute("aria-pressed") === "true", "nu vine harta"); } await p.waitForTimeout(2500);
+  });
+  await pas("șters din Descărcate, pleacă de pe telefon și după repornire", async () => {
+    await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); await f("harti").click(); await p.locator("#server", { hasText: /^$/ }).waitFor({ state: "attached" }); const sterge = f("scoate3d", "jepii-mici"); await sterge.click(); sigur((await sterge.innerText()) === "Sigur?", await sterge.innerText()); await sterge.click(); await f("descarca3d", "jepii-mici").waitFor(); sigur(await f("scoate3d", "brana-mare").count() === 1, "a plecat și celălalt");
+    const are = () => p.evaluate(async () => (await (await caches.open("harti")).keys()).map((x) => new URL(x.url).pathname).filter((x) => x.includes("3d-")).join()); sigur(await are() === "/3d-brana-mare.bin", await are());
+    await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); const vrea = lat ? "brana-mare,jepii-mici" : "brana-mare"; await pana(async () => await dungi() === vrea, `pe hartă: ${await dungi()}`);
   });
   await pas("fără erori și fără cereri în afară", async () => { const x = afara.filter((u) => !/open-meteo|harta\.ttr/.test(u)); sigur(!erori.length && !x.length, [...erori, ...x].join("; ")); });
 } catch (e) { rau++; console.log(`✗ ${e.message}`); await p.screenshot({ path: join(capturi, "cade.png") }).catch(() => {}); } finally { await br.close(); await web.close(); }

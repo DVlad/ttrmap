@@ -1,14 +1,13 @@
-import { Marker, type ExpressionSpecification, type Map as Harta } from "maplibre-gl";
+import { Marker, type ExpressionSpecification, type GeoJSONSource, type Map as Harta } from "maplibre-gl";
 import { peSegment, type Punct } from "./geo";
-import lista from "./plimbari.json";
+import { type Plimbare, plimbari, traseul } from "./plimbari";
+import { ic } from "./ui";
 
 /**
- * Bucățile de traseu care se pot merge în 3D, la firul ierbii. Scena e o pagină separată, `plimbare/` (făcută din ../proba-3d), pusă într-un
- * cadru: la închidere pleacă de tot, cu memoria ei cu tot. Cele două își trimit doar metrul la care ești.
+ * Bucățile de traseu care se pot merge în 3D, la firul ierbii: ce se vede pe hartă și deschiderea. Lista și descărcarea sunt în `plimbari.ts`.
+ * Scena e o pagină separată, `plimbare/` (făcută din ../proba-3d), pusă într-un cadru: la închidere pleacă de tot, cu memoria ei cu tot.
+ * Pagina are doar motorul; traseul i-l dă harta. Apoi își trimit doar metrul la care ești.
  */
-export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; /** Cum se cheamă mersul în sensul scris și cel întors. */ sensuri: [string, string]; /** Mers de la coadă la cap; metrii se numără tot de la pornire. */ intors?: boolean; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][] }
-export const plimbari = lista as unknown as readonly Plimbare[];
-
 /** Plimbarea în sensul cerut: la întors, metrul 0 e la celălalt capăt. */
 export function inSens(p: Plimbare, intors: boolean): Plimbare {
   if (!!p.intors === intors) return p;
@@ -52,31 +51,46 @@ export function semnStart(h: Harta, p: Plimbare, schimba: (m: number) => void) {
 export const metriPericulosi = (p: Plimbare) => p.periculoase.reduce((s, [a, b]) => s + b - a, 0);
 /** Plimbările de pe un traseu: cele care merg pe el aproape tot timpul, nu doar îl taie. */
 export function pePotecaAsta(l: readonly Punct[]): Plimbare[] {
-  return plimbari.filter((p) => {
+  return plimbari().filter((p) => {
     const probe = p.linie.filter((_, i) => i % 12 === 6);
     return probe.filter(([lon, lat]) => l.some((a, i) => { const b = l[i + 1]; return !!b && peSegment(lon, lat, a, b).d < 35; })).length >= probe.length * 0.8;
   });
 }
 
-/** Pe hartă: o dungă lată pe sub marcaj, coral și galbenă la zonele periculoase, ca să rămână la vedere și marcajul, și închiderea de iarnă; plus semnul „3D”. */
+/**
+ * Pe hartă: semnul „3D” la toate plimbările, iar la cele de la îndemână o dungă lată pe sub marcaj, coral și galbenă la zonele periculoase,
+ * ca să rămână la vedere și marcajul, și închiderea de iarnă. `arata` se cheamă la orice schimbare a listei; `aleasa` se vede și nedescărcată.
+ */
 export function arataPlimbari(h: Harta, deschide: (p: Plimbare) => void) {
-  const linie = (nr: number, c: [number, number][], rau: boolean): GeoJSON.Feature => ({ type: "Feature", properties: { nr, rau }, geometry: { type: "LineString", coordinates: c } });
-  h.addSource("plimbari", { type: "geojson", data: { type: "FeatureCollection", features: plimbari.flatMap((p, nr) => [linie(nr, p.linie, false), ...p.periculoase.map(([a, b]) => linie(nr, bucata(p, a, b), true))]) } });
+  const linie = (id: string, c: [number, number][], rau: boolean): GeoJSON.Feature => ({ type: "Feature", properties: { id, rau }, geometry: { type: "LineString", coordinates: c } });
+  h.addSource("plimbari", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   const rotund = { "line-join": "round", "line-cap": "round" } as const;
   const lat = (plus: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 12, 9 + plus, 16, 19 + plus];
   h.addLayer({ id: "plimbari-contur", type: "line", source: "plimbari", minzoom: 12, layout: rotund, paint: { "line-color": "#14171c", "line-width": lat(3) } }, "marcaje");
   h.addLayer({ id: "plimbari", type: "line", source: "plimbari", minzoom: 12, layout: rotund, paint: { "line-color": ["case", ["get", "rau"], "#ffc53d", "#ec6a50"], "line-width": lat(0) } }, "marcaje");
-  const semne = plimbari.map((p) => {
-    const b = document.createElement("button"); b.className = "semn-3d"; b.textContent = "3D"; b.setAttribute("aria-label", `${p.nume} în 3D`);
-    b.addEventListener("click", (e) => { e.stopPropagation(); deschide(p); });
-    return new Marker({ element: b, anchor: "bottom" }).setLngLat(p.linie[0]!).addTo(h);
-  });
+  let semne: Marker[] = [], desenat = "";
   const vad = () => { for (const s of semne) s.getElement().style.display = h.getZoom() < 10 ? "none" : ""; };
-  h.on("zoom", vad); vad();
+  h.on("zoom", vad);
+  return {
+    arata(laIndemana: (p: Plimbare) => boolean, aleasa = "") {
+      const toate = plimbari(), cheie = JSON.stringify([aleasa, ...toate.map((p) => [p.id, p.fisier.sha256, laIndemana(p)])]);
+      if (cheie === desenat) return;
+      desenat = cheie;
+      const seVad = toate.filter((p) => laIndemana(p) || p.id === aleasa);
+      h.getSource<GeoJSONSource>("plimbari")!.setData({ type: "FeatureCollection", features: seVad.flatMap((p) => [linie(p.id, p.linie, false), ...p.periculoase.map(([a, b]) => linie(p.id, bucata(p, a, b), true))]) });
+      for (const s of semne) s.remove();
+      semne = toate.map((p) => {
+        const b = document.createElement("button"), are = laIndemana(p); b.className = `semn-3d${are ? "" : " de-luat"}`; b.innerHTML = `3D${are ? "" : ic("jos")}`; b.setAttribute("aria-label", `${p.nume} în 3D${are ? "" : ", de descărcat"}`);
+        b.addEventListener("click", (e) => { e.stopPropagation(); deschide(p); });
+        return new Marker({ element: b, anchor: "bottom" }).setLngLat(p.linie[0]!).addTo(h);
+      });
+      vad();
+    },
+  };
 }
 
 export interface Deschisa { /** În sensul în care mergi acum. */ p: Plimbare; /** Metrul la care ești. */ m: number; loc: [number, number]; cuHarta(da?: boolean): void; mergi(lon: number, lat: number): void; inchide(): void }
-/** Deschide plimbarea peste hartă. `gata` se cheamă când omul vrea înapoi sau, cu `true`, când pagina nu s-a putut deschide. */
+/** Deschide plimbarea peste hartă. `gata` se cheamă când omul vrea înapoi sau, cu `true`, când pagina sau traseul nu s-au putut deschide. */
 export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gata: (cade?: boolean) => void): Deschisa {
   const rad = document.documentElement, cadru = document.createElement("iframe"), sageata = document.createElement("div");
   cadru.id = "plimbare"; cadru.title = `${p.nume} în 3D`; cadru.src = `./plimbare/index.html?harta&traseu=${p.id}&la=${de}${p.intors ? "&intors" : ""}`;
@@ -106,7 +120,8 @@ export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gat
   function asculta(e: MessageEvent) {
     if (e.source !== cadru.contentWindow || e.origin !== location.origin) return;
     const x = e.data as { fel: string; m: number; lon: number; lat: number; spre: number; intors: boolean };
-    if (x.fel === "inchide") gata();
+    if (x.fel === "vreau") traseul(p).then((t) => spune({ fel: "traseu", traseu: t }), () => { if (cadru.isConnected) gata(true); });
+    else if (x.fel === "inchide") gata();
     else if (x.fel === "harta") d.cuHarta();
     else if (x.fel === "gata") { spune({ fel: "harta", da: harta }); cadru.focus(); }
     else if (x.fel === "sens") d.p = inSens(d.p, x.intors);
