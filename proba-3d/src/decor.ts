@@ -6,7 +6,7 @@ import { rockGeometry } from "@/ttr/rockLook";
 import { seeded } from "@/three/seeded";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { materialStanca } from "./pamant";
-import { bucata, LANTURI, MARCAJE, STALPI, STANCI } from "./reteta";
+import { ARBORI, bucata, LANTURI, MARCAJE, STALPI, STANCI } from "./reteta";
 import { aproape, clamp, COPACI, cota, expus, langa, loc, punct, smooth, zgomot } from "./teren";
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
@@ -23,7 +23,7 @@ export function arbori(): TallWoods {
   };
   for (const c of COPACI) pune(c.x, c.z, c.h);
   // larițele și molizii pe lângă care trece poteca în video, pe care harta de 1 m nu îi prinde
-  for (const [s, l, h] of [[100, -9, 6], [112, -8, 5], [119, -7, 8], [123, -9, 9], [121, 12, 9], [128, 16, 7], [140, 15, 6], [416, -8, 9], [432, -7, 11], [441, -9, 13], [452, -6, 9], [462, -5, 14], [470, -6, 12], [479, -7, 13], [486, -5, 10], [497, -8, 12], [505, -6, 9], [476, 7, 8], [462, 8, 7]] as const) { const q = langa(s, l); pune(q.x, q.z, h); }
+  for (const [s, l, h] of ARBORI) { const q = langa(s, l); pune(q.x, q.z, h); }
   const cod = new TallWoods(t, { x: 0, z: 0 }, 6, { near: 34, mid: 95, yard: 150, yardNear: 0 }, cota);
   // larița, mai închisă decât în builder, ca în video
   (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[1]!.forEach((m) => m.color.setRGB(0.5, 0.52, 0.5));

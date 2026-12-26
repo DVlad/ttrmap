@@ -1,9 +1,11 @@
 // Terenul: relieful Copernicus (30 m) netezit, adus la cota potecii și tăiat după ea, plus denivelările mici inventate.
-import { bucata, HAURI } from "./reteta";
-import date from "../date/jepii.json";
+import { bucata, HAURI, PERETI as ZIDURI } from "./reteta";
+import { traseu as date } from "./traseu";
 
 const oct = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
 export const E0 = date.e0;
+/** Din metrii scenei în [lon, lat]. */
+export const inLume = (x: number, z: number): [number, number] => [date.origine[0] + x / (111320 * Math.cos((date.origine[1] * Math.PI) / 180)), date.origine[1] - z / 111320];
 export const SAT = { departe: `data:image/jpeg;base64,${date.satF}`, aproape: `data:image/jpeg;base64,${date.satN}` };
 export const FAR = { half: date.far.half, n: date.far.n, cx: date.far.cx, h: Float32Array.from(oct(date.far.d), (v) => v / 4) };
 const near = { half: date.near.half, n: date.near.n, h: Float32Array.from(oct(date.near.d), (v) => v / 10) };
@@ -69,7 +71,7 @@ const RARE = PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((_, i) => 
 function depanat(x: number, z: number) { let bun = RARE[0]!, d2 = 1e12; for (const q of RARE) { const e = (q.p.x - x) ** 2 + (q.p.z - z) ** 2; if (e < d2) { d2 = e; bun = q; } } const { p } = bun; return { d: Math.sqrt(d2), s: bun.s, lat: ((x - p.x) * p.tz - (z - p.z) * p.tx) * p.sus }; }
 /** Pereții văzuți în video, pe care relieful de 30 m îi netezește: [s de la, până la, laterala piciorului, cât de înalt]. */
 interface Perete { p: { x: number; z: number; nx: number; nz: number; t: number }[]; h: number }
-const PERETI: Perete[] = ([[98, 226, 27, 24], [454, 498, 13, 15]] as const).map(([a, b, lat, h]) => {
+const PERETI: Perete[] = ZIDURI.map(([a, b, lat, h]) => {
   const n = Math.round((b - a) / 3), brut = Array.from({ length: n + 1 }, (_, i) => langa(a + ((b - a) * i) / n, lat)), sus = punct((a + b) / 2).sus;
   const m = brut.map((_, i) => { let x = 0, z = 0, w = 0; for (let k = -6; k <= 6; k++) { const q = brut[clamp(i + k, 0, n)]!; x += q.x; z += q.z; w++; } return { x: x / w, z: z / w }; });
   return { h, p: m.map((q, i) => { const u = m[Math.max(0, i - 1)]!, v = m[Math.min(n, i + 1)]!, l = Math.hypot(v.x - u.x, v.z - u.z) || 1; return { ...q, nx: ((v.z - u.z) / l) * sus, nz: (-(v.x - u.x) / l) * sus, t: i / n }; }) };

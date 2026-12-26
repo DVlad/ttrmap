@@ -388,3 +388,22 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--cora
 
 /* Paginile deschise din link (loc.html, iesire.html) nu au secțiuni, doar foaia. */
 .pc body:not(:has(#panou)) #jos { inset: 0 0 0 auto; width: var(--panou); max-width: none; max-height: none; margin: 0; padding: 28px 24px; border-radius: 0; box-shadow: -8px 0 24px #0000001f; }
+
+/* Plimbarea în 3D: cadrul stă peste tot ecranul sau lasă loc hărții, sub el pe telefon, lângă el pe ecran lat. */
+.semn-3d { min-height: 0; height: 34px; padding: 0 11px; margin-bottom: 8px; border-radius: 12px; background: #ec6a50; color: #1b0a05; border: 2.5px solid #fff; box-shadow: 0 2px 6px #0007; font: 700 14px/1 Sora, sans-serif; }
+.semn-3d::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.galben { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.galben svg { color: var(--atentie); }
+#plimbare { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; border: 0; background: #0d0f12;
+  /* Nu derulează nimic: de aici citește plimbare.ts marginile telefonului, ca să le dea paginii din cadru. */
+  scroll-padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.eu.mers { background: #ec6a50; box-shadow: 0 0 0 7px #ec6a5059; }
+.eu.mers::before { border-bottom-color: #ec6a50; }
+.in-plimbare :is(#panou, #lateral, #b-panou, #dreapta, #z-data, #mesaj, .semn-3d) { visibility: hidden; }
+.cu-harta #plimbare { height: 64dvh; }
+.cu-harta.in-plimbare #harta { inset: 64dvh 0 0; }
+.cu-harta #osm { left: auto; right: 8px; }
+@media (min-aspect-ratio: 1/1) {
+  .cu-harta #plimbare { width: 64vw; height: 100%; }
+  .cu-harta.in-plimbare #harta { inset: 0 0 0 64vw; }
+}

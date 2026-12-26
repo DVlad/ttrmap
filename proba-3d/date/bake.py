@@ -57,5 +57,5 @@ Image.fromarray(sf).save(W+'sf.png');Image.fromarray(sn).resize((512,512)).save(
 def jpg(a,q=80):
     f=io.BytesIO();Image.fromarray(a).save(f,'JPEG',quality=q);return base64.b64encode(f.getvalue()).decode()
 b16=lambda a,m:base64.b64encode(np.round(a*m).astype('<i2').tobytes()).decode()
-out=dict(e0=E0,s0=60,poteca=b16(np.c_[X,Z,(y-E0)],10),near=dict(half=900,n=121,d=b16(near,10)),far=dict(half=6000,n=201,cx=1500,d=b16(far,4)),copaci=b16(tr,10),satF=jpg(sf),satN=jpg(sn,88))
+out=dict(origine=[LON0,LAT0],e0=E0,s0=60,poteca=b16(np.c_[X,Z,(y-E0)],10),near=dict(half=900,n=121,d=b16(near,10)),far=dict(half=6000,n=201,cx=1500,d=b16(far,4)),copaci=b16(tr,10),satF=jpg(sf),satN=jpg(sn,88))
 json.dump(out,open(W+'date.json','w'));import os;print(os.path.getsize(W+'date.json'),{k:len(v if isinstance(v,str) else str(v)) for k,v in out.items()})
