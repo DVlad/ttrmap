@@ -51,7 +51,9 @@ export class Marcaje {
   private trasee: TraseuMarcat[] = [];
   private linii: { t: number[]; p: Punct[] }[] = [];
 
-  constructor(pachete: PachetMarcaje[]) {
+  constructor(pachete: PachetMarcaje[]) { this.adauga(pachete); }
+  /** Pe calculator, masivele vin pe rând, când ajungi cu harta la ele. */
+  adauga(pachete: readonly PachetMarcaje[]) {
     for (const p of pachete) {
       const de = this.trasee.length;
       this.trasee.push(...p.trasee);

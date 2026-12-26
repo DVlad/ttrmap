@@ -7,7 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { imagine, type Marcaje } from "./marcaje";
 import { desenPuncte, FELURI, imaginePunct, type Fel, type PunctMunte } from "./puncte";
 import { alb3d, tileZapada } from "./zapada";
-import { areLumea, BAZA_LUMII, instalate, masive, peTelefon, sursa, type Masiv, type Metoda } from "./pachet";
+import { areLumea, BAZA_LUMII, doarDePeNet, FARA_SEMNAL, laIndemana, masive, peTelefon, sursa, type Masiv, type Metoda } from "./pachet";
 
 /** Harta țării, la zoom mic. Peste ea vin masivele de pe telefon. */
 const BAZA = "romania.pmtiles";
@@ -35,7 +35,7 @@ const latime = (z9: number, z14: number): ExpressionSpecification => ["interpola
 const contururi = (): GeoJSON.FeatureCollection => ({
   type: "FeatureCollection",
   features: masive().map(({ id, nume, bbox: [v, s, e, n] }) => ({
-    type: "Feature", properties: { nume, are: peTelefon(id) }, geometry: { type: "Polygon", coordinates: [[[v, s], [e, s], [e, n], [v, n], [v, s]]] },
+    type: "Feature", properties: { nume, are: peTelefon(id), net: doarDePeNet(id) }, geometry: { type: "Polygon", coordinates: [[[v, s], [e, s], [e, n], [v, n], [v, s]]] },
   })),
 });
 
@@ -71,7 +71,7 @@ function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection, punct
       { id: "poteca-contur", type: "line", ...h, "source-layer": "roads", filter: poteca, paint: { "line-color": "#fffdf5", "line-opacity": 0.8, "line-width": 4 } },
       { id: "poteca", type: "line", ...h, "source-layer": "roads", filter: poteca, paint: { "line-color": "#a8431f", "line-width": 1.8, "line-dasharray": [3, 1.2] } },
       { id: "marcaje", type: "line", source: "marcaje", filter: ["has", "culoare"], minzoom: 10, layout: { "line-join": "round" }, paint: { "line-color": ["get", "culoare"], "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.2, 14, 2.6], "line-offset": ["interpolate", ["linear"], ["zoom"], 10, ["*", ["get", "loc"], 1.2], 14, ["*", ["get", "loc"], 3]] } },
-      { id: "masive", type: "line", source: "masive", maxzoom: 10.5, paint: { "line-color": ["case", ["get", "are"], "#2f6b3a", "#8a8577"], "line-width": ["case", ["get", "are"], 1.8, 1], "line-opacity": ["case", ["get", "are"], 1, 0.6], "line-dasharray": [3, 2] } },
+      { id: "masive", type: "line", source: "masive", maxzoom: 10.5, filter: ["!", ["get", "net"]], paint: { "line-color": ["case", ["get", "are"], "#2f6b3a", "#8a8577"], "line-width": ["case", ["get", "are"], 1.8, 1], "line-opacity": ["case", ["get", "are"], 1, 0.6], "line-dasharray": [3, 2] } },
       { id: "traseu-umbra", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#15181c", "line-opacity": 0.45, "line-blur": 2, "line-width": latime(9, 16) } },
       { id: "traseu-contur", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": latime(7, 12) } },
       { id: "traseu", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["coalesce", ["get", "culoare"], CULOARE_TRASEU], "line-width": linieGroasa } },
@@ -99,11 +99,25 @@ export let altitudine: (lon: number, lat: number) => Promise<number> = async () 
 const lonTile = (x: number, z: number) => (x / 2 ** z) * 360 - 180;
 const latTile = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
 
+/** PMTiles ține minte și o citire căzută, așa că după o pană de internet masivul ar rămâne gol. La eroare, arhiva se deschide din nou. */
+function arhiva(deschide: () => Source | string) {
+  let a = new PMTiles(deschide());
+  return {
+    async getZxy(z: number, x: number, y: number) {
+      const cu = a;
+      try { return await cu.getZxy(z, x, y); } catch (e) {
+        if (a === cu) a = new PMTiles(deschide());
+        throw e instanceof TypeError ? new Error(FARA_SEMNAL) : e;
+      }
+    },
+  };
+}
+
 /** Toată harta stă aici: primește un element, întoarce harta. Nu știe nimic despre restul aplicației. */
 export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaje; puncte: readonly PunctMunte[]; /** Cabanele se iau din tile-uri: un masiv de pe telefon nu are încă fișierul cu puncte. */ cuCabane: boolean; curbe: boolean; centru: [number, number]; zoom: number; /** De unde vin hărțile, dacă nu de pe telefon. */ din?: { /** Harta lumii e pe server. */ lume?: boolean; masive: readonly Masiv[]; fisier: (nume: string) => Source | string } }): maplibregl.Map {
   const fisier = opt.din?.fisier ?? ((nume: string) => sursa(opt.metoda, nume)), baza = new PMTiles(fisier(BAZA)), lume = (opt.din ? opt.din.lume : areLumea()) ? new PMTiles(fisier(BAZA_LUMII)) : null;
-  const pachete = (opt.din?.masive ?? instalate()).map((m) => ({
-    bbox: m.bbox, harta: new PMTiles(fisier(`${m.id}-harta.pmtiles`)), relief: new PMTiles(fisier(`${m.id}-relief.pmtiles`)),
+  const pachete = (opt.din?.masive ?? laIndemana()).map((m) => ({
+    bbox: m.bbox, harta: arhiva(() => fisier(`${m.id}-harta.pmtiles`)), relief: arhiva(() => fisier(`${m.id}-relief.pmtiles`)),
   }));
   /** O tile e aceeași în orice pachet care o are, deci o luăm din primul. Tilele de la margine sunt întregi. */
   async function tile(ce: "harta" | "relief", z: number, x: number, y: number): Promise<ArrayBuffer> {
@@ -161,6 +175,7 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaj
     attributionControl: false, dragRotate: true, fadeDuration: 100, clickTolerance: 8,
   });
   h.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), "bottom-left");
+  h.on("error", tineCazute);
   h.once("style.load", () => {
     h.addImage("sens", sageata(), { pixelRatio: 2 });
     for (const s of desen.semne) h.addImage(s, imagine(s.split("+")), { pixelRatio: 2 });
@@ -207,6 +222,26 @@ export function arataInchise(h: maplibregl.Map, linii: readonly { puncte: readon
 
 /** A venit lista unei țări: se văd și marginile bucăților ei. */
 export const arataMasive = (h: maplibregl.Map) => (h.getSource("masive") as maplibregl.GeoJSONSource | undefined)?.setData(contururi());
+
+/** Bucățile care nu au putut veni, pe surse. Se cer din nou cu numele lor: fără nume, MapLibre le lasă pe cele căzute să aștepte la nesfârșit. */
+const cazute = new Map<string, { z: number; x: number; y: number }[]>();
+function tineCazute(e: maplibregl.ErrorEvent & { sourceId?: string; tile?: maplibregl.Tile }) {
+  if (!e.sourceId || !e.tile || !e.error.message.includes(FARA_SEMNAL)) return;
+  const l = cazute.get(e.sourceId) ?? []; if (!l.length) cazute.set(e.sourceId, l);
+  const { z, x, y } = e.tile.tileID.canonical; l.push({ z, x, y });
+}
+/** A revenit internetul. */
+export function reiaHarta(h: maplibregl.Map) {
+  const l = [...cazute]; cazute.clear();
+  for (const [s, ce] of l) if (h.getSource(s)) h.refreshTiles(s, ce);
+}
+/** Au venit marcaje noi de pe site: liniile și semnele lor. */
+export function arataMarcaje(h: maplibregl.Map, m: Marcaje) {
+  const d = m.desen();
+  for (const s of d.semne) if (!h.hasImage(s)) h.addImage(s, imagine(s.split("+")), { pixelRatio: 2 });
+  (h.getSource("marcaje") as maplibregl.GeoJSONSource).setData(d.linii);
+}
+export const arataPuncte = (h: maplibregl.Map, l: readonly PunctMunte[]) => (h.getSource("puncte") as maplibregl.GeoJSONSource).setData(desenPuncte(l));
 
 /** Cu un traseu ales, celelalte marcaje se estompează, ca să se vadă care e al tău. */
 export function estompeaza(h: maplibregl.Map, da: boolean) {

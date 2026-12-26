@@ -143,6 +143,8 @@ npm test
 
 De la 900 px lățime (și 500 înălțime), aplicația trece la așezarea de calculator (`src/lat.ts`, clasa `pc` din `src/stil.css`): harta în stânga, panoul cu secțiuni în dreapta, zoom, scară, clic dreapta. Codul ecranelor e același ca pe telefon. Proba: `node teste/ecran-lat.mjs`.
 
+Pe calculator, cu internet, harta detaliată vine singură, pe bucăți, pentru zona de pe ecran (`vedeDePeNet` din `src/pachet.ts`), direct din fișierele `.pmtiles` de pe server, cu cereri `Range`. Marcajele și traseele unui masiv vin când ajungi la el, iar rețeaua de poteci când planifici pe acolo. Descărcarea rămâne pentru folosirea fără semnal. Pe telefon nu s-a schimbat nimic.
+
 În browser merg toate ecranele. Navigarea o încerci cu „Simulează”; serviciul nativ, cu ecranul stins, există doar pe telefon.
 
 Proba pe telefon: din Setări, „Probează alarma” și stingi ecranul. Pe teren, la sfârșitul turei, „Copiază datele” ia și jurnalul:
