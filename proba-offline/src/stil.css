@@ -388,3 +388,33 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--cora
 
 /* Paginile deschise din link (loc.html, iesire.html) nu au secțiuni, doar foaia. */
 .pc body:not(:has(#panou)) #jos { inset: 0 0 0 auto; width: var(--panou); max-width: none; max-height: none; margin: 0; padding: 28px 24px; border-radius: 0; box-shadow: -8px 0 24px #0000001f; }
+
+/* Plimbarea în 3D: cadrul stă peste tot ecranul sau lasă loc hărții, sub el pe telefon, lângă el pe ecran lat. */
+.semn-3d { min-height: 0; height: 34px; padding: 0 11px; margin-bottom: 8px; border-radius: 12px; background: #ec6a50; color: #1b0a05; border: 2.5px solid #fff; box-shadow: 0 2px 6px #0007; font: 700 14px/1 Sora, sans-serif; }
+.semn-3d::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.start-3d { display: grid; place-items: center; background: #15181c; color: #fff; cursor: grab; touch-action: none; white-space: nowrap; }
+.start-3d:active { cursor: grabbing; }
+.alege-start .semn-3d:not(.start-3d) { visibility: hidden; }
+.start { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
+.start b { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.start svg { width: 18px; height: 18px; flex: none; color: var(--atentie); }
+#start3d { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: var(--bara) center / 100% 12px no-repeat; border-radius: 6px; clip-path: none; cursor: pointer; }
+#start3d::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #15181c; border: 4px solid #fff; box-shadow: 0 1px 5px #0008; }
+#start3d::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #15181c; border: 4px solid #fff; box-shadow: 0 1px 5px #0008; }
+#start3d:focus-visible { outline: none; }
+#start3d:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--coral); }
+#start3d:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--coral); }
+.pasi3d { display: flex; gap: 8px; } .pasi3d button { flex: 1 1 0; white-space: nowrap; padding: 0 8px; } .pasi3d button:last-child { flex: 2.2 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; } .pasi3d svg { width: 18px; height: 18px; flex: none; color: var(--atentie); } .pasi3d button:disabled { opacity: .45; }
+#plimbare { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; border: 0; background: #0d0f12;
+  /* Nu derulează nimic: de aici citește plimbare.ts marginile telefonului, ca să le dea paginii din cadru. */
+  scroll-padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.eu.mers { background: #ec6a50; box-shadow: 0 0 0 7px #ec6a5059; }
+.eu.mers::before { border-bottom-color: #ec6a50; }
+.in-plimbare :is(#panou, #lateral, #b-panou, #dreapta, #z-data, #mesaj, .semn-3d) { visibility: hidden; }
+.cu-harta #plimbare { height: 64dvh; }
+.cu-harta.in-plimbare #harta { inset: 64dvh 0 0; }
+.cu-harta #osm { left: auto; right: 8px; }
+@media (min-aspect-ratio: 1/1) {
+  .cu-harta #plimbare { width: 64vw; height: 100%; }
+  .cu-harta.in-plimbare #harta { inset: 0 0 0 64vw; }
+}

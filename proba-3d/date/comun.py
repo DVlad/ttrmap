@@ -1,0 +1,61 @@
+"""Ce e la fel la toate plimbările 3D: relieful, copacii, pozele din satelit și scrisul fișierului. Scena: x est, z sud (m) față de ORIGINE, y = altitudine - E0.
+python3 <traseu>.py W  citește din W: pachete/ (din pachete.zip), dem.npz și chm.npz (decupaje din rastere: a = valorile, t = transformarea afină), apa.json (râul din harta aplicației, în metrii scenei) și scrie <traseu>.json lângă el."""
+import json,math,base64,io,os,sys,numpy as np,rasterio
+from rasterio.warp import transform as wt
+from scipy.ndimage import map_coordinates,gaussian_filter1d,maximum_filter
+from scipy.interpolate import PchipInterpolator
+from scipy.spatial import cKDTree
+from PIL import Image
+LON0,LAT0=25.4878,45.4089;KY=111320.;KX=KY*math.cos(math.radians(LAT0));E0=1900
+W=sys.argv[1]+'/'
+z=np.load(W+'dem.npz');dem=z['a'].astype(float);ti=~rasterio.Affine(*z['t'])
+def H(x,zz,o=3):
+    lon=LON0+x/KX;lat=LAT0-zz/KY;c,r=ti*(lon,lat);return map_coordinates(dem,[r-.5,c-.5],order=o,mode='nearest')
+dist=lambda P:np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]
+def linie(puncte,de_la=None):
+    """Linia marcată din harta aplicației care are atâtea puncte (și începe lângă `de_la`, dacă sunt mai multe), în metrii scenei."""
+    l,=[l['c'] for l in json.load(open(W+'pachete/bucegi-marcaje.json'))['linii'] if len(l['c'])==puncte and (not de_la or math.dist(l['c'][0],de_la)<1e-4)]
+    return np.array([[(a-LON0)*KX,-(b-LAT0)*KY] for a,b in l])
+def iso(v):
+    """Cea mai apropiată cotă care doar coboară (regresie izotonică)."""
+    b=[]
+    for x in v:
+        b.append([x,1])
+        while len(b)>1 and b[-2][0]<b[-1][0]:
+            q=b.pop();b[-1]=[(b[-1][0]*b[-1][1]+q[0]*q[1])/(b[-1][1]+q[1]),b[-1][1]+q[1]]
+    return np.concatenate([[a]*n for a,n in b])
+def grid(g):x,zz=np.meshgrid(*g);return H(x,zz)-E0
+NP=15
+chm=np.load(W+'chm.npz');ca=chm['a'];ct=~rasterio.Affine(*chm['t'])
+def C(xx,zz):
+    a,b=wt('EPSG:4326','EPSG:3857',(LON0+xx.ravel()/KX).tolist(),(LAT0-zz.ravel()/KY).tolist())
+    c,r=ct*(np.array(a),np.array(b));r=np.clip(r.astype(int),0,ca.shape[0]-1);c=np.clip(c.astype(int),0,ca.shape[1]-1);return ca[r,c].reshape(xx.shape)
+u='/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/35/T/LL/2025/8/S2B_35TLL_20250830_0_L2A/TCI.tif'
+def sat(x0,z0,lx,lz,n,m):
+    xx,zz=np.meshgrid(x0+(np.arange(n)+.5)/n*lx,z0+(np.arange(m)+.5)/m*lz)
+    with rasterio.open(u) as R:
+        a,b=wt('EPSG:4326',R.crs,(LON0+xx.ravel()/KX).tolist(),(LAT0-zz.ravel()/KY).tolist());cc,rr=(~R.transform)*(np.array(a),np.array(b))
+        c0,r0=int(cc.min())-2,int(rr.min())-2;w=rasterio.windows.Window(c0,r0,int(cc.max())-c0+4,int(rr.max())-r0+4);im=R.read(window=w).astype(float)
+    return np.stack([map_coordinates(b_,[rr-r0-.5,cc-c0-.5],order=1).reshape(m,n) for b_ in im],-1).clip(0,255).astype('u1')
+def jpg(a,q=80):
+    f=io.BytesIO();Image.fromarray(a).save(f,'JPEG',quality=q);return base64.b64encode(f.getvalue()).decode()
+b64=lambda a:base64.b64encode(a.tobytes()).decode();b16=lambda a,m:b64(np.round(a*m).astype('<i2'))
+def scrie(nume,s0,X,Z,y,rau,near,coroane,cx,poza,golul=None):
+    """near = (x0, z0, nx, nz), relieful fin; coroane = (x0, z0, nx, nz), pe celule de 10 m; cx = mijlocul munților de departe; poza = mărimea pozei apropiate; golul = altitudinea de la care harta coroanelor nu mai are arbori, ci stânci luate drept arbori."""
+    NX0,NZ0,nx,nz=near;CX0,CZ0,cn,cm=coroane
+    near=grid((NX0+np.arange(nx)*NP,NZ0+np.arange(nz)*NP));g=np.linspace(-6000,6000,201);far=grid((g+cx,g))
+    # arborii: coroanele mai înalte de 3 m din harta de 1 m; lângă potecă unul câte unul, mai departe doar cât de înaltă și deasă e pădurea
+    xx,zz=np.meshgrid(CX0+1+2.*np.arange(cn*5),CZ0+1+2.*np.arange(cm*5));c=C(xx,zz)
+    if golul:c=np.where(H(xx,zz,1)>golul,0,c)
+    bl=c.reshape(cm,5,cn,5).transpose(0,2,1,3).reshape(cm,cn,25);inalt=np.percentile(bl,85,axis=2);des=(bl>=3).mean(2);cor=np.where(des>.12,np.round(inalt.clip(0,30)/2)*16+np.round(des*15),0).astype('u1')
+    kt=cKDTree(np.c_[X,Z]);pk=(c>=3)&(c==maximum_filter(c,3));rr,kk=np.nonzero(pk);dd,_=kt.query(np.c_[xx[0,kk],zz[rr,0]]);o=np.nonzero(dd<34)[0];rng=np.random.default_rng(3);o=o[np.argsort(-c[rr[o],kk[o]]+rng.random(len(o))*.5)];pus=[]
+    occ=np.zeros(c.shape,bool)
+    for q in o:
+        a,b=rr[q],kk[q]
+        if occ[a,b]:continue
+        pus.append((xx[0,b]+rng.uniform(-1,1),zz[a,0]+rng.uniform(-1,1),c[a,b]));occ[max(0,a-1):a+2,max(0,b-1):b+2]=1
+    pus=np.array(pus);print('copaci lângă potecă',len(pus),'celule cu pădure',(cor>0).sum())
+    sf=sat(cx-6000,-6000,12000,12000,768,768);sn=sat(NX0,NZ0,(nx-1)*NP,(nz-1)*NP,*poza)
+    out=dict(origine=[LON0,LAT0],e0=E0,s0=s0,poteca=b16(np.c_[X,Z,(y-E0)],10),rau=b16(np.c_[rau[0],rau[1],rau[2]-E0],10) if rau else '',near=dict(x0=NX0,z0=NZ0,pas=NP,nx=nx,nz=nz,d=b16(near,10)),far=dict(half=6000,n=201,cx=cx,d=b16(far,4)),
+      copaci=b16(pus,10),coroane=dict(x0=CX0,z0=CZ0,pas=10,nx=cn,nz=cm,d=b64(cor)),satF=jpg(sf),satN=jpg(sn,85))
+    json.dump(out,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),nume+'.json'),'w'));print({k:len(v if isinstance(v,str) else str(v))//1000 for k,v in out.items()})

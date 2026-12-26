@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title><!--TITLU--></title>
+<!--CAUTARE-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--FONTURI-->
+<style>
+:root{color-scheme:dark;--fond:#0d0f12;--text:#edebe6;--stins:#b4bbc2;--coral:#ec6a50;--pe:#1b0a05}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:var(--fond);color:var(--text);font:500 16px/1.4 Manrope,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+header,footer{position:fixed;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .4s}.gata header,.gata footer{opacity:1}
+header{top:0;padding:calc(var(--sus,env(safe-area-inset-top,0px)) + 14px) 16px 44px calc(var(--stanga,env(safe-area-inset-left,0px)) + 16px);background:linear-gradient(#0d0f12b0,#0d0f1200);display:flex;justify-content:space-between;align-items:start;gap:12px}
+h1,#metri{font:700 20px/1.15 Sora,system-ui,sans-serif;margin:0}header p{margin:3px 0 0;font-size:14px;color:#e4e2dc}header>div{flex:1}#inapoi,#cuharta{display:none;pointer-events:auto;align-items:center;gap:8px;background:#0d0f12b8}.incadrat #inapoi,.incadrat #cuharta{display:flex}#inapoi{padding:0;justify-content:center;flex:none}#cuharta{flex:none}#cuharta[aria-pressed=true]{background:var(--text);color:#14171c}header svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#fps{font-size:12px;color:#e4e2dc;white-space:nowrap}
+footer{bottom:0;padding:56px max(16px,calc(50vw - 380px)) calc(var(--jos,env(safe-area-inset-bottom,0px)) + 14px) max(calc(var(--stanga,env(safe-area-inset-left,0px)) + 16px),calc(50vw - 380px));background:linear-gradient(#0d0f1200,#0d0f12d9 45%)}
+.gata footer>*{pointer-events:auto}
+.r{display:flex;align-items:center;gap:12px}.r>div{flex:1}#metri{white-space:nowrap}.r p{margin:0;font-size:14px;color:var(--stins)}
+button{font:700 15px Manrope,system-ui,sans-serif;color:var(--text);background:#ffffff24;border:0;border-radius:16px;height:48px;min-width:48px;padding:0 14px;cursor:pointer}
+#mers{background:var(--coral);color:var(--pe);width:60px;height:60px;border-radius:50%;padding:0;flex:none}#mers svg{width:26px;display:block;margin:auto;fill:currentColor}#mers .p,#mers.on .m{display:none}#mers.on .p{display:block}
+#av{display:flex;width:fit-content;align-items:center;gap:8px;margin:10px 0 0 -10px;padding:5px 12px 5px 10px;border-radius:12px;font-size:14px;color:var(--text)}#av svg{width:18px;height:17px;flex:none}#sari{height:36px;margin:-3px -7px -3px 2px;padding:0 12px;border-radius:12px;font-size:14px;position:relative}#sari::after{content:"";position:absolute;inset:-6px 0}#av.acum #sari{background:#1d150322;color:inherit}#val{position:fixed;inset:0;background:var(--fond);opacity:0;pointer-events:none;transition:opacity .35s;display:grid;place-content:center;color:var(--stins)}.gata #val.da{opacity:.92;transition:opacity .08s}#av.acum{background:#ffc53d;color:#1d1503;font-weight:700}#av.acum svg{--a:#1d1503;--b:#ffc53d}
+#pr{position:relative;height:52px;margin:16px 0 6px}#profil .semn{position:absolute;width:16px;height:15px;top:-9px;transform:translateX(-50%)}#aici{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;border-radius:1px}#profil svg:first-child{position:absolute;inset:0;width:100%;height:52px}.tot{fill:#ffffff3d}.facut{fill:var(--coral)}.risc{fill:#a88538}.risc.facut{fill:#ffc53d}
+#glis{position:absolute;inset:0;width:100%;height:52px;margin:0;opacity:0;cursor:pointer}#pr:focus-within{outline:2px solid var(--coral);outline-offset:3px;border-radius:4px}
+a{color:var(--text);text-underline-offset:3px}#jos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;font-size:14px}#clipa{padding:8px 0}details{font-size:13px;color:var(--stins)}summary{padding:8px 0;cursor:pointer;text-align:right}details p{margin:0 0 6px;max-width:64ch}
+#incarca{position:fixed;inset:0;display:grid;align-content:end;padding:0 24px calc(var(--jos,env(safe-area-inset-bottom,0px)) + 64px);transition:opacity .6s;background:radial-gradient(95% 62% at 12% 108%,#e2742e,#e2742e00 70%),radial-gradient(95% 78% at 92% 104%,#c2367a,#c2367a00 72%),radial-gradient(130% 75% at 60% -12%,#4b2fb8e6,#4b2fb800 72%),#2b1642}
+#incarca.dus{opacity:0;pointer-events:none}#incarca h2{font:700 clamp(34px,9vw,52px)/1.05 Sora,system-ui,sans-serif;margin:0 0 8px}#incarca p{margin:0 0 20px}#sina{height:6px;border-radius:3px;background:#ffffff33;overflow:hidden;max-width:420px}#bara{height:100%;width:3%;background:#fff}#spune{margin-top:10px!important;font-size:14px;min-height:20px}
+#gata{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-60%);max-width:360px;margin:auto;padding:20px;border-radius:24px;background:#0d0f12e8}#gata h2{font:700 22px/1.2 Sora,system-ui,sans-serif;margin:0 0 6px}#gata p{margin:0 0 14px;color:var(--stins)}#gata button{width:100%}#gata #iar{background:var(--coral);color:var(--pe);margin-bottom:8px}#sens{height:36px;padding:0 12px;border-radius:12px;font-size:14px;position:relative}#sens::after{content:"";position:absolute;inset:-6px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Plimbare 3D pe potecă"></canvas>
+<div id="val">Construiesc locul</div>
+<header><button id="inapoi" aria-label="Înapoi la hartă"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><div><h1 data-t="nume"></h1><p id="bucata"></p><span id="fps"></span></div><button id="cuharta" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Harta</button></header>
+<footer>
+<div class="r"><button id="mers" aria-label="Pornește"><svg class="m" viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg><svg class="p" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><div><div id="metri">0 m</div><p><span id="unde"></span>, <span id="alt"></span></p></div><button id="drept">Înainte</button><button id="viteza" aria-label="Viteza 1×">1×</button></div>
+<p id="av"><svg viewBox="0 0 24 22" aria-hidden="true"><symbol id="atentie" viewBox="0 0 24 22"><path d="M12 1.5 23 21H1z" style="fill:var(--a,#ffc53d);stroke:var(--a,#ffc53d)" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v6.2M12 17.2v.6" style="stroke:var(--b,#1d1503)" stroke-width="2.4" stroke-linecap="round"/></symbol><use href="#atentie"/></svg><span id="risc" role="status"></span><button id="sari" aria-label="Du-mă la următoarea zonă periculoasă">Du-mă acolo</button></p>
+<div id="pr"><div id="profil"></div><input id="glis" type="range" min="0" max="500" value="0" aria-label="Unde ești pe traseu"></div>
+<div id="jos"><a id="clipa" href="#">Vezi în video</a><button id="sens"></button><details><summary>Din ce e făcut</summary><p>Traseul: © OpenStreetMap contributors. Relieful: Copernicus GLO-30, © DLR/Airbus, ESA. Culorile de departe: date Copernicus Sentinel modificate, 2025. Înălțimea arborilor: Meta și World Resources Institute, CC BY 4.0. Stâncile, lanțurile, clădirile și cât de abrupt cade sub zonele expuse sunt puse după videoul „<span data-t="autor"></span>”, din ochi. Zonele periculoase sunt marcate tot după video, nu e o clasificare oficială. Nu e hartă de navigat.</p></details></div>
+</footer>
+<div id="gata" hidden><h2 id="capat"></h2><p id="rest"></p><button id="iar">Ia-o de la capăt</button><button id="intoarce"></button></div>
+<div id="incarca"><h2 data-t="nume"></h2><p><span data-t="descriere"></span>, în 3D.<br>Tragi cu degetul ca să te uiți în jur.</p><div id="sina"><div id="bara"></div></div><p id="spune">Încarc</p></div>
+<!--COD-->
+</body></html>

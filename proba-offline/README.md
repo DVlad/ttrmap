@@ -176,8 +176,13 @@ node native/pregateste.mjs
 cd android && ./gradlew assembleRelease
 ```
 
+## Plimbările 3D
+
+`public/plimbare/` se face din `../proba-3d` (vezi README de acolo) și nu e în repo; fără el, butonul „Plimbă-te în 3D” nu are ce deschide, iar `deploy/impacheteaza.sh` se oprește. O copie gata făcută se poate pune direct în `public/`. `src/plimbari.json` ține de aceeași construire. Pe telefon plimbarea e în APK, deci merge fără internet; pe site cere internet. Proba: `node teste/ecran-plimbare.mjs [telefon|lat]`.
+
 ## Ce lipsește
 
+- **Plimbările 3D** (`src/plimbare.ts`). Sunt două, Jepii Mici (3,5 km) și Brâna Mare a Caraimanului (1,6 km), puse cu totul în aplicație (sub 1 MB comprimat, cu tot cu motor). Când vor fi mai multe, datele fiecăreia trebuie descărcate separat, ca hărțile.
 - **Ieșiri de grup** (`src/iesire.ts`, `src/iesiri.ts`, pagina `iesire.html`; înțelegerea cu serverul e în `rapoarte/IESIRI.md`). Aplicația află de schimbări doar când e deschisă: nu sunt notificări de la server. Proba: `node teste/ecran-iesire.mjs`.
 - **Chatul ieșirii** (`src/chat.ts`: ce e pe telefon și schimbul cu serverul; `src/convorbire.ts`: ecranul, același în aplicație și în `iesire.html`). Mesajele sunt sigilate ca restul ieșirii și se scriu întâi pe telefon, deci pleacă și mai târziu, când e semnal. Cu chatul deschis vin singure în câteva secunde; cu aplicația închisă nu anunță nimeni. Cere și serverul nou (`POST /api/iesire/chat`). Proba: `node teste/ecran-chat.mjs`.
 - **Istoricul ieșirilor și „Intră cu TTR”** (`src/cont.ts`, `src/istoric.ts`, pagina `cont.html`; înțelegerea cu serverul și cu TTR e în `rapoarte/CONTURI.md`). Merge și fără cont, doar pe telefon. Serverul cere `TTR_CHEIE`, cheia publică din TTR, în `/opt/ttrmap/.env` (pașii: `docs/PRODUCTION_RELEASE.md` din TTR); fără ea, butonul „Intră cu TTR” nu apare, iar restul merge. Cheia se pune după ce e publicat TTR, apoi `docker compose up -d --force-recreate --wait api`; nu trebuie APK nou. Proba: `node teste/ecran-cont.mjs`; cu un TTR pornit local, `TTR_WEB=http://127.0.0.1:5173`.

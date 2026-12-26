@@ -15,6 +15,7 @@ p=$iesire/ttrmap; zip=$iesire/ttrmap-fara-harti.zip
 apk=$rad/android/app/build/outputs/apk/release/app-release.apk
 api=$rad/rapoarte/publicat
 [ -f "$rad/dist/index.html" ] || stop "lipsește dist/ (npm run build)"
+[ -f "$rad/dist/plimbare/motor.js" ] || stop "lipsește dist/plimbare: fă-l din ../proba-3d (README de acolo), apoi npm run build"
 [ -f "$apk" ] || stop "lipsește APK-ul de release"
 [ -f "$api/Rapoarte" ] || stop "lipsește rapoarte/publicat/Rapoarte (dotnet publish)"
 unzip -p "$apk" assets/public/index.html | cmp -s - "$rad/dist/index.html" || stop "APK-ul e făcut din alt dist/; refă-l"
@@ -25,7 +26,7 @@ umask 022
 mkdir -p "$p/site/apk" "$p/api"
 cp "$rad/deploy/docker-compose.yml" "$rad/deploy/Caddyfile" "$rad/deploy/zapada.sh" "$p/"
 cp "$rad/dist/index.html" "$rad/dist/loc.html" "$rad/dist/iesire.html" "$rad/dist/cont.html" "$rad/dist/nume.json" "$rad/dist/dificil.json" "$rad/dist/inchideri.json" "$p/site/"
-cp -r "$rad/dist/assets" "$rad/dist/maplibre" "$p/site/"
+cp -r "$rad/dist/assets" "$rad/dist/maplibre" "$rad/dist/plimbare" "$p/site/"
 cp "$apk" "$p/site/apk/harta.apk"
 install -m 755 "$api/Rapoarte" "$p/api/Rapoarte"
 find "$api" -maxdepth 1 -name '*.so' -exec install -m 755 -t "$p/api" {} +

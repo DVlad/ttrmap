@@ -1,0 +1,197 @@
+// Plasa terenului și materialul ei: iarbă, potecă cu pietriș, stâncă de calcar și pământ, desenate în shader.
+import * as THREE from "three";
+import { seeded } from "@/three/seeded";
+import { BLOC, FASII, type Plasa } from "./felii";
+import type { Cerere } from "./flux";
+import { LUMINA } from "./reteta";
+import { clamp, departe, FAR, NEAR, SAT, zgomot } from "./teren";
+
+export const zgomotTex = (() => {
+  // R: zgomot lin; G: celule (pietriș); B: zgomot mărunt; se repetă
+  const N = 256, d = new Uint8Array(N * N * 4), per = (x: number, y: number, k: number, o: number) => {
+    const f = (a: number, b: number) => zgomot((((a % k) + k) % k) + o, (((b % k) + k) % k) + o); // colțuri care se repetă
+    const p = (x / N) * k, q = (y / N) * k, i = Math.floor(p), j = Math.floor(q); let u = p - i, v = q - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v);
+    return (f(i, j) * (1 - u) + f(i + 1, j) * u) * (1 - v) + (f(i, j + 1) * (1 - u) + f(i + 1, j + 1) * u) * v;
+  };
+  const C = 18, sorti = seeded(19), pt = Array.from({ length: C * C }, () => [0.06 + 0.88 * sorti(), 0.06 + 0.88 * sorti(), sorti()]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const o = (y * N + x) * 4, g = (k: number, s: number) => per(x, y, k, s);
+    d[o] = clamp(128 + 127 * (g(4, 0.37) * 0.55 + g(9, 5.37) * 0.3 + g(21, 9.37) * 0.25) * 1.5, 0, 255);
+    d[o + 2] = clamp(128 + 127 * (g(32, 3.37) * 0.5 + g(64, 7.37) * 0.35 + g(128, 1.37) * 0.3) * 1.5, 0, 255);
+    const p = (x / N) * C, q = (y / N) * C, i = Math.floor(p), j = Math.floor(q); let a = 9, b = 9, id = 0;
+    for (let m = -1; m < 2; m++) for (let n = -1; n < 2; n++) { const c = pt[((j + m + C) % C) * C + ((i + n + C) % C)]!, e = Math.hypot(i + n + c[0]! - p, j + m + c[1]! - q); if (e < a) { b = a; a = e; id = c[2]!; } else if (e < b) b = e; }
+    d[o + 1] = clamp((b - a) * 330, 0, 255); d[o + 3] = 60 + id * 195;
+  }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+})();
+
+// calcarul e în straturi: desenul e turtit pe verticală; la conglomerat nu, altfel pereții înalți ies dungați
+const [VMARE, VMIC] = LUMINA.straturi < 0.5 ? ["vec2(0.083, 0.047)", "vec2(0.37, 0.21)"] : ["vec2(0.11, 0.17)", "vec2(0.55, 0.9)"];
+const CULORI = /* glsl */ `
+vec3 relief(vec3 n, vec3 v, float h0, float hx, float hy) { vec3 dx = dFdx(v), dy = dFdy(v), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1); return normalize(abs(det) * n + sign(det) * ((hx - h0) * r1 + (hy - h0) * r2)); }
+vec3 stancaC(vec3 p, vec3 n, sampler2D z) {
+  vec3 w = pow(abs(n), vec3(3.0)); w /= w.x + w.y + w.z;
+  vec4 mare = texture2D(z, p.zy * ${VMARE}) * w.x + texture2D(z, p.xz * 0.12) * w.y + texture2D(z, p.xy * ${VMARE}) * w.z;
+  vec4 mic = texture2D(z, p.zy * ${VMIC}) * w.x + texture2D(z, p.xz * 0.6) * w.y + texture2D(z, p.xy * ${VMIC}) * w.z;
+  float crap = smoothstep(0.0, 0.16, abs(mare.r - 0.5)) * 0.5 + 0.5;
+  vec3 c = mix(vec3(0.125, 0.125, 0.12), vec3(0.43, 0.42, 0.39), mic.r * 0.6 + mare.b * 0.4);
+  c = mix(c, vec3(0.35, 0.285, 0.21), smoothstep(0.55, 0.8, mare.r) * 0.45);           // pete ruginii
+  c = mix(c, vec3(0.17, 0.175, 0.16), smoothstep(0.62, 0.85, mic.b) * 0.5);            // licheni închiși
+  // pete și scurgeri mari, ca desenul să nu se repete pe pereții de departe
+  vec2 lat = vec2(p.x + p.z, p.y); vec4 larg = texture2D(z, lat * vec2(0.019, 0.0061)), curg = texture2D(z, lat * vec2(0.067, 0.009) + 0.37), strat = texture2D(z, vec2(lat.x * 0.004, p.y * 0.031 + larg.r * 0.06));
+  float ab = smoothstep(0.85, 0.5, abs(n.y)); c *= mix(1.0, mix(0.58, 1.12, larg.r) * mix(0.72, 1.08, smoothstep(0.35, 0.6, curg.r)) * mix(1.0, mix(0.78, 1.05, smoothstep(0.38, 0.5, strat.r)), ${LUMINA.straturi.toFixed(2)}), ab);
+  float fis = smoothstep(0.0, 0.11, texture2D(z, (abs(n.y) > 0.6 ? p.xz : lat) * 0.13 + 0.1).g); c *= mix(1.0, 0.7 + 0.3 * fis, smoothstep(0.45, 0.6, mare.b * 0.5 + larg.b * 0.5));
+  return c * mix(0.62, 1.0, crap) * (0.8 + 0.4 * mic.b) * ${(0.84 * LUMINA.piatra).toFixed(3)};
+}`;
+
+/** Lespezile netede din chei: cenușii, spălate de apă, cu dungi care curg. */
+const NETED = /* glsl */ `
+vec3 netedC(vec3 p, sampler2D z) { float d = texture2D(z, vec2(p.x + p.z, p.y * 0.12) * 0.11).r, g = texture2D(z, (p.xz + p.y) * 0.7).b, c = texture2D(z, vec2(p.x - p.z, p.y) * 0.05 + 0.2).r;
+  return mix(mix(vec3(0.19, 0.19, 0.18), vec3(0.38, 0.375, 0.35), d), vec3(0.135, 0.13, 0.11), smoothstep(0.5, 0.72, c) * 0.65) * (0.82 + 0.34 * g) * mix(0.72, 1.0, smoothstep(0.0, 0.1, texture2D(z, vec2(p.x + p.z, p.y * 1.7) * 0.055).g)) * ${LUMINA.piatra.toFixed(2)}; }`;
+
+/** Stânca, pentru blocuri: aceeași culoare ca la zi în teren, cu iarbă pe polițe; `neted` = lespezile din chei, `muschi` = blocurile din pădure. */
+export function materialStanca(iarba = 1, fel: "neted" | "muschi" | "" = "") {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uZ = { value: zgomotTex };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; varying vec3 vN;")
+      .replace("#include <project_vertex>", `#include <project_vertex>
+        #ifdef USE_INSTANCING
+          vW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+        #else
+          vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vN = normalize(mat3(modelMatrix) * objectNormal);
+        #endif`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vW; varying vec3 vN; uniform sampler2D uZ;\n${CULORI}${NETED}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        vec3 nn = normalize(vN); diffuseColor.rgb *= ${fel === "neted" ? "netedC(vW, uZ)" : "stancaC(vW, nn, uZ) * 1.02"};
+        ${fel === "muschi" ? "diffuseColor.rgb = mix(diffuseColor.rgb * 0.8, vec3(0.085, 0.13, 0.03) * (0.6 + 0.9 * texture2D(uZ, vW.xz * 0.8 + vW.y).b), smoothstep(0.05, 0.6, nn.y + (texture2D(uZ, vW.xz * 0.3 + vW.y * 0.2).r - 0.5) * 1.5) * 0.92);" : ""}
+        float prins = smoothstep(0.72, 0.9, nn.y + (texture2D(uZ, vW.xz * 0.21).r - 0.5) * 0.7) * ${iarba.toFixed(2)};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.095, 0.03) * (0.6 + 0.8 * texture2D(uZ, vW.xz * 0.9).b), prins);`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        ${LUMINA.straturi < 0.5 ? `// conglomerat: pietre rotunde prinse în stâncă, nu straturi
+        #define HF(p) (nn.y > 0.6 || nn.y < -0.6 ? (p).xz : abs(nn.x) > abs(nn.z) ? (p).zy : (p).xy)
+        #define HS(p) (texture2D(uZ, HF(p) * 0.5).g * 0.022 + texture2D(uZ, HF(p) * 0.4).b * 0.05 + texture2D(uZ, HF(p) * 0.12).r * 0.2)` : `#define HS(p) (texture2D(uZ, (p).xz * 0.45 + (p).y * vec2(0.37, 0.61)).b * 0.035 + texture2D(uZ, (p).xy * 0.13 + (p).z * 0.09).r * 0.22)`}
+        normal = relief(normal, vViewPosition, HS(vW), HS(vW + dFdx(vW)), HS(vW + dFdy(vW)));`);
+  };
+  m.customProgramCacheKey = () => `stanca${iarba}${fel}`;
+  return m;
+}
+
+/** Terenul apropiat. aSp = (potecă, stâncă, pământ, pietriș), aSq = (frunze moarte, albie, lespede netedă, pământ galben). */
+export function materialPamant() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uZ = { value: zgomotTex };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aSp; attribute vec4 aSq; varying vec4 vSp; varying vec4 vSq; varying vec3 vW; varying vec3 vN;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvSp = aSp; vSq = aSq; vW = (modelMatrix * vec4(transformed, 1.0)).xyz; vN = objectNormal;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec4 vSp; varying vec4 vSq; varying vec3 vW; varying vec3 vN; uniform sampler2D uZ; vec2 gK;\n// pe maluri abrupte desenul se așază pe fața lor, altfel iese întins\nvec2 fata(vec3 p) { vec3 a = abs(normalize(vN)); return a.y > 0.62 ? p.xz : a.x > a.z ? p.zy : p.xy; }\nfloat HP(vec3 p) { vec2 q = fata(p); float c = texture2D(uZ, q * 1.9).b; return mix(c * 0.02, texture2D(uZ, q * 0.62).g * 0.006 + texture2D(uZ, q * 0.23 + 0.4).g * 0.009 + c * 0.012, gK.x) + gK.y * (texture2D(uZ, q * 0.31).b * 0.045 + texture2D(uZ, q * 0.09).r * 0.2); }\n${CULORI}${NETED}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        vec2 q = fata(vW); vec4 a = texture2D(uZ, q * 0.31), b = texture2D(uZ, vW.xz * 0.037), c = texture2D(uZ, q * 1.9), e = texture2D(uZ, vW.xz * 0.011 + 0.3);
+        vec4 pp = texture2D(uZ, q * 0.62), pm = texture2D(uZ, q * 0.23 + 0.4);
+        float fir = 0.5 + 0.5 * c.b;
+        vec3 iarba = mix(vec3(0.075, 0.115, 0.028), vec3(0.165, 0.185, 0.055), b.r * 0.7 + a.r * 0.4 - 0.1);
+        iarba = mix(iarba, vec3(0.23, 0.195, 0.09), smoothstep(0.56, 0.8, a.b * 0.5 + b.b * 0.6) * 0.5) * (0.55 + 0.75 * fir * a.b * 1.5) * mix(0.62, 1.12, smoothstep(0.3, 0.7, e.r * 0.6 + b.b * 0.4));
+        vec3 pam = mix(vec3(0.25, 0.175, 0.11), vec3(0.42, 0.32, 0.215), a.r) * (0.75 + 0.5 * c.b);
+        // poteca: praf bej, pietricele în două mărimi
+        vec3 praf = mix(vec3(0.255, 0.21, 0.155), vec3(0.42, 0.355, 0.275), a.r * 0.6 + c.b * 0.4);
+        vec3 pietre = mix(vec3(0.27, 0.245, 0.21), vec3(0.54, 0.495, 0.43) * ${LUMINA.pietris.toFixed(2)}, pp.a);
+        float p1 = smoothstep(0.10, 0.45, pp.g) * smoothstep(1.12 - vSp.w * 0.62, 1.16 - vSp.w * 0.62, pp.a + a.r * 0.35 - 0.12), p2 = smoothstep(0.12, 0.5, pm.g) * smoothstep(1.12 - vSp.w * 0.4, 1.16 - vSp.w * 0.4, pm.a + a.b * 0.3 - 0.1);
+        vec3 drum = mix(praf * (0.86 + 0.28 * c.r), pietre, p1 * 0.85); drum = mix(drum, mix(vec3(0.30, 0.28, 0.25), vec3(0.53, 0.50, 0.45) * ${LUMINA.pietris.toFixed(2)}, pm.a), p2);
+        float mg = (a.b - 0.5) * 0.9 + (c.r - 0.5) * 0.35;
+        float kP = smoothstep(0.35, 0.65, vSp.x + mg), kS = smoothstep(0.38, 0.62, vSp.y + mg * 0.8), kM = smoothstep(0.35, 0.65, vSp.z + mg);
+        // pe jos în pădure: frunze de fag și ace, bucată cu bucată
+        vec4 fz = texture2D(uZ, q * 1.35 + 0.17); float kF = smoothstep(0.3, 0.7, vSq.x + mg * 0.8), kA = smoothstep(0.35, 0.65, vSq.y + mg * 0.7), kN = smoothstep(0.35, 0.65, vSq.z + mg * 0.5), kG = smoothstep(0.35, 0.65, vSq.w + mg);
+        vec4 fy = texture2D(uZ, mat2(0.8, 0.6, -0.6, 0.8) * q * 1.9 + 0.43); float fu = clamp(fz.a * 0.55 + fy.a * 0.75 - 0.25, 0.0, 1.0);
+        vec3 frunze = mix(vec3(0.06, 0.046, 0.031), vec3(0.235, 0.158, 0.092), fu * fu) * (0.62 + 0.7 * a.b) * mix(0.8, 1.1, b.r);
+        frunze = mix(frunze, vec3(0.07, 0.09, 0.025), smoothstep(0.62, 0.78, b.b * 0.6 + a.r * 0.5) * 0.55);
+        vec3 galben = mix(vec3(0.24, 0.17, 0.09), vec3(0.42, 0.32, 0.18), a.r) * (0.7 + 0.6 * c.b) * mix(0.75, 1.1, b.r) * mix(0.8, 1.1, texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.1) * 0.35).b);
+        vec3 prund = mix(vec3(0.165, 0.155, 0.135), mix(vec3(0.20, 0.195, 0.175), vec3(0.43, 0.42, 0.385), pm.a), smoothstep(0.04, 0.34, pm.g) * 0.8 + 0.1); prund = mix(prund, vec3(0.36, 0.35, 0.32) * (0.5 + 0.75 * pp.a), smoothstep(0.1, 0.42, pp.g) * 0.6) * (0.75 + 0.5 * b.r);
+        drum = mix(drum, frunze * 1.05, kF * smoothstep(0.35, 0.7, a.b * 0.6 + c.r * 0.4 + 0.1) * 0.7);
+        float drept = smoothstep(0.58, 0.4, normalize(vN).y + mg * 0.12); kS = max(kS, drept); kF *= 1.0 - drept; // pe ce e aproape drept nu stau nici iarba, nici frunzele
+        vec3 st = mix(stancaC(vW, normalize(vN), uZ), netedC(vW, uZ), kN);
+        vec3 gc = mix(mix(iarba, frunze, kF), mix(pam, galben, kG), max(kM, kG)); gc = mix(gc, prund, kA); gc = mix(gc, st, kS); gc = mix(gc, drum, kP * (1.0 - 0.7 * kS));
+        diffuseColor.rgb = gc;
+        gK = vec2(max(kP, kA * 0.8), kS * (1.0 - 0.55 * kN));`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        { vec3 nb = relief(normal, vViewPosition, HP(vW), HP(vW + dFdx(vW)), HP(vW + dFdy(vW))); normal = normalize(mix(normal, nb, smoothstep(34.0, 5.0, length(vViewPosition)))); }`);
+  };
+  m.customProgramCacheKey = () => "pamant";
+  return m;
+}
+
+/** Peste ce celule de 64 m e deja teren amănunțit: acolo munții din spate nu se mai desenează. */
+const MX = Math.ceil((NEAR.x1 - NEAR.x0) / BLOC) + 2, MZ = Math.ceil((NEAR.z1 - NEAR.z0) / BLOC) + 2, M0 = Math.floor(NEAR.x0 / BLOC), N0 = Math.floor(NEAR.z0 / BLOC);
+const masca = new THREE.DataTexture(new Uint8Array(MX * MZ), MX, MZ, THREE.RedFormat, THREE.UnsignedByteType);
+masca.magFilter = masca.minFilter = THREE.NearestFilter; masca.needsUpdate = true;
+
+const RAZA = 205, DES = 92;
+/** Blocurile de teren de care e nevoie când ești în (x, z): amănunțite aproape, mai rare spre margine. */
+export function blocuri(grup: THREE.Group): (x: number, z: number) => Cerere[] {
+  const mat = materialPamant(), cate = new Map<number, number>(), rare = new Map<number, THREE.Mesh>(), dese = new Set<number>();
+  const pune = (bx: number, bz: number, departat: boolean) => (o: Plasa) => {
+    const g = new THREE.BufferGeometry(), at = (n: string, v: THREE.TypedArray, k: number, norm: boolean) => g.setAttribute(n, new THREE.BufferAttribute(v, k, norm));
+    at("position", o.p, 3, false); at("normal", o.n, 3, true); at("aSp", o.s, 4, true); at("aSq", o.q, 4, true); g.setIndex(new THREE.BufferAttribute(o.i, 1)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; grup.add(m);
+    const c = (bz - N0) * MX + bx - M0, d = masca.image.data as unknown as Uint8Array, n = (v: number) => { cate.set(c, (cate.get(c) ?? 0) + v); d[c] = cate.get(c)! > 0 ? 255 : 0; masca.needsUpdate = true; }; n(1);
+    if (departat) { rare.set(c, m); m.visible = !dese.has(c); } else { dese.add(c); const r = rare.get(c); if (r) r.visible = false; }
+    return () => { n(-1); if (departat) rare.delete(c); else { dese.delete(c); const r = rare.get(c); if (r) r.visible = true; } grup.remove(m); g.dispose(); };
+  };
+  const vechi = new Map<string, boolean>(); // ce s-a cerut amănunțit rămâne așa cât e în jur
+  return (x, z) => {
+    const l: Cerere[] = [], noi = new Map<string, boolean>();
+    for (let bz = Math.floor((z - RAZA) / BLOC); bz <= Math.floor((z + RAZA) / BLOC); bz++) for (let bx = Math.floor((x - RAZA) / BLOC); bx <= Math.floor((x + RAZA) / BLOC); bx++) {
+      if (bx < M0 + 1 || bz < N0 + 1 || bx > M0 + MX - 4 || bz > N0 + MZ - 4) continue;
+      const d = Math.hypot(Math.max(0, Math.abs((bx + 0.5) * BLOC - x) - BLOC / 2), Math.max(0, Math.abs((bz + 0.5) * BLOC - z) - BLOC / 2)); if (d > RAZA) continue;
+      const k = `${bx},${bz}`, des = d < DES || (d < DES + 50 && !!vechi.get(k)); noi.set(k, des);
+      // întâi forma rară, ca să fie ceva sub ochi, apoi cea amănunțită
+      if (d > 20) l.push({ cheie: `r${k}`, fel: "bloc", a: [bx * BLOC, bz * BLOC, true], d: d * 0.6, pune: pune(bx, bz, true) as Cerere["pune"] });
+      if (des) l.push({ cheie: `t${k}`, fel: "bloc", a: [bx * BLOC, bz * BLOC, false], d, pune: pune(bx, bz, false) as Cerere["pune"] });
+    }
+    vechi.clear(); for (const [k, v] of noi) vechi.set(k, v);
+    return l;
+  };
+}
+
+/** Munții din jur, cu poza din satelit pe ei. Cei de departe se fac aici; cei mai apropiați vin pe fâșii, de la lucrător. */
+export async function zare(grup: THREE.Group): Promise<Cerere[]> {
+  const poza = async (src: string) => {
+    const im = new Image(); im.src = src; await im.decode();
+    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d")!; g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+    for (let i = 0; i < a.length; i += 4) { // sfârșit de august, uscat și cu umbre: spre verdele din video
+      let r = a[i]! / 255, v = a[i + 1]! / 255, b = a[i + 2]! / 255; const l = (r + v + b) / 3;
+      r = Math.pow(r, 0.6); v = Math.pow(v, 0.6); b = Math.pow(b, 0.62);
+      const uscat = clamp((r - v) * 6, 0, 1) * clamp(1 - (l - 0.45) * 4, 0, 1); r = r * (1 - 0.28 * uscat); v = v * (1 + 0.1 * uscat); b *= 1 - 0.15 * uscat;
+      a[i] = r * 205; a[i + 1] = v * 205; a[i + 2] = b * 185;
+    }
+    g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  };
+  const [tf, tn] = await Promise.all([poza(SAT.departe), poza(SAT.aproape)]);
+  const material = (map: THREE.Texture, aproape: boolean) => {
+    const mat = new THREE.MeshStandardMaterial({ map, roughness: 1 });
+    mat.onBeforeCompile = (s) => { // stâncă pe pereții abrupți și un pic de grăunte, că satelitul are 10 m pe punct
+      s.uniforms.uZ = { value: zgomotTex }; s.uniforms.uM = { value: masca };
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; varying vec3 vN;").replace("#include <project_vertex>", "#include <project_vertex>\nvW = transformed; vN = objectNormal;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vW; varying vec3 vN; uniform sampler2D uZ; uniform sampler2D uM;\nfloat plin(vec2 p) { return texture2D(uM, (p / ${BLOC}.0 - vec2(${M0}.0, ${N0}.0)) / vec2(${MX}.0, ${MZ}.0)).r; }\n${CULORI}`).replace("#include <map_fragment>", `#include <map_fragment>
+        ${aproape ? "if (min(min(plin(vW.xz + vec2(5.0, 5.0)), plin(vW.xz + vec2(-5.0, 5.0))), min(plin(vW.xz + vec2(5.0, -5.0)), plin(vW.xz - 5.0))) > 0.5) discard;" : ""}
+        vec3 nn = normalize(vN); vec4 a = texture2D(uZ, vW.xz * 0.021), b = texture2D(uZ, vW.xz * 0.0043); diffuseColor.rgb *= 0.72 + 0.56 * (a.b * 0.6 + b.r * 0.4);
+        diffuseColor.rgb = mix(diffuseColor.rgb, (stancaC(vW * 0.16, nn, uZ) * 0.5 + stancaC(vW * 0.7, nn, uZ) * 0.25), smoothstep(0.70, 0.56, nn.y + (a.r - 0.5) * 0.35) * 0.75);
+        { vec4 g = texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.35) * 0.0105), k = texture2D(uZ, vec2(vW.x - vW.z * 0.6, vW.y * ${(0.8 + 1.4 * LUMINA.straturi).toFixed(2)}) * 0.013 + 0.3); float ab = smoothstep(0.86, 0.66, nn.y);
+          diffuseColor.rgb *= mix(1.0, mix(0.42, 1.12, smoothstep(0.34, 0.62, g.r * 0.7 + g.b * 0.3)), ab); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.11, 0.035) * (0.6 + a.b), ab * smoothstep(0.52, 0.64, k.r * 0.75 + a.b * 0.25) * 0.85); }`);
+    };
+    mat.customProgramCacheKey = () => (aproape ? "zare-aproape" : "zare"); return mat;
+  };
+  const plasa = (p: ArrayLike<number>, ix: THREE.BufferAttribute, uv: (x: number, z: number) => [number, number], mat: THREE.Material) => {
+    const u = new Float32Array((p.length / 3) * 2); for (let i = 0; i < p.length / 3; i++) u.set(uv(p[i * 3]!, p[i * 3 + 2]!), i * 2);
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p instanceof Float32Array ? p : new Float32Array(p), 3)); g.setAttribute("uv", new THREE.BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); grup.add(m); return () => { grup.remove(m); g.dispose(); };
+  };
+  { // munții de departe, cu gaură unde e relieful mai fin
+    const n = FAR.n - 1, pas = (2 * FAR.half) / n, p: number[] = [], ix: number[] = [], x0 = FAR.cx - FAR.half, in_ = (x: number, z: number) => x > NEAR.x0 + 20 && x < NEAR.x1 - 20 - pas && z > NEAR.z0 + 20 && z < NEAR.z1 - 20 - pas;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = x0 + i * pas, z = -FAR.half + j * pas; p.push(x, departe(x, z) - 1, z); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { if (in_(x0 + i * pas, -FAR.half + j * pas)) continue; const a = j * (n + 1) + i; ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+    plasa(p, new THREE.Uint32BufferAttribute(ix, 1), (x, z) => [(x - x0) / (2 * FAR.half), 1 - (z + FAR.half) / (2 * FAR.half)], material(tf, false));
+  }
+  const mn = material(tn, true);
+  return Array.from({ length: FASII }, (_, k): Cerere => ({ cheie: `z${k}`, fel: "zare", a: [k], d: 5 + k, pune: ((o: { p: Float32Array; i: Uint32Array }) => plasa(o.p, new THREE.BufferAttribute(o.i, 1), (x, z) => [(x - NEAR.x0) / (NEAR.x1 - NEAR.x0), 1 - (z - NEAR.z0) / (NEAR.z1 - NEAR.z0)], mn)) as Cerere["pune"] }));
+}
