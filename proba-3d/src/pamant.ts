@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { seeded } from "@/three/seeded";
 import { BLOC, FASII, type Plasa } from "./felii";
 import type { Cerere } from "./flux";
-import { JNEPENI, LUMINA, TURNURI, VREME } from "./reteta";
+import { JNEPENI, LUMINA, MOLIDIS, TURNURI, VREME } from "./reteta";
 import { clamp, CU_PIATRA, departe, FAR, NEAR, SAT, zgomot } from "./teren";
 
 export const zgomotTex = (() => {
@@ -97,9 +97,11 @@ export function materialPamant() {
           uscata = mix(uscata, vec3(0.150, 0.150, 0.046), smoothstep(0.08, 0.28, vSp.x) * 0.7); iarba = mix(iarba, uscata * (0.6 + 0.8 * fir * a.b), ${VREME.toamna.toFixed(2)}); }` : ""}
         vec3 pam = mix(vec3(0.25, 0.175, 0.11), vec3(0.42, 0.32, 0.215), a.r) * (0.75 + 0.5 * c.b);
         ${VREME.toamna > 0 ? "pam = mix(vec3(0.135, 0.090, 0.052), vec3(0.26, 0.185, 0.112), a.r) * (0.75 + 0.5 * c.b); pam = mix(pam, iarba, smoothstep(0.42, 0.6, a.b * 0.5 + b.b * 0.5) * 0.7);" : ""}
+        ${MOLIDIS ? "pam = mix(vec3(0.085, 0.058, 0.036), vec3(0.205, 0.142, 0.088), a.r) * (0.75 + 0.5 * c.b); pam = mix(pam, iarba * 0.8, smoothstep(0.5, 0.66, a.b * 0.5 + b.b * 0.5) * 0.6);" : ""}
         // poteca: praf bej, pietricele în două mărimi
         vec3 praf = mix(vec3(0.255, 0.21, 0.155), vec3(0.42, 0.355, 0.275), a.r * 0.6 + c.b * 0.4);
         ${VREME.toamna > 0 ? "praf = mix(vec3(0.115, 0.080, 0.050), vec3(0.235, 0.172, 0.112), a.r * 0.6 + c.b * 0.4); // pământ de munte, maroniu" : ""}
+        ${MOLIDIS ? "praf = mix(vec3(0.095, 0.066, 0.043), vec3(0.215, 0.155, 0.102), a.r * 0.6 + c.b * 0.4); // ace călcate" : ""}
         vec3 pietre = mix(vec3(0.27, 0.245, 0.21), vec3(0.54, 0.495, 0.43) * ${LUMINA.pietris.toFixed(2)}, pp.a);
         float p1 = smoothstep(0.10, 0.45, pp.g) * smoothstep(1.12 - vSp.w * 0.62, 1.16 - vSp.w * 0.62, pp.a + a.r * 0.35 - 0.12), p2 = smoothstep(0.12, 0.5, pm.g) * smoothstep(1.12 - vSp.w * 0.4, 1.16 - vSp.w * 0.4, pm.a + a.b * 0.3 - 0.1);
         vec3 drum = mix(praf * (0.86 + 0.28 * c.r), pietre, p1 * 0.85); drum = mix(drum, mix(vec3(0.30, 0.28, 0.25), vec3(0.53, 0.50, 0.45) * ${LUMINA.pietris.toFixed(2)}, pm.a), p2);
@@ -111,13 +113,15 @@ export function materialPamant() {
         vec3 frunze = mix(vec3(0.06, 0.046, 0.031), vec3(0.235, 0.158, 0.092), fu * fu) * (0.62 + 0.7 * a.b) * mix(0.8, 1.1, b.r);
         frunze = mix(frunze, vec3(0.07, 0.09, 0.025), smoothstep(0.62, 0.78, b.b * 0.6 + a.r * 0.5) * 0.55);
         ${JNEPENI < Infinity ? "frunze = mix(vec3(0.022, 0.034, 0.014), vec3(0.06, 0.072, 0.026), a.b) * (0.6 + 0.8 * c.b);" : ""}
+        ${MOLIDIS ? "frunze = mix(frunze, vec3(0.06, 0.095, 0.02) * (0.6 + 0.8 * c.b), smoothstep(0.42, 0.62, b.r * 0.55 + e.r * 0.45) * smoothstep(0.35, 0.6, a.b) * 0.8); // mușchi și măcriș\n        frunze = mix(frunze, mix(vec3(0.018, 0.032, 0.013), vec3(0.04, 0.062, 0.022), a.b), smoothstep(55.0, 130.0, length(vViewPosition))); // de departe se văd coroanele, nu pământul" : ""}
         vec3 galben = mix(vec3(0.24, 0.17, 0.09), vec3(0.42, 0.32, 0.18), a.r) * (0.7 + 0.6 * c.b) * mix(0.75, 1.1, b.r) * mix(0.8, 1.1, texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.1) * 0.35).b);
         vec3 prund = mix(vec3(0.165, 0.155, 0.135), mix(vec3(0.20, 0.195, 0.175), vec3(0.43, 0.42, 0.385), pm.a), smoothstep(0.04, 0.34, pm.g) * 0.8 + 0.1); prund = mix(prund, vec3(0.36, 0.35, 0.32) * (0.5 + 0.75 * pp.a), smoothstep(0.1, 0.42, pp.g) * 0.6) * (0.75 + 0.5 * b.r);
         drum = mix(drum, frunze * 1.05, kF * smoothstep(0.35, 0.7, a.b * 0.6 + c.r * 0.4 + 0.1) * 0.7);
-        float drept = smoothstep(0.58, 0.4, normalize(vN).y + mg * 0.12); kS = max(kS, drept); kF *= 1.0 - drept; // pe ce e aproape drept nu stau nici iarba, nici frunzele
+        float drept = smoothstep(0.58, 0.4, normalize(vN).y + mg * 0.12); ${MOLIDIS ? "drept *= smoothstep(0.25, 0.6, vSp.y);" : ""} kS = max(kS, drept); kF *= 1.0 - drept; // pe ce e aproape drept nu stau nici iarba, nici frunzele
         vec3 st = mix(stancaC(vW, normalize(vN), uZ), netedC(vW, uZ), kN);
         vec3 gc = mix(mix(iarba, frunze, kF), mix(pam, galben, kG), max(kM, kG)); gc = mix(gc, prund, kA); gc = mix(gc, st, kS); gc = mix(gc, drum, kP * (1.0 - 0.7 * kS));
         ${VREME.zapada ? "{ float zp = smoothstep(0.35, 0.62, vSq.w + mg * 0.55); gc = mix(gc, vec3(0.63, 0.67, 0.74) * (0.86 + 0.2 * a.r) * (0.94 + 0.1 * c.b), zp); kP *= 1.0 - zp; kS *= 1.0 - 0.8 * zp; kA *= 1.0 - zp; }" : ""}
+        ${MOLIDIS ? "gc *= mix(1.0, mix(0.5, 1.3, smoothstep(0.5, 0.66, texture2D(uZ, vW.xz * 0.075 + 0.6).r * 0.55 + a.r * 0.3 + c.r * 0.15)), smoothstep(0.12, 0.45, vSq.x)); // umbra coroanelor, cu pete de soare" : ""}
         diffuseColor.rgb = gc;
         gK = vec2(max(kP, kA * 0.8), kS * (1.0 - 0.55 * kN));`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>

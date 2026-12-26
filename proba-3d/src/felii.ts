@@ -1,7 +1,7 @@
 // Bucățile din care se construiește lumea pe măsură ce mergi: petice de teren, iarbă, pietre. Doar numere, fără three,
 // ca să meargă și în lucrător (lucrator.ts), și pe firul principal, dacă lucrătorul nu pornește.
 import { seeded } from "@/three/seeded";
-import { bucata, IARBA, PLANTE, VREME, type FelPlanta } from "./reteta";
+import { bucata, IARBA, PLANTE, TURNURI, VREME, type FelPlanta } from "./reteta";
 import { albul, aproape, clamp, cota, CU_PIATRA, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, zgomot } from "./teren";
 
 /** aSp = (potecă, stâncă, pământ, pietriș); aSq = (frunze moarte, albie, lespede netedă, pământ galben) */
@@ -85,7 +85,8 @@ export function verdeata(k: number): Verdeata {
 /** Pietrele de pe potecă și de lângă ea: câte 11 numere (loc, răsuciri, mărimi, forma, luminozitatea). */
 export function pietre(k: number): Float32Array {
   const rnd = seeded(5 + k * 97), o: number[] = [], de = k * FELIE;
-  const una = (x: number, z: number, r: number) => o.push(x, cota(x, z) + r * 0.12, z, rnd() * 0.6, rnd() * 6.28, rnd() * 0.6, r * (0.8 + rnd() * 0.5), r * (0.55 + rnd() * 0.35), r * (0.8 + rnd() * 0.5), Math.floor(rnd() * 3), 0.86 + rnd() * 0.42);
+  const una = (x: number, z: number, r: number) => (TURNURI.length && Math.hypot(cota(x + 0.5, z) - cota(x - 0.5, z), cota(x, z + 0.5) - cota(x, z - 0.5)) > 1.3) || o.push( // pe perete nu stau pietre
+    x, cota(x, z) + r * 0.12, z, rnd() * 0.6, rnd() * 6.28, rnd() * 0.6, r * (0.8 + rnd() * 0.5), r * (0.55 + rnd() * 0.35), r * (0.8 + rnd() * 0.5), Math.floor(rnd() * 3), 0.86 + rnd() * 0.42);
   for (let s = de; s < de + FELIE; s += 0.25) {
     const b = bucata(s), n = b.pietris * 10 * (0.5 + 0.8 * Math.max(0, zgomot(s * 0.3, 7) + 0.4));
     for (let i = 0; i < n; i++) { const m = (rnd() + rnd() - 1) * (b.lat * 0.75) + (rnd() < 0.35 ? -b.lat * 0.4 : 0), q = langa(s + rnd() * 0.25, m); una(q.x, q.z, 0.018 + 0.05 * rnd() ** 2); }

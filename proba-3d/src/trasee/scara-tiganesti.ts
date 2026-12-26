@@ -58,9 +58,9 @@ const HAURI: Reteta["hauri"] = [
 const TURNURI: Reteta["turnuri"] = [
   // peretele din stânga, de care sunt prinse lanțurile
   [219, 2.9, 9, 3.6, 2.6, 0.2], [230, 4.4, 11, 5.6, 3.6, 0.2, true], [243, 5.2, 14, 7, 6, 0.2, true], [264, 10, 17, 12, 17, 0.12], [256, 5, 12, 6.4, 6, 0.25, true], [270, 5, 13, 6.6, 8, 0.2, true],
-  [283, 5.6, 16, 7.8, 10, 0.2, true], [299, 7.2, 15, 11, 15, 0.15, true], [314, 5.8, 15, 8.2, 9, 0.25, true], [331, 6.7, 18, 10, 17, 0.12, true], [348, 7.6, 18, 11.8, 25, 0.1], [366, 7.6, 18, 11.8, 28, 0.1], [384, 7.4, 18, 11.4, 26, 0.12], [401, 7, 15, 10.6, 19, 0.2, true], [418, 8.4, 13, 9.4, 14, 0.3, true], [438, 13, 22, 14, 19, 0.15],
+  [283, 5.6, 16, 7.8, 10, 0.2, true], [299, 7.2, 15, 11, 15, 0.15, true], [314, 5.8, 15, 8.2, 9, 0.25, true], [331, 6.7, 18, 10, 17, 0.12, true], [345, 7.7, 10, 11.8, 25, 0.1], [354, 8.7, 8, 11.8, 27, 0.1], [366, 7.6, 18, 11.8, 28, 0.1], [384, 7.4, 18, 11.4, 26, 0.12], [401, 7, 15, 10.6, 19, 0.2, true], [418, 6.8, 14, 9.4, 14, 0.3, true], [431, 5.4, 11, 6.8, 5, 0.3, true], [438, 13, 22, 14, 19, 0.15],
   // peretele mare din dreapta, care ține umbra pe tot hornul
-  [226, -20, 22, 18, 13, 0.2, true], [244, -22, 26, 20, 26, 0.14, true], [266, -24, 30, 24, 38, 0.1, true], [292, -25, 30, 25, 45, 0.08], [318, -26, 30, 25, 50, 0.08], [344, -27, 30, 24, 52, 0.08], [368, -28, 28, 21, 50, 0.12], [388, -34, 24, 19, 44, 0.2], [400, -44, 20, 17, 30, 0.45],
+  [226, -20, 22, 18, 13, 0.2, true], [244, -22, 26, 20, 26, 0.14, true], [266, -24, 30, 24, 38, 0.1, true], [292, -25, 30, 25, 45, 0.08], [318, -26, 30, 25, 50, 0.08], [339, -27, 28, 24, 52, 0.08], [356, -29, 24, 22, 51, 0.1], [368, -28, 28, 21, 50, 0.12], [388, -34, 24, 19, 44, 0.2], [400, -44, 20, 17, 30, 0.45],
   // stâncile de deasupra pantei de iarbă și stâlpul de conglomerat de deasupra cablurilor (564–598, 708)
   [466, 26, 12, 9, 22, 0.35], [478, 30, 10, 8, 23, 0.45], [504, 13, 3.6, 3.4, 15, 0.12], [508, 25, 10, 7, 20, 0.4], [519, 28, 9, 7, 21, 0.5],
   // colțul de stâncă de sub care iese poteca pe pantă (787–806)
@@ -106,7 +106,7 @@ const scaraTiganesti: Reteta = {
   video: "https://youtu.be/f7GY5BKNZjI", autor: "magia muntelui", lungime: 1594, privire: [0.35, 0.35, 0], semn: { forma: "banda", culoare: "#c8202a" },
   refugii: [["cupola", -78.9, -35.6, -60, -37, "Țigănești", "2.178 m"]], steag: [4, -1.9, "SCARA", "2.422 m"], vreme: { toamna: 0.55, nori: 0.3, zapada: [1300, 1900, 1500] },
   lumina: { piatra: 1.45, straturi: 0.35, pietris: 0.78, privireHau: 0.35, ceata: 0.00022, deJos: 0x9a9684 },
-  ancore: ANCORE, bucati: BUCATI.map((b) => ({ ...b, pietris: b.pietris * 0.72 })), lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, turnuri: TURNURI, stanci: STANCI.map(([s, l, a, h, b, ing]) => [s, l, a, h, b, ing, "conglomerat"]), marcaje: MARCAJE, stalpi: [], locuri: LOCURI, pereti: [[480, 533, 3.2, 3]], arbori: [], codru: [], sus: [[-20, 204, -1], [204, 1640, 1]],
+  ancore: ANCORE, bucati: BUCATI.map((b) => ({ ...b, pietris: Math.min(0.42, b.pietris * 0.72) })), lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, turnuri: TURNURI, stanci: STANCI.map(([s, l, a, h, b, ing]) => [s, l, a, h, b, ing, "conglomerat"]), marcaje: MARCAJE, stalpi: [], locuri: LOCURI, pereti: [[480, 533, 3.2, 3]], arbori: [], codru: [], sus: [[-20, 204, -1], [204, 1640, 1]],
   fete: FETE, plante: [], fiare: [], scari: [], busteni: [], cioturi: [], radacini: [],
   iarba: [[-20, 210, 0.45, 0, 0], [210, 440, 0.18, 0, 0], [440, 660, 1.15, 0, 0], [660, 1100, 0.75, 0, 0], [1100, 1400, 0.65, 0, 0], [1400, 1640, 0.7, 0, 0]],
   jaloane: JALOANE,
