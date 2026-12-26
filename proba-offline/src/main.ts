@@ -1330,30 +1330,30 @@ const plimbarea = (id: string) => inSens(plimbari().find((x) => x.id === id)!, i
 /** Ce se vede pe hartă: plimbările de la îndemână și, cât îi stă fișa deschisă, una nedescărcată. */
 let strat3d: ReturnType<typeof arataPlimbari> | null = null, aleasa3d = "";
 function arata3d(aleasa = "") { aleasa3d = aleasa; strat3d?.arata(laIndemana3d, aleasa); }
-const DIN_OCHI = "Făcută după un video și după relief. Adâncimile sunt puse din ochi: nu e pentru orientare pe munte.";
+const dinOchi = (p: Plimbare) => `Făcută după un video și după relief. ${p.periculoase.length ? "Adâncimile" : "Stâncile"} sunt puse din ochi: nu e pentru orientare pe munte.`;
 function vedePlimbarea(p: Plimbare, de?: number) {
-  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}.</p>`;
+  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
   start3d?.scoate(); start3d = null;
   if (!laIndemana3d(p)) {
-    deschide({ pas: "punct" }, `${titlu}<p>Mergi pe potecă la firul ierbii și vezi dinainte locurile expuse. După descărcare merge și fără semnal, iar din Descărcate îl ștergi oricând.</p>
-      <div class="rand"><button class="tare" data-f="descarca3d" data-v="${p.id}">Descarcă, ${mb(p.fisier.octeti)}</button></div><p class="nota">${DIN_OCHI}</p>`);
+    deschide({ pas: "punct" }, `${titlu}<p>Mergi pe potecă la firul ierbii și vezi dinainte ${z ? "locurile expuse" : "cum arată drumul"}. După descărcare merge și fără semnal, iar din Descărcate îl ștergi oricând.</p>
+      <div class="rand"><button class="tare" data-f="descarca3d" data-v="${p.id}">Descarcă, ${mb(p.fisier.octeti)}</button></div><p class="nota">${dinOchi(p)}</p>`);
     arata3d(p.id); return;
   }
   deschide({ pas: "punct" }, `${titlu}
     ${alegeri("sens3d", p.sensuri.map((t, i): [number, string] => [i, esc(t)]), p.intors ? 1 : 0)}
     <label class="start" for="start3d"><span>Start</span><b></b></label>
     <input type="range" id="start3d" min="0" max="${max}" step="1" style="--bara:${culorile(p)}">
-    <div class="pasi3d"><button data-f="pas3d" data-v="-10" aria-label="Startul cu 10 m înapoi">−10 m</button><button data-f="pas3d" data-v="10" aria-label="Startul cu 10 m înainte">+10 m</button><button data-f="pas3d" data-v="zona">${ic("atentie")}Zona următoare</button></div>
+    <div class="pasi3d"><button data-f="pas3d" data-v="-10" aria-label="Startul cu 10 m înapoi">−10 m</button><button data-f="pas3d" data-v="10" aria-label="Startul cu 10 m înainte">+10 m</button>${z ? `<button data-f="pas3d" data-v="zona">${ic("atentie")}Zona următoare</button>` : ""}</div>
     <p class="nota">Sau apasă direct pe traseu, pe hartă.</p>
     <div class="rand"><button class="tare" data-f="plimba" data-v="${p.id}"></button></div>
-    <p class="nota">${DIN_OCHI}</p>`);
+    <p class="nota">${dinOchi(p)}</p>`);
   const bara = $<HTMLInputElement>("#start3d");
   const pune = (m: number) => {
     porneste3d.set(p.id, m); bara.value = String(m);
     const loc = `${cuM(m)}, ${numeleDe(p, m)}`, rau = ePericulos(p, m);
     $("#jos .start b").innerHTML = `${rau ? ic("atentie") : ""}${esc(loc)}`; bara.setAttribute("aria-valuetext", rau ? `${loc}, zonă periculoasă` : loc);
     $("#jos [data-f=plimba]").textContent = m ? `Pornește de la ${cuM(m)}` : "Pornește de la început";
-    $<HTMLButtonElement>("#jos [data-v=zona]").disabled = !p.periculoase.some(([a]) => a - 5 > m);
+    if (z) $<HTMLButtonElement>("#jos [data-v=zona]").disabled = !p.periculoase.some(([a]) => a - 5 > m);
   };
   const s = start3d = semnStart(h, p, pune), la = (m: number) => { m = Math.max(0, Math.min(max, m)); s.pune(m); pune(m); };
   // Traseul e lung: dacă startul iese de pe harta care se vede, harta vine după el.

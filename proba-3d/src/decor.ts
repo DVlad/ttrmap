@@ -40,7 +40,7 @@ export function arbori(): TallWoods {
   for (let s = 0; s < S_MAX; s += 24) {
     const p = punct(s), R = p.y > -250 ? 250 : p.y > -440 ? 170 : 105, pas = 5.5;
     for (let j = Math.floor((p.z - R) / pas); j <= (p.z + R) / pas; j++) for (let i = Math.floor((p.x - R) / pas); i <= (p.x + R) / pas; i++) {
-      const d = Math.hypot(i * pas - p.x, j * pas - p.z), k = `${i},${j}`; if (d > R || d < 26 || vazut.has(k) || (d > 100 && (i + j) & 1)) continue; vazut.add(k);
+      const d = Math.hypot(i * pas - p.x, j * pas - p.z), k = `${i},${j}`; if (d > R || d < 26 || vazut.has(k) || (d > 100 && (i + j) & 1 && p.y <= JNEPENI)) continue; vazut.add(k);
       const x = (i + rnd() * 0.9) * pas, z = (j + rnd() * 0.9) * pas, c = padure(x, z), a = aproape(x, z); if (rnd() > c.des * 1.05 || (c.h < 3 && cota(x, z) <= JNEPENI) || (a && a.d < 23 && rnd() < 0.6)) continue;
       pune(x, z, c.h * (0.75 + 0.45 * rnd()));
     }

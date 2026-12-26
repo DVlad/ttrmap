@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { seeded } from "@/three/seeded";
 import { BLOC, FASII, type Plasa } from "./felii";
 import type { Cerere } from "./flux";
-import { LUMINA, VREME } from "./reteta";
+import { JNEPENI, LUMINA, VREME } from "./reteta";
 import { clamp, CU_PIATRA, departe, FAR, NEAR, SAT, zgomot } from "./teren";
 
 export const zgomotTex = (() => {
@@ -109,6 +109,7 @@ export function materialPamant() {
         vec4 fy = texture2D(uZ, mat2(0.8, 0.6, -0.6, 0.8) * q * 1.9 + 0.43); float fu = clamp(fz.a * 0.55 + fy.a * 0.75 - 0.25, 0.0, 1.0);
         vec3 frunze = mix(vec3(0.06, 0.046, 0.031), vec3(0.235, 0.158, 0.092), fu * fu) * (0.62 + 0.7 * a.b) * mix(0.8, 1.1, b.r);
         frunze = mix(frunze, vec3(0.07, 0.09, 0.025), smoothstep(0.62, 0.78, b.b * 0.6 + a.r * 0.5) * 0.55);
+        ${JNEPENI < Infinity ? "frunze = mix(vec3(0.022, 0.034, 0.014), vec3(0.06, 0.072, 0.026), a.b) * (0.6 + 0.8 * c.b);" : ""}
         vec3 galben = mix(vec3(0.24, 0.17, 0.09), vec3(0.42, 0.32, 0.18), a.r) * (0.7 + 0.6 * c.b) * mix(0.75, 1.1, b.r) * mix(0.8, 1.1, texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.1) * 0.35).b);
         vec3 prund = mix(vec3(0.165, 0.155, 0.135), mix(vec3(0.20, 0.195, 0.175), vec3(0.43, 0.42, 0.385), pm.a), smoothstep(0.04, 0.34, pm.g) * 0.8 + 0.1); prund = mix(prund, vec3(0.36, 0.35, 0.32) * (0.5 + 0.75 * pp.a), smoothstep(0.1, 0.42, pp.g) * 0.6) * (0.75 + 0.5 * b.r);
         drum = mix(drum, frunze * 1.05, kF * smoothstep(0.35, 0.7, a.b * 0.6 + c.r * 0.4 + 0.1) * 0.7);

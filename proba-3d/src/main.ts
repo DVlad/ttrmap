@@ -90,6 +90,7 @@ async function porneste() {
     const cale = `M0 52L${l}L400 52Z`; sv.innerHTML = `<svg viewBox="0 0 400 52" preserveAspectRatio="none" aria-hidden="true"><path d="${cale}" class="tot"/><clipPath id="t"><rect id="tr" width="0" height="52"/></clipPath><path d="${cale}" class="facut" clip-path="url(#t)"/><clipPath id="z">${zone.map(([a, b]) => `<rect x="${(a / LUNGIME) * 400}" width="${((b - a) / LUNGIME) * 400}" height="52"/>`).join("")}</clipPath><g clip-path="url(#z)"><path d="${cale}" class="risc"/><path d="${cale}" class="risc facut" clip-path="url(#t)"/></g></svg>`
       + zone.map(([a, b]) => `<svg class="semn" style="left:${((a + b) / 2 / LUNGIME) * 100}%" viewBox="0 0 24 22" aria-hidden="true"><use href="#atentie"/></svg>`).join("") + `<i id="aici"></i>`; };
   const risc = $("#risc"), totRisc = PERICULOASE.reduce((n, [a, b]) => n + b - a, 0);
+  risc.parentElement!.classList.toggle("fara", !PERICULOASE.length);
   const metriRo = (m: number) => `${m >= 1000 ? `${Math.floor(m / 1000)}.${String(m % 1000).padStart(3, "0")}` : m} m`;
   /** ce scrie deasupra profilului: ești într-o zonă, urmează una, sau câte sunt cu totul */
   const avertizare = (m: number) => {

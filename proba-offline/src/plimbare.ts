@@ -36,7 +36,7 @@ export const ultimulStart = (p: Plimbare) => p.lungime - 10;
 export const numeleDe = (p: Plimbare, m: number) => p.locuri.filter((x) => m >= x.s - 6).at(-1)?.nume ?? "";
 export const ePericulos = (p: Plimbare, m: number) => p.periculoase.some(([a, b]) => m >= a && m <= b);
 /** Bara glisorului: aceleași culori ca pe hartă. */
-export const culorile = (p: Plimbare) => { const max = ultimulStart(p), la = (m: number) => `${Math.min(100, (m / max) * 100).toFixed(1)}%`; return `linear-gradient(90deg, ${p.periculoase.map(([a, b]) => `#ec6a50 ${la(a)}, #ffc53d ${la(a)} ${la(b)}, #ec6a50 ${la(b)}`).join(", ")})`; };
+export const culorile = (p: Plimbare) => { const max = ultimulStart(p), la = (m: number) => `${Math.min(100, (m / max) * 100).toFixed(1)}%`; return !p.periculoase.length ? "#ec6a50" : `linear-gradient(90deg, ${p.periculoase.map(([a, b]) => `#ec6a50 ${la(a)}, #ffc53d ${la(a)} ${la(b)}, #ec6a50 ${la(b)}`).join(", ")})`; };
 
 /** Semnul de start: îl tragi pe hartă și alunecă pe traseu. */
 export function semnStart(h: Harta, p: Plimbare, schimba: (m: number) => void) {

@@ -1,5 +1,5 @@
 // Terenul: relieful Copernicus (30 m) netezit, adus la cota potecii și tăiat după ea, plus denivelările mici inventate.
-import { bucata, CODRU, reteta, FALEZA, FETE, HAURI, PERETI as ZIDURI, SUS } from "./reteta";
+import { bucata, CODRU, JNEPENI, reteta, FALEZA, FETE, HAURI, PERETI as ZIDURI, SUS } from "./reteta";
 import { traseu as date } from "./traseu";
 
 const octeti = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }, oct = (b: string) => new Int16Array(octeti(b).buffer);
@@ -270,7 +270,7 @@ export function loc(x: number, z: number): Loc {
     const w = latRau(r.i), m = zgomot(x * 0.4, z * 0.4), fund = r.y - 0.32 * clamp(1 - (r.d / w) ** 2, 0, 1) + 0.1 * smooth(w, w + 1.6, r.d) + 0.22 * Math.abs(zgomot(x * 0.8, z * 0.8)) * smooth(0.4, 1, r.d / w), mal = clamp(Math.abs(y - fund) * 0.75, 1.6, 13);
     const k = smooth(w * 0.9, w + mal, r.d + m * 0.8); y = lerp(fund, y, k); albie = 1 - smooth(w + 0.3, w + 1.5 + mal * 0.12, r.d + m); sta *= 1 - albie; vad = 1 - smooth(w * 0.9, w + 1.4, r.d);
   }
-  let frunze = smooth(0.18, 0.55, p.des + 0.12 * zgomot(x * 0.21, z * 0.21)) * (0.45 + 0.55 * fag(y)) * (1 - albie);
+  let frunze = smooth(0.18, 0.55, p.des + 0.12 * zgomot(x * 0.21, z * 0.21)) * (y > JNEPENI ? 1 : 0.45 + 0.55 * fag(y)) * (1 - albie); // jnepenișul e des: pe jos e umbră
   if (n) {
     const b = bucata(n.s), ex = expus(n.s), marg = fbm(n.s * 0.55, n.lat > 0 ? 3 : 40, 2) * 0.35, w = b.lat / 2 + marg, sus = n.lat > 0;
     const dincolo = d - w, mal = sus ? lerp(1.5, 0.55, b.mal) : lerp(1.7, 0.75, ex);

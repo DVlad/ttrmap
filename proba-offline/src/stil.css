@@ -407,7 +407,7 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--cora
 #start3d:focus-visible { outline: none; }
 #start3d:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--coral); }
 #start3d:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--coral); }
-.pasi3d { display: flex; gap: 8px; } .pasi3d button { flex: 1 1 0; white-space: nowrap; padding: 0 8px; } .pasi3d button:last-child { flex: 2.2 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; } .pasi3d svg { width: 18px; height: 18px; flex: none; color: var(--atentie); } .pasi3d button:disabled { opacity: .45; }
+.pasi3d { display: flex; gap: 8px; } .pasi3d button { flex: 1 1 0; white-space: nowrap; padding: 0 8px; } .pasi3d button[data-v="zona"] { flex: 2.2 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; } .pasi3d svg { width: 18px; height: 18px; flex: none; color: var(--atentie); } .pasi3d button:disabled { opacity: .45; }
 #plimbare { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; border: 0; background: #0d0f12;
   /* Nu derulează nimic: de aici citește plimbare.ts marginile telefonului, ca să le dea paginii din cadru. */
   scroll-padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
