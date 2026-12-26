@@ -2,7 +2,7 @@
 import { traseu } from "./traseu";
 
 /** felul potecii pe bucăți: lățime (m), cât pietriș, câte pietre mari, câtă stâncă la zi, cât de scurmat e malul */
-export interface Bucata { de: number; lat: number; pietris: number; bolovani: number; stanca: number; mal: number }
+export interface Bucata { de: number; lat: number; pietris: number; bolovani: number; stanca: number; mal: number; /** potecă înierbată: 0 = pământ bătut, 1 = iarbă călcată, cu două făgașe unde e lată */ verde?: number }
 /** [s, lateral (+ sus, − jos), lat, înalt, lung, cât intră în pământ] */
 export type Stanca = [s: number, lateral: number, lat: number, inalt: number, lung: number, ingropat: number, fel?: "neted" | "muschi" | "conglomerat"];
 /** Ce se vede pe o fâșie de teren: lespede netedă, pământ galben spălat de ape, grohotiș, pământ gol. */
@@ -17,10 +17,16 @@ export interface Reteta {
   cabana?: [x: number, z: number, y: number, spreX: number, spreZ: number];
   /** Crucea Eroilor: [s, lateral] față de potecă; s poate fi și înainte de început */
   crucea?: [s: number, lateral: number];
+  /** refugii, în metrii scenei: cupola în dungi sau căsuța de lemn cu cerdac, unde e și spre ce punct se uită ușa */
+  refugii?: [fel: "cupola" | "casuta", x: number, z: number, spreX: number, spreZ: number][];
+  /** de la ce cotă a scenei în sus cresc doar tufe de jnepeni, nu arbori */
+  jnepeni?: number;
+  /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
+  vreme?: { toamna: number; nori: number };
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
   privire: [number, number, number];
   /** semnul pictat pe pietre și pe săgeți */
-  semn: { forma: "cruce" | "punct"; culoare: string };
+  semn: { forma: "cruce" | "punct" | "banda"; culoare: string };
   /** ce motor îi trebuie, când folosește ceva ce aplicațiile deja instalate nu știu (`MOTOR` din proba-offline/src/plimbari.ts); implicit 1 */
   motor?: number;
   /** cele două sensuri: cum e scris traseul (de la s = 0) și întors. `verb` e pe butonul care te întoarce din mers. */
@@ -66,7 +72,7 @@ export interface Reteta {
   radacini: [de: number, la: number, cate: number][];
 }
 export const { reteta } = traseu;
-export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], faleza: FALEZA = [], lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
+export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 }, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
 
 /** metrul din potecă → secunda din video */
 export function secunda(s: number): number {
@@ -82,5 +88,5 @@ export function bucata(s: number): Bucata {
   const [a, b] = [BUCATI[i]!, BUCATI[i + 1] ?? BUCATI[i]!];
   const k = Math.min(1, Math.max(0, (s - b.de + 5) / 5)); // pe ultimii 5 m trece în următoarea
   const m = (x: number, y: number) => x + (y - x) * k;
-  return { de: a.de, lat: m(a.lat, b.lat), pietris: m(a.pietris, b.pietris), bolovani: m(a.bolovani, b.bolovani), stanca: m(a.stanca, b.stanca), mal: m(a.mal, b.mal) };
+  return { de: a.de, lat: m(a.lat, b.lat), pietris: m(a.pietris, b.pietris), bolovani: m(a.bolovani, b.bolovani), stanca: m(a.stanca, b.stanca), mal: m(a.mal, b.mal), verde: m(a.verde ?? 0, b.verde ?? 0) };
 }

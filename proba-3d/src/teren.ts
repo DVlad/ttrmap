@@ -1,5 +1,5 @@
 // Terenul: relieful Copernicus (30 m) netezit, adus la cota potecii și tăiat după ea, plus denivelările mici inventate.
-import { bucata, CODRU, FALEZA, FETE, HAURI, PERETI as ZIDURI, SUS } from "./reteta";
+import { bucata, CODRU, reteta, FALEZA, FETE, HAURI, PERETI as ZIDURI, SUS } from "./reteta";
 import { traseu as date } from "./traseu";
 
 const octeti = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }, oct = (b: string) => new Int16Array(octeti(b).buffer);
@@ -38,6 +38,13 @@ export function padure(x: number, z: number): { des: number; h: number } {
   const p = clamp((x - COR.x0) / COR.pas - 0.5, 0, COR.nx - 1.001), q = clamp((z - COR.z0) / COR.pas - 0.5, 0, COR.nz - 1.001), i = p | 0, j = q | 0, f = p - i, g = q - j; let des = 0, h = 0;
   for (const [a, b, w] of [[0, 0, (1 - f) * (1 - g)], [1, 0, f * (1 - g)], [0, 1, (1 - f) * g], [1, 1, f * g]] as const) { const v = COR.a[(j + b) * COR.nx + i + a]!, d = ((v & 15) / 15) * w; des += d; h += (v >> 4) * 2 * d; }
   return { des, h: des ? h / des : 0 };
+}
+/** Câtă stâncă albă e la zi într-un loc (0–1), din satelit; la traseele fără hartă a stâncilor, 0. */
+const ALB = date.piatra ? octeti(date.piatra) : null;
+export const CU_PIATRA = !!ALB;
+export function albul(x: number, z: number): number {
+  if (!ALB) return 0; const p = (x - COR.x0) / COR.pas - 0.5, q = (z - COR.z0) / COR.pas - 0.5; if (p < 0 || q < 0 || p >= COR.nx - 1 || q >= COR.nz - 1) return 0;
+  const i = p | 0, j = q | 0, o = j * COR.nx + i; return lerp(lerp(ALB[o]!, ALB[o + 1]!, p - i), lerp(ALB[o + COR.nx]!, ALB[o + COR.nx + 1]!, p - i), q - j) / 255;
 }
 /** Cât fag e în pădure la altitudinea `y`: sus larițe și molizi, la mijloc făget, jos iar amestecat. */
 export const fag = (y: number) => smooth(-425, -500, y) * (1 - 0.55 * smooth(-745, -830, y));
@@ -225,6 +232,8 @@ const corectat = (x: number, z: number) => {
 };
 const marunt = (x: number, z: number) => fbm(x * 0.09, z * 0.09, 4) * 1.5 + fbm(x * 0.7, z * 0.7, 2) * 0.16;
 
+/** Refugiile stau pe loc drept, nu pe pantă. */
+const LOCURI_DREPTE = (reteta.refugii ?? []).map(([, x, z]) => ({ x, z, y: corectat(x, z) }));
 export interface Loc { y: number; /** cât e potecă, stâncă, pământ gol */ pot: number; sta: number; pam: number; pietris: number; /** frunze și ace moarte */ frunze: number; /** albia, cu pietre albicioase */ albie: number; /** lespezi netede, cenușii */ neted: number; /** pământ galben, spălat de ape */ galben: number }
 export function loc(x: number, z: number): Loc {
   const n = aproape(x, z), baza = corectat(x, z), d = n?.d ?? 24, r = raul(x, z), p = padure(x, z);
@@ -242,6 +251,9 @@ export function loc(x: number, z: number): Loc {
   // panta reliefului, pe 6 m: ce e abrupt e stâncă; în pădure pământul se ține și pe pante mai mari
   const px = corectat(x + 3, z) - corectat(x - 3, z), pz = corectat(x, z + 3) - corectat(x, z - 3), panta = Math.hypot(px, pz) / 6 - 0.35 * p.des;
   sta = Math.max(sta, smooth(0.95, 1.35, panta + fbm(x * 0.13, z * 0.13, 3) * 0.8));
+  // calcarul la zi: colți și lespezi ieșite din iarbă, unde poza din satelit e albă
+  const al = albul(x, z), colt = al > 0.03 ? smooth(0.32, 0.62, al * 0.9 + 0.3 * zgomot(x * 0.17, z * 0.17) + 0.22 * zgomot(x * 0.55, z * 0.55)) : 0;
+  if (colt > 0) { sta = Math.max(sta, colt); y += colt * smooth(1.5, 6, d) * (0.35 + 1.1 * Math.abs(zgomot(x * 0.33 + 4, z * 0.33))); }
   // coastele abrupte de departe: muchii și văiugi
   const dd = l?.d ?? 99, ab = smooth(0.75, 1.3, panta) * smooth(24, 80, dd); if (ab > 0) y += ab * ((1 - Math.abs(fbm(x * 0.022, z * 0.022, 3)) * 3.2) * 9 + (1 - Math.abs(zgomot(x * 0.07, z * 0.07)) * 2) * 3);
   y += fbm(x * 0.035 + 7, z * 0.035, 2) * 3 * smooth(10, 40, dd);
@@ -272,6 +284,10 @@ export function loc(x: number, z: number): Loc {
     const buza = !sus ? (0.24 - 0.2 * ex) * b.mal * smooth(0, 0.5, dincolo) * (1 - smooth(0.6, 2.4, dincolo)) : 0.32 * b.mal * smooth(0.1, 0.5, dincolo) * (1 - smooth(0.8, 3, dincolo));
     y = lerp(lerp(talpa, y, k) + buza, y, vad);
     pot = (1 - smooth(-0.12, 0.28, dincolo)) * (1 - vad);
+    if (b.verde) { // iarbă călcată; pământul se vede doar în făgașe sau pe firul din mijloc, pe bucăți
+      const r = Math.abs(n.lat) / w, urma = b.lat > 1.6 ? smooth(0.3, 0.48, r) * (1 - smooth(0.72, 0.92, r)) : 1 - smooth(0.25, 0.75, r);
+      pot *= lerp(1, 0.3 + 0.7 * urma * smooth(-0.3, 0.3, zgomot(n.s * 0.13, n.lat > 0 ? 2 : 7) + 0.8 - 1.25 * b.verde), smooth(0, 0.35, b.verde));
+    }
     pam = b.mal * smooth(-0.1, 0.1, dincolo) * (1 - smooth(mal * 0.7, mal * 1.1, dincolo)) * (sus ? 1 : 0.5) * (1 - vad);
     sta = Math.max(sta * smooth(0.6, 4, dincolo), b.stanca * (1 - smooth(0.4, 2.6, dincolo)) * smooth(-0.25, 0.25, zgomot(x * 0.55, z * 0.55) + b.stanca - 0.55) * (1 - vad));
     pietris = b.pietris; frunze *= 1 - 0.55 * pot;
@@ -282,6 +298,7 @@ export function loc(x: number, z: number): Loc {
       else if (fel === "grohotis") { albie = Math.max(albie, k2 * 0.8 * (1 - pot)); y += k2 * (1 - pot) * 0.2 * Math.abs(zgomot(x * 1.3, z * 1.3)); } else if (fel === "pamant") pam = Math.max(pam, k2 * (1 - pot));
     }
   }
+  for (const c of LOCURI_DREPTE) { const e = Math.hypot(c.x - x, c.z - z); if (e < 14) { const k = smooth(4.5, 14, e); y = lerp(c.y, y, k); sta *= k; } }
   return { y, pot, sta, pam, pietris, frunze: frunze * (1 - 0.8 * sta), albie, neted, galben };
 }
 export const cota = (x: number, z: number) => (x < NEAR.x0 + 20 || x > NEAR.x1 - 20 || z < NEAR.z0 + 20 || z > NEAR.z1 - 20 ? departe(x, z) - 3 : loc(x, z).y);

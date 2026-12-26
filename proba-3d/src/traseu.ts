@@ -8,5 +8,7 @@ export interface Traseu {
   near: { x0: number; z0: number; pas: number; nx: number; nz: number; d: string }; far: { half: number; n: number; cx: number; d: string };
   /** pădurea, pe celule: înălțimea în pași de 2 m × 16 + cât e de deasă (0–15), câte un octet */
   coroane: { x0: number; z0: number; pas: number; nx: number; nz: number; d: string };
+  /** câtă stâncă albă e la zi, pe aceleași celule, câte un octet; lipsește unde stânca se ia doar din pantă */
+  piatra?: string;
 }
 export const traseu = (globalThis as unknown as { __traseu: Traseu }).__traseu;

@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { apropiate, arbori, cabana, iarba, lanturi, marcaje, pietre, stanci } from "./decor";
 import { colti, marunte, rau } from "./elemente";
-import { crucea, jaloane, panouri, surplombe } from "./repere";
+import { refugii } from "./refugii";
+import { colturi, crucea, jaloane, panouri, surplombe } from "./repere";
 import { F0, F1, FELIE } from "./felii";
 import { type Cerere, Flux } from "./flux";
 import { blocuri, zare } from "./pamant";
-import { LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda } from "./reteta";
+import { JNEPENI, LANTURI, LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda, VREME } from "./reteta";
 import { calca, clamp, E0, expus, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -18,24 +19,25 @@ async function porneste() {
   const canvas = $<HTMLCanvasElement>("#c");
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-  const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, 16000), CEATA = new THREE.Color(0x9fb8d3);
+  const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, 16000), NORI = VREME.nori, CEATA = new THREE.Color(0x9fb8d3).lerp(new THREE.Color(0xaab4c0), NORI);
   scena.fog = new THREE.FogExp2(CEATA, LUMINA.ceata);
   const spreSoare = new THREE.Vector3(-0.32, 0.8, 0.5).normalize();
   const soare = new THREE.DirectionalLight(0xfff0d8, 3.7), cer = new THREE.HemisphereLight(0xbfd6f2, LUMINA.deJos, 1.95);
   soare.castShadow = true; soare.shadow.mapSize.set(2048, 2048); soare.shadow.bias = -0.0006; soare.shadow.normalBias = 0.06;
   Object.assign(soare.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 220 }); scena.add(soare, soare.target, cer);
   // cerul: senin sus, alburiu la orizont, cu norii din video
-  const bolta = new THREE.Mesh(new THREE.SphereGeometry(12000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uS: { value: spreSoare }, uT: { value: 0 } },
+  const bolta = new THREE.Mesh(new THREE.SphereGeometry(12000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uS: { value: spreSoare }, uT: { value: 0 }, uN: { value: NORI } },
     vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: /* glsl */ `varying vec3 d; uniform vec3 uS; uniform float uT;
+    fragmentShader: /* glsl */ `varying vec3 d; uniform vec3 uS; uniform float uT; uniform float uN;
       float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }
       float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.07 + 13.7; a *= 0.5; } return s; }
       void main(){ vec3 v = normalize(d); float y = max(v.y, 0.0);
         vec3 c = mix(vec3(0.44, 0.56, 0.69), vec3(0.10, 0.25, 0.55), pow(y, 0.55));
-        vec2 p = v.xz / (y + 0.16) * 1.25 + uT * 0.002; float a = fb(p + fb(p * 0.6) * 0.8), g = smoothstep(0.50, 0.74, a) * smoothstep(0.0, 0.13, y);
-        float b = fb(p + uS.xz * 0.12); vec3 nor = mix(vec3(0.92, 0.93, 0.95), vec3(0.50, 0.54, 0.61), smoothstep(0.50, 0.85, b));
-        c = mix(c, nor, g * 0.92); c += vec3(1.0, 0.85, 0.6) * pow(max(dot(v, uS), 0.0), 60.0) * 0.35;
+        vec2 p = v.xz / (y + 0.16) * 1.25 + uT * 0.002; float a = fb(p + fb(p * 0.6) * 0.8), g = smoothstep(0.50 - 0.42 * uN, 0.74 - 0.3 * uN, a) * smoothstep(0.0, 0.13 - 0.1 * uN, y);
+        float b = fb(p + uS.xz * 0.12); vec3 nor = mix(vec3(0.92, 0.93, 0.95), vec3(0.50, 0.54, 0.61), smoothstep(0.50 - 0.18 * uN, 0.85 - 0.1 * uN, b));
+        c = mix(c, vec3(0.60, 0.66, 0.73), uN * 0.7); nor = mix(nor, nor * vec3(0.80, 0.83, 0.88), uN);
+        c = mix(c, nor, g * 0.92); c += vec3(1.0, 0.85, 0.6) * pow(max(dot(v, uS), 0.0), 60.0) * 0.35 * (1.0 - uN);
         gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }` })); bolta.frustumCulled = false; bolta.renderOrder = -1; scena.add(bolta);
 
   const lume = new THREE.Group(), timp = { value: 0 }; scena.add(lume);
@@ -53,9 +55,9 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ["Prind lanțurile", () => lanturi(lume)], ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
+  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); colturi(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
-  await pas(0.46, "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
+  await pas(0.46, JNEPENI < Infinity ? "Plantez jnepenii" : "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
   await pas(0.98, "Gata imediat");
 
@@ -76,7 +78,7 @@ async function porneste() {
     const q = 1.5, sx = Math.round((p.x + p.tx * 14 * sens) / q) * q, sz = Math.round((p.z + p.tz * 14 * sens) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
     for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r;
     // în pădure soarele ajunge jos mai mult printre frunze
-    const des = smooth(0.25, 0.75, padure(p.x, p.z).des); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra); cer.intensity = lerp(1.95, 1.45, umbra);
+    const des = smooth(0.25, 0.75, padure(p.x, p.z).des); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45, umbra) * (1 + 0.3 * NORI);
   }
 
   // ---------- ce e pe ecran ----------
@@ -92,6 +94,7 @@ async function porneste() {
   /** ce scrie deasupra profilului: ești într-o zonă, urmează una, sau câte sunt cu totul */
   const avertizare = (m: number) => {
     const z = zone.find(([a, b]) => m >= a && m <= b), u = zone.find(([a]) => a > m);
+    if (!zone.length) return "Nicio zonă periculoasă marcată pe traseul ăsta";
     if (z) return m >= z[1] ? "Zonă periculoasă până aici" : `Zonă periculoasă, încă ${z[1] - m > 10 ? Math.ceil((z[1] - m) / 10) * 10 : z[1] - m} m`;
     if (u && u[0] - m <= 60) return `Zonă periculoasă peste ${Math.max(5, Math.round((u[0] - m) / 10) * 10)} m`;
     if (u) return `Zonă periculoasă peste ${metriRo(Math.round((u[0] - m) / 10) * 10)}`;

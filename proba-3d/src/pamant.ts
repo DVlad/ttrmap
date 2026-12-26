@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { seeded } from "@/three/seeded";
 import { BLOC, FASII, type Plasa } from "./felii";
 import type { Cerere } from "./flux";
-import { LUMINA } from "./reteta";
-import { clamp, departe, FAR, NEAR, SAT, zgomot } from "./teren";
+import { LUMINA, VREME } from "./reteta";
+import { clamp, CU_PIATRA, departe, FAR, NEAR, SAT, zgomot } from "./teren";
 
 export const zgomotTex = (() => {
   // R: zgomot lin; G: celule (pietriș); B: zgomot mărunt; se repetă
@@ -41,7 +41,7 @@ vec3 stancaC(vec3 p, vec3 n, sampler2D z) {
   vec2 lat = vec2(p.x + p.z, p.y); vec4 larg = texture2D(z, lat * vec2(0.019, 0.0061)), curg = texture2D(z, lat * vec2(0.067, 0.009) + 0.37), strat = texture2D(z, vec2(lat.x * 0.004, p.y * 0.031 + larg.r * 0.06));
   float ab = smoothstep(0.85, 0.5, abs(n.y)); c *= mix(1.0, mix(0.58, 1.12, larg.r) * mix(0.72, 1.08, smoothstep(0.35, 0.6, curg.r)) * mix(1.0, mix(0.78, 1.05, smoothstep(0.38, 0.5, strat.r)), ${LUMINA.straturi.toFixed(2)}), ab);
   float fis = smoothstep(0.0, 0.11, texture2D(z, (abs(n.y) > 0.6 ? p.xz : lat) * 0.13 + 0.1).g); c *= mix(1.0, 0.7 + 0.3 * fis, smoothstep(0.45, 0.6, mare.b * 0.5 + larg.b * 0.5));
-  return c * mix(0.62, 1.0, crap) * (0.8 + 0.4 * mic.b) * ${(0.84 * LUMINA.piatra).toFixed(3)};
+  return c * mix(0.62, 1.0, crap) * (0.8 + 0.4 * mic.b) * ${(0.84 * LUMINA.piatra).toFixed(3)}${VREME.nori > 0 ? " * vec3(1.06, 1.0, 0.90)" : ""};
 }`;
 
 /** Lespezile netede din chei: cenușii, spălate de apă, cu dungi care curg. */
@@ -66,7 +66,7 @@ export function materialStanca(iarba = 1, fel: "neted" | "muschi" | "" = "") {
         vec3 nn = normalize(vN); diffuseColor.rgb *= ${fel === "neted" ? "netedC(vW, uZ)" : "stancaC(vW, nn, uZ) * 1.02"};
         ${fel === "muschi" ? "diffuseColor.rgb = mix(diffuseColor.rgb * 0.8, vec3(0.085, 0.13, 0.03) * (0.6 + 0.9 * texture2D(uZ, vW.xz * 0.8 + vW.y).b), smoothstep(0.05, 0.6, nn.y + (texture2D(uZ, vW.xz * 0.3 + vW.y * 0.2).r - 0.5) * 1.5) * 0.92);" : ""}
         float prins = smoothstep(0.72, 0.9, nn.y + (texture2D(uZ, vW.xz * 0.21).r - 0.5) * 0.7) * ${iarba.toFixed(2)};
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.095, 0.03) * (0.6 + 0.8 * texture2D(uZ, vW.xz * 0.9).b), prins);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${VREME.toamna > 0 ? "vec3(0.16, 0.115, 0.032)" : "vec3(0.075, 0.095, 0.03)"} * (0.6 + 0.8 * texture2D(uZ, vW.xz * 0.9).b), prins);`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         ${LUMINA.straturi < 0.5 ? `// conglomerat: pietre rotunde prinse în stâncă, nu straturi
         #define HF(p) (nn.y > 0.6 || nn.y < -0.6 ? (p).xz : abs(nn.x) > abs(nn.z) ? (p).zy : (p).xy)
@@ -91,9 +91,14 @@ export function materialPamant() {
         float fir = 0.5 + 0.5 * c.b;
         vec3 iarba = mix(vec3(0.075, 0.115, 0.028), vec3(0.165, 0.185, 0.055), b.r * 0.7 + a.r * 0.4 - 0.1);
         iarba = mix(iarba, vec3(0.23, 0.195, 0.09), smoothstep(0.56, 0.8, a.b * 0.5 + b.b * 0.6) * 0.5) * (0.55 + 0.75 * fir * a.b * 1.5) * mix(0.62, 1.12, smoothstep(0.3, 0.7, e.r * 0.6 + b.b * 0.4));
+        ${VREME.toamna > 0 ? `{ // iarbă de toamnă: ocru, cu pete mai verzi, și verde crud pe unde se calcă
+          vec3 uscata = mix(vec3(0.165, 0.112, 0.034), vec3(0.345, 0.258, 0.105), b.r * 0.55 + a.r * 0.45); uscata = mix(uscata, vec3(0.135, 0.130, 0.040), smoothstep(0.46, 0.68, e.r * 0.55 + b.b * 0.45) * 0.7);
+          uscata = mix(uscata, vec3(0.150, 0.150, 0.046), smoothstep(0.08, 0.28, vSp.x) * 0.7); iarba = mix(iarba, uscata * (0.6 + 0.8 * fir * a.b), ${VREME.toamna.toFixed(2)}); }` : ""}
         vec3 pam = mix(vec3(0.25, 0.175, 0.11), vec3(0.42, 0.32, 0.215), a.r) * (0.75 + 0.5 * c.b);
+        ${VREME.toamna > 0 ? "pam = mix(vec3(0.135, 0.090, 0.052), vec3(0.26, 0.185, 0.112), a.r) * (0.75 + 0.5 * c.b); pam = mix(pam, iarba, smoothstep(0.42, 0.6, a.b * 0.5 + b.b * 0.5) * 0.7);" : ""}
         // poteca: praf bej, pietricele în două mărimi
         vec3 praf = mix(vec3(0.255, 0.21, 0.155), vec3(0.42, 0.355, 0.275), a.r * 0.6 + c.b * 0.4);
+        ${VREME.toamna > 0 ? "praf = mix(vec3(0.115, 0.080, 0.050), vec3(0.235, 0.172, 0.112), a.r * 0.6 + c.b * 0.4); // pământ de munte, maroniu" : ""}
         vec3 pietre = mix(vec3(0.27, 0.245, 0.21), vec3(0.54, 0.495, 0.43) * ${LUMINA.pietris.toFixed(2)}, pp.a);
         float p1 = smoothstep(0.10, 0.45, pp.g) * smoothstep(1.12 - vSp.w * 0.62, 1.16 - vSp.w * 0.62, pp.a + a.r * 0.35 - 0.12), p2 = smoothstep(0.12, 0.5, pm.g) * smoothstep(1.12 - vSp.w * 0.4, 1.16 - vSp.w * 0.4, pm.a + a.b * 0.3 - 0.1);
         vec3 drum = mix(praf * (0.86 + 0.28 * c.r), pietre, p1 * 0.85); drum = mix(drum, mix(vec3(0.30, 0.28, 0.25), vec3(0.53, 0.50, 0.45) * ${LUMINA.pietris.toFixed(2)}, pm.a), p2);
@@ -161,7 +166,8 @@ export async function zare(grup: THREE.Group): Promise<Cerere[]> {
     for (let i = 0; i < a.length; i += 4) { // sfârșit de august, uscat și cu umbre: spre verdele din video
       let r = a[i]! / 255, v = a[i + 1]! / 255, b = a[i + 2]! / 255; const l = (r + v + b) / 3;
       r = Math.pow(r, 0.6); v = Math.pow(v, 0.6); b = Math.pow(b, 0.62);
-      const uscat = clamp((r - v) * 6, 0, 1) * clamp(1 - (l - 0.45) * 4, 0, 1); r = r * (1 - 0.28 * uscat); v = v * (1 + 0.1 * uscat); b *= 1 - 0.15 * uscat;
+      const uscat = clamp((r - v) * 6, 0, 1) * clamp(1 - (l - 0.45) * 4, 0, 1) * (1 - VREME.toamna); r = r * (1 - 0.28 * uscat); v = v * (1 + 0.1 * uscat); b *= 1 - 0.15 * uscat;
+      if (VREME.toamna) { const k = VREME.toamna * clamp((l - 0.13) * 9, 0, 1) * clamp(1 - (l - 0.42) * 5, 0, 1), m = (r + v) / 2; r += k * (m * 1.1 - r); v += k * (m * 0.92 - v); b *= 1 - 0.26 * k; } // iarba din toamnă
       a[i] = r * 205; a[i + 1] = v * 205; a[i + 2] = b * 185;
     }
     g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
@@ -175,6 +181,7 @@ export async function zare(grup: THREE.Group): Promise<Cerere[]> {
       s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vW; varying vec3 vN; uniform sampler2D uZ; uniform sampler2D uM;\nfloat plin(vec2 p) { return texture2D(uM, (p / ${BLOC}.0 - vec2(${M0}.0, ${N0}.0)) / vec2(${MX}.0, ${MZ}.0)).r; }\n${CULORI}`).replace("#include <map_fragment>", `#include <map_fragment>
         ${aproape ? "if (min(min(plin(vW.xz + vec2(5.0, 5.0)), plin(vW.xz + vec2(-5.0, 5.0))), min(plin(vW.xz + vec2(5.0, -5.0)), plin(vW.xz - 5.0))) > 0.5) discard;" : ""}
         vec3 nn = normalize(vN); vec4 a = texture2D(uZ, vW.xz * 0.021), b = texture2D(uZ, vW.xz * 0.0043); diffuseColor.rgb *= 0.72 + 0.56 * (a.b * 0.6 + b.r * 0.4);
+        ${aproape && CU_PIATRA ? "{ float alb = smoothstep(0.17, 0.32, min(diffuseColor.g, diffuseColor.b * 1.35) + (a.b - 0.5) * 0.22 + (texture2D(uZ, vW.xz * 0.06).r - 0.5) * 0.3); diffuseColor.rgb = mix(min(diffuseColor.rgb, vec3(0.30, 0.225, 0.095)), stancaC(vW * 0.45, nn, uZ), alb); }" : ""}
         diffuseColor.rgb = mix(diffuseColor.rgb, (stancaC(vW * 0.16, nn, uZ) * 0.5 + stancaC(vW * 0.7, nn, uZ) * 0.25), smoothstep(0.70, 0.56, nn.y + (a.r - 0.5) * 0.35) * 0.75);
         { vec4 g = texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.35) * 0.0105), k = texture2D(uZ, vec2(vW.x - vW.z * 0.6, vW.y * ${(0.8 + 1.4 * LUMINA.straturi).toFixed(2)}) * 0.013 + 0.3); float ab = smoothstep(0.86, 0.66, nn.y);
           diffuseColor.rgb *= mix(1.0, mix(0.42, 1.12, smoothstep(0.34, 0.62, g.r * 0.7 + g.b * 0.3)), ab); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.11, 0.035) * (0.6 + a.b), ab * smoothstep(0.52, 0.64, k.r * 0.75 + a.b * 0.25) * 0.85); }`);
