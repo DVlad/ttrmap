@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Face pachetul pentru /opt/ttrmap: tot ce ajunge pe server, fără hărțile mari din site/harti și site/pachete, care sunt deja acolo.
-# Manifestele și fișierele cu puncte sunt mici, deci vin cu el.
+# Manifestele, fișierele cu puncte și traseele 3D sunt mici, deci vin cu el.
 #   deploy/impacheteaza.sh DOSAR      -> DOSAR/ttrmap/ și DOSAR/ttrmap-fara-harti.zip
 # Înainte: `npm run build`, APK-ul de release (README, „Aplicația de Android”) și `dotnet publish` în rapoarte/publicat/.
 set -euo pipefail
@@ -16,6 +16,7 @@ apk=$rad/android/app/build/outputs/apk/release/app-release.apk
 api=$rad/rapoarte/publicat
 [ -f "$rad/dist/index.html" ] || stop "lipsește dist/ (npm run build)"
 [ -f "$rad/dist/plimbare/motor.js" ] || stop "lipsește dist/plimbare: fă-l din ../proba-3d (README de acolo), apoi npm run build"
+[ -f "$rad/harti/3d.json" ] || stop "lipsesc traseele 3D din harti/: node construieste.mjs … --trasee, în ../proba-3d"
 [ -f "$apk" ] || stop "lipsește APK-ul de release"
 [ -f "$api/Rapoarte" ] || stop "lipsește rapoarte/publicat/Rapoarte (dotnet publish)"
 unzip -p "$apk" assets/public/index.html | cmp -s - "$rad/dist/index.html" || stop "APK-ul e făcut din alt dist/; refă-l"
@@ -39,6 +40,8 @@ mkdir -p "$p/site/harti" "$p/site/pachete"
 cp "$rad"/harti/manifest.json "$rad"/harti/*-puncte.json "$p/site/harti/"
 # Hărțile schimbate față de cele de pe site, dacă sunt: HARTI="fagaras-graf.bin bucegi-graf.bin".
 for f in ${HARTI:-}; do cp "$rad/harti/$f" "$p/site/harti/"; done
+# Traseele 3D (../proba-3d) sunt mici: lista și fișierele lor vin toate. Lista se copiază pe server ultima.
+cp "$rad"/harti/3d.json "$rad"/harti/3d-*.bin "$p/site/harti/"
 cp "$rad/public/pachete/manifest.json" "$p/site/pachete/"
 # Hărțile mari nu sunt în pachet, dar lista lor arată dacă cele de pe server sunt cele cu care s-a făcut aplicația.
 if [ -f "$rad/harti/manifest.json" ] && [ -f "$rad/public/pachete/manifest.json" ]; then

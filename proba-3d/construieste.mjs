@@ -1,6 +1,8 @@
 // Construiește plimbarea 3D. Motorul e unul singur, iar fiecare traseu e un fișier: date/<id>.json (relief, potecă) plus src/trasee/<id>.ts (rețeta).
 //   node construieste.mjs <frontend-ul din DVlad/builder> <dosarul cu node_modules: three, esbuild> --pagina <id> <iesire.html>   o pagină cu tot în ea
 //   node construieste.mjs <frontend-ul din DVlad/builder> <dosarul cu node_modules: three, esbuild> --aplicatie                 pentru harta din proba-offline
+//   node construieste.mjs - <dosarul cu node_modules: esbuild> --trasee      doar traseele de descărcat, fără motor: aici builder-ul nu trebuie
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -28,7 +30,7 @@ async function traseul(nume) {
 function peHarta({ reteta: r, origine: [lon, lat], s0, poteca }) {
   const b = Buffer.from(poteca, "base64"), a = new Int16Array(b.buffer, b.byteOffset, b.length / 2), kx = 111320 * Math.cos((lat * Math.PI) / 180), linie = [];
   for (let s = 0; s <= r.lungime; s += 4) { const i = ((s + s0) / 2) * 3; linie.push([+(lon + a[i] / 10 / kx).toFixed(6), +(lat - a[i + 1] / 10 / 111320).toFixed(6)]); }
-  return { id: r.id, nume: r.nume, descriere: r.descriere, lungime: r.lungime, pas: 4, sensuri: r.sensuri.map((x) => x.nume), periculoase: r.periculoase, locuri: r.locuri, linie };
+  return { id: r.id, motor: r.motor ?? 1, nume: r.nume, descriere: r.descriere, lungime: r.lungime, pas: 4, sensuri: r.sensuri.map((x) => x.nume), periculoase: r.periculoase, locuri: r.locuri, linie };
 }
 const pagina = (titlu, cautare, fonturi, cod) => readFileSync(path.join(aici, "pagina.html"), "utf8").replace("<!--TITLU-->", titlu).replace("<!--CAUTARE-->", cautare).replace("<!--FONTURI-->", fonturi).replace("<!--COD-->", () => cod);
 
@@ -38,19 +40,29 @@ if (fel === "--pagina") {
     `<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">`,
     `<script>globalThis.__traseu=${JSON.stringify(t).replaceAll("<", "\\u003c")}</script>\n<script type="module">${cod}</script>`);
   writeFileSync(iesire, html); console.log(iesire, kb(html));
-} else if (fel === "--aplicatie") {
-  const app = path.join(aici, "../proba-offline"), d = path.join(app, "public/plimbare"), cod = await motor(), trasee = [];
-  rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true });
-  for (const f of readdirSync(path.join(aici, "src/trasee")).sort()) { const t = await traseul(path.basename(f, ".ts")), j = JSON.stringify(t); trasee.push(peHarta(t)); writeFileSync(path.join(d, `${t.reteta.id}.json`), j); console.log(t.reteta.id, kb(j)); }
-  for (const f of ["manrope", "sora"]) copyFileSync(path.join(app, `src/fonturi/${f}.woff2`), path.join(d, `${f}.woff2`));
-  writeFileSync(path.join(d, "motor.js"), cod); console.log("motor", kb(cod));
-  writeFileSync(path.join(d, "index.html"), pagina("Plimbare 3D", "", `<style>@font-face{font-family:Manrope;src:url(./manrope.woff2) format("woff2");font-weight:500 800}@font-face{font-family:Sora;src:url(./sora.woff2) format("woff2");font-weight:600 800}</style>`, `<script type="module">
+} else if (fel === "--aplicatie" || fel === "--trasee") {
+  const app = path.join(aici, "../proba-offline"), harti = path.join(app, "harti"), trasee = [];
+  // Traseele se descarcă din aplicație: pe serverul de hărți stau lista (3d.json) și câte un fișier comprimat pentru fiecare.
+  mkdirSync(harti, { recursive: true }); for (const f of readdirSync(harti)) if (/^3d[-.]/.test(f)) rmSync(path.join(harti, f));
+  for (const f of readdirSync(path.join(aici, "src/trasee")).sort()) {
+    const t = await traseul(path.basename(f, ".ts")), b = gzipSync(JSON.stringify(t), { level: 9 }), nume = `3d-${t.reteta.id}.bin`;
+    writeFileSync(path.join(harti, nume), b); trasee.push({ ...peHarta(t), fisier: { nume, octeti: b.length, sha256: createHash("sha256").update(b).digest("hex") } }); console.log(nume, `${Math.round(b.length / 1000)} KB`);
+  }
+  writeFileSync(path.join(harti, "3d.json"), `{"trasee":[\n${trasee.map((t) => JSON.stringify(t)).join(",\n")}\n]}\n`);
+  if (fel === "--aplicatie") {
+    const d = path.join(app, "public/plimbare"), cod = await motor();
+    rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true });
+    for (const f of ["manrope", "sora"]) copyFileSync(path.join(app, `src/fonturi/${f}.woff2`), path.join(d, `${f}.woff2`));
+    writeFileSync(path.join(d, "motor.js"), cod); console.log("motor", kb(cod));
+    writeFileSync(path.join(d, "index.html"), pagina("Plimbare 3D", "", `<style>@font-face{font-family:Manrope;src:url(./manrope.woff2) format("woff2");font-weight:500 800}@font-face{font-family:Sora;src:url(./sora.woff2) format("woff2");font-weight:600 800}</style>`, `<script type="module">
 try {
-  const id = new URLSearchParams(location.search).get("traseu") ?? "";
-  if (!/^[a-z0-9-]+$/.test(id)) throw new Error("Nu știu ce traseu să deschid.");
-  const r = await fetch(\`./\${id}.json\`); if (!r.ok) throw new Error("Traseul nu e aici.");
-  globalThis.__traseu = await r.json(); await import("./motor.js");
+  if (parent === window) throw new Error("Se deschide din hartă.");
+  globalThis.__traseu = await new Promise((ok) => {
+    addEventListener("message", function asculta(e) { if (e.source !== parent || e.origin !== location.origin || e.data?.fel !== "traseu") return; removeEventListener("message", asculta); ok(e.data.traseu); });
+    parent.postMessage({ fel: "vreau" }, location.origin);
+  });
+  await import("./motor.js");
 } catch (e) { console.error(e); document.querySelector("#spune").textContent = "Nu pot deschide plimbarea. " + (e instanceof TypeError ? "Ai semnal?" : e.message); }
 </script>`));
-  writeFileSync(path.join(app, "src/plimbari.json"), `[\n${trasee.map((t) => JSON.stringify(t)).join(",\n")}\n]\n`);
-} else throw new Error("spune --pagina <id> <iesire.html> sau --aplicatie");
+  }
+} else throw new Error("spune --pagina <id> <iesire.html>, --aplicatie sau --trasee");

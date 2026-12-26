@@ -27,7 +27,8 @@ import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
 import { cautaLocuri, cheiaLocului, coordonate, locuriDin, NUME, type Loc, type NumeBrute } from "./nume";
 import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, dinTara, FARA_SEMNAL, hartiLa, iaCatalog, iaTara, inMasiv, instalate, laIndemana, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, tari, vedeDePeNet, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
-import { arataPlimbari, culorile, cuM, ePericulos, inSens, metriPericulosi, loculDe, metrulDe, numeleDe, pePotecaAsta, plimba, plimbari, semnStart, ultimulStart, type Deschisa, type Plimbare } from "./plimbare";
+import { arataPlimbari, culorile, cuM, ePericulos, inSens, metriPericulosi, loculDe, metrulDe, numeleDe, pePotecaAsta, plimba, semnStart, ultimulStart, type Deschisa } from "./plimbare";
+import { areVersiuneNoua3d, descarcaPlimbarea, iaPlimbarile, laIndemana3d, peTelefon3d, pregatestePlimbarile, plimbari, scoatePlimbarea, type Plimbare } from "./plimbari";
 import { cautaPuncte, FELURI, peDrum, puncte as facePuncte, type PunctBrut, type PunctMunte } from "./puncte";
 import { atingeOrizontul, atingeProfil, durata, km, m, orizont, profil, rigla, type Scara } from "./profil";
 import { PANTE, raport, type Raport } from "./raport";
@@ -99,7 +100,7 @@ function filaLata(): FilaLata {
 function foaie(html: string, plin = false, flota = false) {
   // În timpul descărcării și peste alte foi nu se schimbă fila.
   const f = peste || descarc ? null : fila();
-  jos.innerHTML = html; if (start3d) { start3d.scoate(); start3d = null; }
+  jos.innerHTML = html; if (start3d) { start3d.scoate(); start3d = null; } if (aleasa3d) arata3d();
   jos.classList.toggle("plin", plin); jos.classList.toggle("flota", flota); jos.classList.toggle("cu-meniu", plin && !!f);
   jos.classList.toggle("scund", !plin && (mod === "editor" || mod === "nav")); jos.scrollTop = 0;
   potriveste();
@@ -1325,25 +1326,34 @@ let alege3d: (m: number) => void = () => {};
 /** Aduce startul în partea de hartă care se vede. */
 let vezi3d = () => {};
 /** Plimbarea, în sensul ales ultima oară. */
-const plimbarea = (id: string) => inSens(plimbari.find((x) => x.id === id)!, intors3d.get(id) ?? false);
+const plimbarea = (id: string) => inSens(plimbari().find((x) => x.id === id)!, intors3d.get(id) ?? false);
+/** Ce se vede pe hartă: plimbările de la îndemână și, cât îi stă fișa deschisă, una nedescărcată. */
+let strat3d: ReturnType<typeof arataPlimbari> | null = null, aleasa3d = "";
+function arata3d(aleasa = "") { aleasa3d = aleasa; strat3d?.arata(laIndemana3d, aleasa); }
+const dinOchi = (p: Plimbare) => `Făcută după un video și după relief. ${p.periculoase.length ? "Adâncimile" : "Stâncile"} sunt puse din ochi: nu e pentru orientare pe munte.`;
 function vedePlimbarea(p: Plimbare, de?: number) {
-  const z = p.periculoase.length, max = ultimulStart(p);
+  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
   start3d?.scoate(); start3d = null;
-  deschide({ pas: "punct" }, `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}.</p>
-    ${alegeri("sens3d", p.sensuri.map((t, i): [number, string] => [i, t]), p.intors ? 1 : 0)}
+  if (!laIndemana3d(p)) {
+    deschide({ pas: "punct" }, `${titlu}<p>Mergi pe potecă la firul ierbii și vezi dinainte ${z ? "locurile expuse" : "cum arată drumul"}. După descărcare merge și fără semnal, iar din Descărcate îl ștergi oricând.</p>
+      <div class="rand"><button class="tare" data-f="descarca3d" data-v="${p.id}">Descarcă, ${mb(p.fisier.octeti)}</button></div><p class="nota">${dinOchi(p)}</p>`);
+    arata3d(p.id); return;
+  }
+  deschide({ pas: "punct" }, `${titlu}
+    ${alegeri("sens3d", p.sensuri.map((t, i): [number, string] => [i, esc(t)]), p.intors ? 1 : 0)}
     <label class="start" for="start3d"><span>Start</span><b></b></label>
     <input type="range" id="start3d" min="0" max="${max}" step="1" style="--bara:${culorile(p)}">
-    <div class="pasi3d"><button data-f="pas3d" data-v="-10" aria-label="Startul cu 10 m înapoi">−10 m</button><button data-f="pas3d" data-v="10" aria-label="Startul cu 10 m înainte">+10 m</button><button data-f="pas3d" data-v="zona">${ic("atentie")}Zona următoare</button></div>
+    <div class="pasi3d"><button data-f="pas3d" data-v="-10" aria-label="Startul cu 10 m înapoi">−10 m</button><button data-f="pas3d" data-v="10" aria-label="Startul cu 10 m înainte">+10 m</button>${z ? `<button data-f="pas3d" data-v="zona">${ic("atentie")}Zona următoare</button>` : ""}</div>
     <p class="nota">Sau apasă direct pe traseu, pe hartă.</p>
     <div class="rand"><button class="tare" data-f="plimba" data-v="${p.id}"></button></div>
-    <p class="nota">Făcută după un video și după relief. Adâncimile sunt puse din ochi: nu e pentru orientare pe munte.</p>`);
+    <p class="nota">${dinOchi(p)}</p>`);
   const bara = $<HTMLInputElement>("#start3d");
   const pune = (m: number) => {
     porneste3d.set(p.id, m); bara.value = String(m);
     const loc = `${cuM(m)}, ${numeleDe(p, m)}`, rau = ePericulos(p, m);
     $("#jos .start b").innerHTML = `${rau ? ic("atentie") : ""}${esc(loc)}`; bara.setAttribute("aria-valuetext", rau ? `${loc}, zonă periculoasă` : loc);
     $("#jos [data-f=plimba]").textContent = m ? `Pornește de la ${cuM(m)}` : "Pornește de la început";
-    $<HTMLButtonElement>("#jos [data-v=zona]").disabled = !p.periculoase.some(([a]) => a - 5 > m);
+    if (z) $<HTMLButtonElement>("#jos [data-v=zona]").disabled = !p.periculoase.some(([a]) => a - 5 > m);
   };
   const s = start3d = semnStart(h, p, pune), la = (m: number) => { m = Math.max(0, Math.min(max, m)); s.pune(m); pune(m); };
   // Traseul e lung: dacă startul iese de pe harta care se vede, harta vine după el.
@@ -1362,8 +1372,20 @@ fapte.plimba = (v) => {
   start3d?.scoate(); start3d = null;
   if (!history.state) history.pushState(1, "");
   // Pe ecran lat încap amândouă, una lângă alta. Pe telefon, harta vine de jos, din butonul „Harta”.
-  inPlimbare = plimba(h, p, porneste3d.get(p.id) ?? 0, pc(), (cade) => { inapoi(); if (cade) mesaj("Plimbarea nu s-a deschis. Verifică internetul și încearcă din nou."); });
+  inPlimbare = plimba(h, p, porneste3d.get(p.id) ?? 0, pc(), (cade) => { inapoi(); if (cade) mesaj(`Plimbarea nu s-a deschis. ${Capacitor.isNativePlatform() ? "Șterge traseul din Descărcate și ia-l din nou." : "Verifică internetul și încearcă din nou."}`); });
 };
+let iau3d: Promise<void> | null = null;
+/** Din fișă sau din Descărcate. E mic, deci se descarcă pe loc, fără ecran separat și fără repornirea hărții. */
+fapte.descarca3d = async (id, b) => {
+  if (iau3d) { mesaj("Se descarcă deja un traseu. Încearcă imediat după."); return; }
+  const buton = b as HTMLButtonElement, era = b.innerHTML, dinLista = !!b.closest(".harti"), spune = (n: number) => { b.textContent = dinLista ? `${n}%` : `Se descarcă, ${n}%`; };
+  buton.disabled = true; spune(0);
+  try { await (iau3d = descarcaPlimbarea(id, spune)); } catch (e) { buton.disabled = false; b.innerHTML = era; throw e; } finally { iau3d = null; }
+  if (!b.isConnected) { arata3d(aleasa3d === id ? "" : aleasa3d); return; }
+  arata3d(); if (dinLista) randHarti(""); else vedePlimbarea(plimbarea(id));
+};
+fapte.scoate3d = async (id, b) => { if (b.dataset.sigur) { await scoatePlimbarea(id); arata3d(); randHarti(""); } else { b.dataset.sigur = "1"; b.textContent = "Sigur?"; } };
+fapte.arata3d = (id) => { mergi("acasa"); void fapte.plimbare!(id, jos); };
 function inchidePlimbarea() {
   const { p, m: la, loc, inchide: scoate } = inPlimbare!;
   inPlimbare = null; scoate(); if (!history.state) history.pushState(1, "");
@@ -1953,13 +1975,17 @@ function randHarti(stare: string) {
     const v = `data-v="${esc(m.id)}"`, scoate = `<button class="mic rau" data-f="scoateMasiv" ${v}>Șterge</button>`;
     return `<li><div><b>${esc(m.nume)}</b><small>${mb(octeti(m))}${peTelefon(m.id) ? `, ${peEl()}` : ""}</small></div>${!peTelefon(m.id) ? `<button class="icoana" data-f="descarca" ${v} aria-label="Descarcă ${esc(m.nume)}">${ic("jos")}</button>` : areVersiuneNoua(m) ? ia([m], "Actualizează") + scoate : `<button class="mic" data-f="arataMasiv" ${v}>Arată</button>${scoate}`}</li>`;
   };
+  const rand3 = (p: Plimbare) => {
+    const v = `data-v="${p.id}"`, scoate = `<button class="mic rau" data-f="scoate3d" ${v}>Șterge</button>`;
+    return `<li><div><b>${esc(p.nume)}</b><small>${mb(p.fisier.octeti)}${peTelefon3d(p.id) ? `, ${peEl()}` : ""}</small></div>${!peTelefon3d(p.id) ? `<button class="icoana" data-f="descarca3d" ${v} aria-label="Descarcă ${esc(p.nume)} în 3D">${ic("jos")}</button>` : areVersiuneNoua3d(p) ? `<button class="mic tare" data-f="descarca3d" ${v}>Actualizează</button>${scoate}` : `<button class="mic" data-f="arata3d" ${v}>Arată</button>${scoate}`}</li>`;
+  };
   const randuri = (l: readonly Masiv[]) => `<ul class="lista harti">${l.map(rand).join("")}</ul>`;
   if (aici) { foaie(`${cap("Harta de aici", "inapoi")}${randuri(toate.filter((m) => aici.includes(m.id)))}<div class="rand"><button data-f="harti">Toate hărțile</button></div>`); return; }
-  const [cat, ce] = marime(ale.reduce((s, m) => s + octeti(m), 0)).split(" ");
-  foaie(`${tara ? cuCer(esc(tara.nume), "", { inapoi: "Descărcate" }) : cuCer("Descărcate", ale.length ? `${mare(cat!, `${ce} ${peEl()}`)}<p>Merg și fără semnal.</p>` : "")}
+  const ale3 = plimbari().filter((p) => peTelefon3d(p.id)), [cat, ce] = marime(ale.reduce((s, m) => s + octeti(m), 0) + ale3.reduce((s, p) => s + p.fisier.octeti, 0)).split(" ");
+  foaie(`${tara ? cuCer(esc(tara.nume), "", { inapoi: "Descărcate" }) : cuCer("Descărcate", ale.length || ale3.length ? `${mare(cat!, `${ce} ${peEl()}`)}<p>Merg și fără semnal.</p>` : "")}
     <p style="padding-top:20px">${tara ? `${tara.bucati === 1 ? "O hartă" : `${tara.bucati}${tara.bucati % 100 > 0 && tara.bucati % 100 < 20 ? "" : " de"} hărți`}, ${marime(tara.octeti)} în total. Primele sunt cele mai apropiate de locul de pe hartă.` : `${ale.length ? "" : `Nu ai niciun masiv ${peEl()}. ${laIndemana().length ? "Cu internet, harta se vede și așa: descarcă doar ce vrei să ai fără semnal. " : "După ce îl descarci, merge fără semnal. "}`}Le poți alege și apăsând pe hartă.`}</p>
     <p id="server" role="status">${esc(stare)}</p>
-    ${campCauta("cautHarta", tara ? "Caută un oraș sau un vârf" : "Caută un masiv sau o țară", esc(cautHarti.text))}
+    ${campCauta("cautHarta", tara ? "Caută un oraș sau un vârf" : "Caută un masiv, un traseu 3D sau o țară", esc(cautHarti.text))}
     <div id="hartile"></div><p class="nota">Traseele și evenimentele tale rămân și dacă ștergi harta.</p>`, true);
   const scrie = () => {
     const c = simplu(cautHarti.text).split(/[^a-z0-9]+/).filter(Boolean), seLeaga = (t: string) => { const x = simplu(t); return c.every((q) => x.includes(q)); };
@@ -1971,11 +1997,11 @@ function randHarti(stare: string) {
     }
     // Bucățile din alte țări stau în lista țării lor; aici, doar cele de pe telefon.
     const l = toate.filter((m) => (!m.tara || peTelefon(m.id)) && seLeaga(`${m.nume} ${m.zona ?? ""}`)), pe = l.filter((m) => peTelefon(m.id)), rest = l.filter((m) => !peTelefon(m.id));
-    const alte = tari().filter((t) => seLeaga(t.nume));
-    $("#hartile").innerHTML = ((pe.length ? `<div class="cap zona"><h2>${laBirou() ? "Pe calculator" : "Pe telefon"}</h2>${noi.length > 1 ? ia(noi, "Actualizează tot") : ""}</div>${randuri(pe)}` : "") + [...new Set(rest.map((m) => m.zona ?? "Alte hărți"))].map((z) => {
+    const alte = tari().filter((t) => seLeaga(t.nume)), in3 = plimbari().filter((p) => seLeaga(`${p.nume} ${p.descriere} 3D`));
+    $("#hartile").innerHTML = ((pe.length ? `<div class="cap zona"><h2>${laBirou() ? "Pe calculator" : "Pe telefon"}</h2>${noi.length > 1 ? ia(noi, "Actualizează tot") : ""}</div>${randuri(pe)}` : "") + (in3.length ? `<div class="cap zona"><h2>Trasee în 3D</h2></div><ul class="lista harti">${in3.map(rand3).join("")}</ul>` : "") + [...new Set(rest.map((m) => m.zona ?? "Alte hărți"))].map((z) => {
       const e = rest.filter((m) => (m.zona ?? "Alte hărți") === z);
       return `<div class="cap zona"><h2>${esc(z)}</h2>${c.length ? "" : iaTot(e)}</div>${randuri(e)}`;
-    }).join("") + (alte.length ? `<div class="cap zona" id="tari"><h2>Alte țări</h2></div><ul class="lista">${alte.map((t) => `<li><button data-f="tara" data-v="${t.id}"><span>${esc(t.nume)}<small>${t.bucati === 1 ? "O hartă" : `${t.bucati} hărți`}, ${marime(t.octeti)}</small></span></button></li>`).join("")}</ul>` : "")) || "<p>Nu am găsit niciun masiv și nicio țară cu numele ăsta.</p>";
+    }).join("") + (alte.length ? `<div class="cap zona" id="tari"><h2>Alte țări</h2></div><ul class="lista">${alte.map((t) => `<li><button data-f="tara" data-v="${t.id}"><span>${esc(t.nume)}<small>${t.bucati === 1 ? "O hartă" : `${t.bucati} hărți`}, ${marime(t.octeti)}</small></span></button></li>`).join("")}</ul>` : "")) || "<p>Nu am găsit niciun masiv, niciun traseu 3D și nicio țară cu numele ăsta.</p>";
   };
   scrie(); jos.scrollTop = y;
   $<HTMLInputElement>("#cautHarta").addEventListener("input", (e) => { cautHarti.text = (e.target as HTMLInputElement).value; scrie(); });
@@ -1991,7 +2017,9 @@ fapte.alteTari = () => { Object.assign(cautHarti, { tara: "", text: "" }); randH
 async function ecranHarti() {
   randHarti("Caut hărți noi…");
   let stare = "";
+  const in3 = iaPlimbarile().then(() => arata3d(aleasa3d), () => {});
   try { await iaCatalog(); } catch (e) { stare = motiv(e); }
+  await in3;
   if (mod !== "harti" || descarc || cautHarti.tara) return;
   const scrii = document.activeElement?.id === "cautHarta";
   randHarti(stare);
@@ -2011,6 +2039,7 @@ fapte.descarca = async (v) => {
     <p class="nota">Lasă aplicația deschisă. Dacă se întrerupe, data viitoare continuă de unde a rămas.</p><div class="rand"><button data-f="inapoi">Oprește</button></div>`, true);
   let gata = 0;
   try {
+    await iau3d?.catch(() => {});
     for (const m of l) {
       $("#ce").textContent = `${m.nume}${l.length > 1 ? ` (${gata + 1} din ${l.length})` : ""}`;
       $<HTMLProgressElement>("#bara").value = 0;
@@ -2208,6 +2237,7 @@ async function porneste() {
   nota("Curbe de nivel", setari.curbe ? "calculate pe telefon" : "oprite");
   vedeDePeNet(laBirou());
   const mutare = await pregateste();
+  await pregatestePlimbarile();
   if (mutare) nota("Mutarea hărții țării", ms(mutare));
   let t = performance.now();
   greu = await citesteGreu(await greleDeAfara());
@@ -2230,7 +2260,9 @@ async function porneste() {
   void desenata(h).then((ok) => nota("Hartă completă", ok ? `${ms(performance.now() - t)} (${ms(performance.now())} de la pornire)` : "nu s-a terminat în 20 s"));
   await new Promise<void>((ok) => { if (h.isStyleLoaded()) ok(); else h.once("load", () => ok()); });
   arataInchise(h, greu.inchise());
-  arataPlimbari(h, (p) => { if (!ocupat()) fapte.plimbare!(p.id, jos); });
+  strat3d = arataPlimbari(h, (p) => { if (!ocupat()) fapte.plimbare!(p.id, jos); }); arata3d();
+  const noi3d = () => void iaPlimbarile().then(() => arata3d(aleasa3d)).catch(() => {});
+  noi3d(); addEventListener("online", noi3d);
   void aduceVederea().catch(() => {}); void aducePunctele().catch(() => {});
   if (setari.zapada) void pornesteZapada().catch(() => {});
   h.on("click", (e) => {
@@ -2248,7 +2280,7 @@ async function porneste() {
     // Când creezi un traseu, apăsarea pune un punct, chiar și pe o cabană.
     if (mod !== "editor" && (!peste || peste.pas === "punct")) {
       const z = h.getZoom() < 12 ? undefined : h.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["plimbari"] })[0];
-      const q = z && (!peste || start3d) ? plimbari[z.properties.nr as number] : undefined;
+      const q = z && (!peste || start3d) ? plimbari().find((p) => p.id === z.properties.id) : undefined;
       if (q) {
         const p3 = plimbarea(q.id), { m: la } = metrulDe(p3, e.lngLat.lng, e.lngLat.lat);
         if (start3d?.p.id === q.id) { alege3d(la); return; }
