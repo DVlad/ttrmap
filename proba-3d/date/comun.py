@@ -7,7 +7,7 @@ from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from PIL import Image
 # originea scenei: cotele și metrii stau pe 16 biți (±3,2 km), deci un traseu din altă parte a muntelui își are originea lui
-LON0,LAT0={'batrana-strunga':(25.4125,45.406)}.get(os.path.basename(sys.argv[0])[:-3],(25.4878,45.4089));KY=111320.;KX=KY*math.cos(math.radians(LAT0));E0=1900
+LON0,LAT0={'batrana-strunga':(25.4125,45.406),'belvedere-polite':(25.4062,45.446)}.get(os.path.basename(sys.argv[0])[:-3],(25.4878,45.4089));KY=111320.;KX=KY*math.cos(math.radians(LAT0));E0=1900
 W=sys.argv[1]+'/'
 z=np.load(W+'dem.npz');dem=z['a'].astype(float);ti=~rasterio.Affine(*z['t'])
 def H(x,zz,o=3):

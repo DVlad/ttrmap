@@ -1,6 +1,6 @@
 # Plimbări 3D
 
-Trasee reale, mers la firul ierbii. Sunt trei. Două se leagă la Cabana Caraiman: Jepii Mici, de la cabană până deasupra Buștenilor (3,5 km), și Brâna Mare a Caraimanului, de la Crucea Eroilor la cabană (1,6 km). Al treilea merge pe creasta din vest, de la Refugiul Șaua Bătrâna la Refugiul Șaua Strunga (4,4 km), toamna. Din același cod ies două lucruri:
+Trasee reale, mers la firul ierbii. Sunt patru. Două se leagă la Cabana Caraiman: Jepii Mici, de la cabană până deasupra Buștenilor (3,5 km), și Brâna Mare a Caraimanului, de la Crucea Eroilor la cabană (1,6 km). Al treilea merge pe creasta din vest, de la Refugiul Șaua Bătrâna la Refugiul Șaua Strunga (4,4 km), toamna. Al patrulea e prin pădurea de sub vârful Lancia, de la belvederea din Valea Gaura la Șaua Polițe (1,2 km), pe marcaj neoficial. Din același cod ies două lucruri:
 
 ```sh
 node construieste.mjs <builder/frontend> <dosar cu three și esbuild> --aplicatie                       # în ../proba-offline
@@ -17,6 +17,8 @@ Traseul e lung, deci lumea se construiește pe măsură ce mergi. `src/felii.ts`
 - `src/refugii.ts`: cupola în dungi și căsuța de lemn de la capete (`refugii`). Terenul de sub ele e îndreptat.
 - `date/<id>.json`, făcut de `date/<id>.py` (ce e la fel la toate e în `date/comun.py`): relief Copernicus GLO-30, traseul și râul din OpenStreetMap (pachetul Bucegi), pădurea din harta coroanelor Meta/WRI, culorile din Sentinel-2. Se pornește cu dosarul de lucru: `python3 <id>.py <dosar>`, unde stau `pachete/` din `pachete.zip`, `dem.npz`, `chm.npz` (decupaje ale rasterelor) și `apa.json` (râul). Serpentina de la metrul 770 de pe Jepii Mici lipsește din OpenStreetMap și e pusă din video. Pe Brâna Mare, linia de pe hartă urcă și coboară cu 50 m peste relieful de 30 m, așa că altitudinea potecii e netezită.
 - Unde nu e pădure, `scrie` primește și `jnepeni` și `piatra`, citite din poza din satelit: tufele și calcarul alb stau atunci la locul lor adevărat, iar rețeta mai pune din ochi doar stâncile de lângă potecă. `vreme` dă iarba de toamnă și norii, iar `verde` din `bucati` face poteca înierbată.
+- Unde poteca nu e pe nicio hartă (Belvedere – Șaua Polițe), linia e trasă pe curba de nivel între două capete cunoscute și potrivită pe ce se vede în video și în harta coroanelor: văiugi, muchii, luminișuri. E aproximativă, la zeci de metri.
+- `molidis` din rețetă face pădurea bătrână de molid: trunchiuri dese, ace și mușchi pe jos, umbră cu pete de soare. `semn.faraFond` pictează semnul direct pe scoarță, `semn.aDoua` îl alternează cu al doilea marcaj, iar `semnStalpi` pune alt semn pe săgeți.
 - Un traseu nou înseamnă un fișier în `src/trasee/`, două în `date/` și o construire cu `--trasee`. Dacă e la peste 3 km de celelalte, își trece originea în `date/comun.py`. Dacă schimbă și motorul, cu `--aplicatie`.
 
 Hăurile de sub zonele cu lanț sunt tăiate în relief de `haul` din `src/teren.ts`; acolo privirea alunecă singură spre vale. Pereții de deasupra potecii sunt puși după video: scurți (`pereti`) sau o faleză lungă, cu platou deasupra (`faleza`).
