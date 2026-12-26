@@ -48,6 +48,9 @@ export function bucata(s: number): Bucata {
 /** lanțurile, mereu pe latura dinspre munte: [de la, până la] */
 export const LANTURI = [[164, 212], [299, 344], [441, 458], [488, 499]] as const;
 
+/** ce se marchează ca periculos pe profil: lanț sau hău lângă potecă, după video, nu o clasificare oficială. [de la, până la] */
+export const PERICULOASE = [[146, 230], [286, 346], [441, 500]] as const;
+
 /**
  * zonele expuse, unde sub potecă e hău: relieful de 30 m le netezește la vreo 33°, în video cad mult mai abrupt.
  * [de la, până la, buza de la marginea potecii (m), cât cade (m), panta la început (m pe m), câtă stâncă la zi,

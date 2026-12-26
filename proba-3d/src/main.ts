@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { arbori, cabana, iarba, lanturi, marcaje, pietre, stanci } from "./decor";
 import { teren, zare } from "./pamant";
-import { LOCURI, LUNGIME, secunda } from "./reteta";
+import { LOCURI, LUNGIME, PERICULOASE, secunda } from "./reteta";
 import { clamp, cota, E0, expus, lerp, punct, smooth } from "./teren";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -47,12 +47,13 @@ async function porneste() {
   // ---------- mersul ----------
   const VITEZE = [1.3, 2.6, 5.2]; let s = -9, viteza = 0, merge = false, yaw = innerWidth < innerHeight ? -1.9 : -2.2, pitch = 0.08, ultimLoc = -1e3, tinta: number | null = null;
   const taste = new Set<string>(), apropiate = lume.userData.apropiate as [THREE.Mesh, number][], uita = new THREE.Vector3(), aEuler = new THREE.Euler(0, 0, 0, "YXZ");
+  const zona = (m: number) => PERICULOASE.find(([a, b]) => m >= a && m <= b);
   let directie = 0, panta = 0, prima = true, spreHau = 0, faraHau = false;
   function aseaza(dt: number) {
     const p = punct(s), a = punct(s + 3), b = punct(s + 8), yo = Math.atan2(-(b.x + a.x - 2 * p.x), -(b.z + a.z - 2 * p.z)), po = Math.atan2(b.y - p.y, 8) * 0.75 - 0.06;
     const k = prima ? 1 : 1 - Math.exp(-dt * 2.6); let d = yo - directie; d -= Math.round(d / 6.28318) * 6.28318; directie += d * k; panta += (po - panta) * k;
     // în zonele expuse privirea alunecă singură spre hău, dacă n-ai cerut să te uiți înainte
-    const e = expus(s); if (e <= 0) faraHau = false; spreHau += ((faraHau ? 0 : e) - spreHau) * (prima ? 1 : 1 - Math.exp(-dt * 1.3));
+    const e = Math.min(expus(s), zona(s) ? 1 : 0); if (e <= 0) faraHau = false; spreHau += ((faraHau ? 0 : e) - spreHau) * (prima ? 1 : 1 - Math.exp(-dt * 1.3));
     const talpa = (cota(p.x, p.z) + cota(p.x + p.tx * 0.5, p.z + p.tz * 0.5) + cota(p.x - p.tx * 0.5, p.z - p.tz * 0.5)) / 3, y = talpa + 1.66 + (merge ? Math.sin(s * 4.4) * 0.018 : 0);
     cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch - 0.24 * spreHau, -1.45, 1.45), directie + yaw - (cam.aspect < 1 ? 0.42 : 0.6) * p.sus * spreHau, 0)); prima = false;
     if (Math.hypot(p.x - uita.x, p.z - uita.z) > 9 || ultimLoc < 0) { uita.set(p.x, 0, p.z); ultimLoc = s < 0 ? 0 : s; cod.place(uita); }
@@ -63,11 +64,21 @@ async function porneste() {
   // ---------- ce e pe ecran ----------
   const metri = $("#metri"), alt = $("#alt"), unde = $("#unde"), clipa = $<HTMLAnchorElement>("#clipa"), b = $("#mers"), sv = $("#profil"), glis = $<HTMLInputElement>("#glis"), vb = $("#viteza");
   { const n = 100, y = Array.from({ length: n + 1 }, (_, i) => punct((i / n) * LUNGIME).y), mi = Math.min(...y), ma = Math.max(...y), f = (i: number) => `${i * 4} ${(44 - ((y[i]! - mi) / (ma - mi)) * 36).toFixed(1)}`, l = y.map((_, i) => f(i)).join("L");
-    const cale = `M0 52L${l}L400 52Z`; sv.innerHTML = `<svg viewBox="0 0 400 52" preserveAspectRatio="none" aria-hidden="true"><path d="${cale}" class="tot"/><clipPath id="t"><rect id="tr" width="0" height="52"/></clipPath><path d="${cale}" class="facut" clip-path="url(#t)"/></svg>`; }
+    const cale = `M0 52L${l}L400 52Z`; sv.innerHTML = `<svg viewBox="0 0 400 52" preserveAspectRatio="none" aria-hidden="true"><path d="${cale}" class="tot"/><clipPath id="t"><rect id="tr" width="0" height="52"/></clipPath><path d="${cale}" class="facut" clip-path="url(#t)"/><clipPath id="z">${PERICULOASE.map(([a, b]) => `<rect x="${(a / LUNGIME) * 400}" width="${((b - a) / LUNGIME) * 400}" height="52"/>`).join("")}</clipPath><g clip-path="url(#z)"><path d="${cale}" class="risc"/><path d="${cale}" class="risc facut" clip-path="url(#t)"/></g></svg>`
+      + PERICULOASE.map(([a, b]) => `<svg class="semn" style="left:${((a + b) / 2 / LUNGIME) * 100}%" viewBox="0 0 24 22" aria-hidden="true"><use href="#atentie"/></svg>`).join("") + `<i id="aici"></i>`; }
+  const risc = $("#risc"), aici = $("#aici"), totRisc = PERICULOASE.reduce((n, [a, b]) => n + b - a, 0);
+  /** ce scrie deasupra profilului: ești într-o zonă, urmează una, sau câte sunt cu totul */
+  const avertizare = (m: number) => {
+    const z = zona(m), u = PERICULOASE.find(([a]) => a > m);
+    if (z) return m >= z[1] ? "Zonă periculoasă până aici" : `Zonă periculoasă, încă ${z[1] - m > 10 ? Math.ceil((z[1] - m) / 10) * 10 : z[1] - m} m`;
+    if (u && u[0] - m <= 60) return `Zonă periculoasă peste ${Math.max(5, Math.round((u[0] - m) / 10) * 10)} m`;
+    return `${PERICULOASE.length} zone periculoase, ${totRisc} m din ${LUNGIME}`;
+  };
   const tr = document.querySelector("#tr")!; let scris = "";
   function scrie() {
     const m = clamp(Math.round(s), 0, LUNGIME), a = Math.round(E0 + punct(s).y), l = [...LOCURI].reverse().find((x) => s >= x.s - 6) ?? LOCURI[0]!, t = `${m}|${a}|${l.nume}|${merge}`; if (t === scris) return; scris = t;
-    metri.textContent = `${m} m`; alt.textContent = `${a} m altitudine`; unde.textContent = l.nume; tr.setAttribute("width", String((m / LUNGIME) * 400)); if (document.activeElement !== glis || merge) glis.value = String(m); glis.setAttribute("aria-valuetext", `${m} metri, ${l.nume}`);
+    metri.textContent = `${m} m`; alt.textContent = `${a} m altitudine`; unde.textContent = l.nume; tr.setAttribute("width", String((m / LUNGIME) * 400)); if (document.activeElement !== glis || merge) glis.value = String(m); glis.setAttribute("aria-valuetext", `${m} metri, ${l.nume}${zona(m) ? ", zonă periculoasă" : ""}`);
+    aici.style.left = `${(m / LUNGIME) * 100}%`; const av = avertizare(m); if (risc.textContent !== av) risc.textContent = av; risc.parentElement!.classList.toggle("acum", !!zona(m));
     const sec = secunda(clamp(s, 0, LUNGIME)); clipa.href = `${VIDEO}?t=${sec}`; clipa.textContent = `Vezi în video, ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     b.setAttribute("aria-label", merge ? "Oprește-te" : "Pornește la vale"); b.classList.toggle("on", merge); $("#gata").hidden = s < LUNGIME;
   }
