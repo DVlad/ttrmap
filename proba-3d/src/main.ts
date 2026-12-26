@@ -8,8 +8,9 @@ import { F0, F1, FELIE } from "./felii";
 import { type Cerere, Flux } from "./flux";
 import { blocuri, zare } from "./pamant";
 import { JNEPENI, LANTURI, LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda, VREME } from "./reteta";
+import { harti, stalpiAltfel, tabara } from "./sageti";
 import { steag, turnuri } from "./turnuri";
-import { calca, clamp, E0, expus, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
+import { calca, clamp, E0, expus, FAR, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 for (const e of document.querySelectorAll<HTMLElement>("[data-t]")) e.textContent = String(reteta[e.dataset.t as "nume"]);
@@ -21,7 +22,7 @@ async function porneste() {
   const canvas = $<HTMLCanvasElement>("#c");
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-  const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, 16000), NORI = VREME.nori, CEATA = new THREE.Color(0x9fb8d3).lerp(new THREE.Color(0xaab4c0), NORI);
+  const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, Math.max(16000, FAR.half * 1.6)), NORI = VREME.nori, CEATA = new THREE.Color(0x9fb8d3).lerp(new THREE.Color(0xaab4c0), NORI);
   scena.fog = new THREE.FogExp2(CEATA, LUMINA.ceata);
   const spreSoare = new THREE.Vector3(-0.32, 0.8, 0.5).normalize();
   const soare = new THREE.DirectionalLight(0xfff0d8, 3.7), cer = new THREE.HemisphereLight(0xbfd6f2, LUMINA.deJos, 1.95);
@@ -57,7 +58,7 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); turnuri(lume); colturi(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
+  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); turnuri(lume); colturi(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); stalpiAltfel(lume); harti(lume); tabara(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
   await pas(0.46, JNEPENI < Infinity ? "Plantez jnepenii" : "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
@@ -80,7 +81,7 @@ async function porneste() {
     const q = 1.5, sx = Math.round((p.x + p.tx * 14 * sens) / q) * q, sz = Math.round((p.z + p.tz * 14 * sens) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
     for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r;
     // în pădure soarele ajunge jos mai mult printre frunze
-    const des = smooth(0.25, 0.75, padure(p.x, p.z).des); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45, umbra) * (1 + 0.3 * NORI);
+    const des = smooth(0.25, 0.75, padure(p.x, p.z).des); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45 * (LUMINA.padure ?? 1), umbra) * (1 + 0.3 * NORI);
   }
 
   // ---------- ce e pe ecran ----------
