@@ -1,3 +1,4 @@
+import { laSchimbare, subFoaie } from "./lat";
 import { LngLatBounds, Marker, type Map as Harta } from "maplibre-gl";
 import "./stil.css";
 import "./tema";
@@ -65,7 +66,7 @@ function harta(incadreaza: boolean) {
   if (!incadreaza) return;
   const b = new LngLatBounds();
   for (const p of l) for (const q of p) b.extend([q.lon, q.lat]);
-  h.fitBounds(b, { padding: { top: 40, left: 40, right: 40, bottom: $("#jos").offsetHeight + 24 }, maxZoom: 15, animate: false });
+  h.fitBounds(b, { padding: { top: 40, left: 40, right: 40, bottom: subFoaie($("#jos")) + 24 }, maxZoom: 15, animate: false });
 }
 
 async function intreaba() {
@@ -146,11 +147,12 @@ async function porneste() {
     metoda: "punte", marcaje: new Marcaje([]), puncte: [], cuCabane: true, curbe: true, centru: d ? [d.loc.lon, d.loc.lat] : BALEA, zoom: d ? 11 : 6,
     din: { masive, lume: tari.length > 0, fisier: (nume) => new URL(nume === "romania.pmtiles" ? `./pachete/${nume}` : `./harti/${nume}`, document.baseURI).href },
   });
-  new ResizeObserver(() => document.documentElement.style.setProperty("--jos", `${$("#jos").offsetHeight}px`)).observe($("#jos"));
+  new ResizeObserver(() => document.documentElement.style.setProperty("--jos", `${subFoaie($("#jos"))}px`)).observe($("#jos"));
   await new Promise<void>((ok) => { h.once("style.load", () => ok()); });
   harta(true);
   const vad = () => { if (document.visibilityState === "visible") void tura(); };
   setInterval(vad, INTRE); document.addEventListener("visibilitychange", vad); window.addEventListener("online", vad);
 }
+laSchimbare(() => document.documentElement.style.setProperty("--jos", `${subFoaie($("#jos"))}px`));
 window.addEventListener("hashchange", () => location.reload());
 void porneste().catch(() => { if (d) mesaj("Harta nu pornește. Reîncarcă pagina."); else spune("Pagina nu pornește", "Reîncarcă pagina."); });

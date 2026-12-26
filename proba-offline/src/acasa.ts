@@ -1,3 +1,4 @@
+import { laSchimbare, subFoaie } from "./lat";
 import { LngLatBounds, Marker, type Map as Harta } from "maplibre-gl";
 import "./stil.css";
 import "./tema";
@@ -64,7 +65,7 @@ function harta() {
 function incadreaza(p: readonly Punct[]) {
   const b = new LngLatBounds();
   for (const q of p) b.extend([q.lon, q.lat]);
-  h.fitBounds(b, { padding: { top: 50, left: 40, right: 70, bottom: $("#jos").offsetHeight + 30 }, maxZoom: 14, animate: false });
+  h.fitBounds(b, { padding: { top: 50, left: 40, right: 70, bottom: subFoaie($("#jos")) + 30 }, maxZoom: 14, animate: false });
 }
 
 function inchis(titlu: string, text: string) {
@@ -122,13 +123,14 @@ async function porneste() {
     metoda: "punte", marcaje: new Marcaje([]), puncte: [], cuCabane: true, curbe: true, centru: BALEA, zoom: 6,
     din: { masive, lume: tari.length > 0, fisier: (nume) => new URL(nume === "romania.pmtiles" ? `./pachete/${nume}` : `./harti/${nume}`, document.baseURI).href },
   });
-  new ResizeObserver(() => document.documentElement.style.setProperty("--jos", `${$("#jos").offsetHeight}px`)).observe($("#jos"));
-  $("#b-centru").addEventListener("click", () => { if (viu) h.easeTo({ center: [viu.lon, viu.lat], zoom: Math.max(h.getZoom(), 14), padding: { top: 0, left: 0, right: 0, bottom: $("#jos").offsetHeight } }); });
+  new ResizeObserver(() => document.documentElement.style.setProperty("--jos", `${subFoaie($("#jos"))}px`)).observe($("#jos"));
+  $("#b-centru").addEventListener("click", () => { if (viu) h.easeTo({ center: [viu.lon, viu.lat], zoom: Math.max(h.getZoom(), 14), padding: { top: 0, left: 0, right: 0, bottom: subFoaie($("#jos")) } }); });
   await new Promise<void>((ok) => { h.once("style.load", () => ok()); });
   await tura();
   setInterval(() => { if (document.visibilityState === "visible") void tura(); }, INTRE);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void tura(); });
   window.addEventListener("online", () => void tura());
 }
+laSchimbare(() => document.documentElement.style.setProperty("--jos", `${subFoaie($("#jos"))}px`));
 window.addEventListener("hashchange", () => location.reload());
 void porneste().catch(() => arata("<h1>Harta nu pornește</h1><p>Reîncarcă pagina.</p>"));

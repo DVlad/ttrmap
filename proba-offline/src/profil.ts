@@ -49,7 +49,7 @@ export function profil(r: Raport, aici?: number, semne: readonly Semn[] = []): s
     : `<path ${gros} class="linie" style="stroke:var(--mers)" d="M${cale(l.slice(0, k + 1))}"/><path ${gros} class="linie" style="stroke:var(--text)" d="M${cale(l.slice(k))}"/>${bulina(l[k]![0], l[k]![1], 20, "var(--fond)")}${bulina(l[k]![0], l[k]![1], 13, "var(--coral)")}`;
   return `<svg class="profil" viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" role="img" aria-label="Profil de elevație, ${inauntru(r)}">${desen}
     ${semne.map((s) => `<g class="semn-ev"><path d="M${x(s.la)} ${H}V8" style="stroke:var(--text)" stroke-width="1.5"/><rect x="${x(s.la) - 4}" y="0" width="8" height="10" rx="2" fill="${s.culoare}" style="stroke:var(--text)"/></g>`).join("")}
-    <line class="deget" x1="-99" x2="-99" y1="0" y2="${H}" style="stroke:var(--text)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><p class="citit"><span>${m(r.minim)} – ${m(r.maxim)}</span><span>Trage cu degetul</span></p>`;
+    <line class="deget" x1="-99" x2="-99" y1="0" y2="${H}" style="stroke:var(--text)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><p class="citit"><span>${m(r.minim)} – ${m(r.maxim)}</span><span>${matchMedia("(hover: hover)").matches ? "Treci cu mausul" : "Trage cu degetul"}</span></p>`;
 }
 
 /** Ce e la fracția `f` din drum: „km 14,5, 1.687 m, 6%”. */
@@ -81,7 +81,7 @@ export function orizont(r: Raport, semne: readonly Semn[] = [], scara?: Scara): 
 }
 export const rigla = (r: Raport) => `<div class="rigla"><span>0</span><span>${km(r.lungime / 2)}</span><span>${km(r.lungime)}</span></div>`;
 /** Până atingi profilul, eticheta stă pe locul cel mai înalt. */
-export function atingeOrizontul(gazda: HTMLElement, r: Raport, scara?: Scara) {
+export function atingeOrizontul(gazda: HTMLElement, r: Raport, scara?: Scara, arata: (p: Punct | null) => void = () => {}) {
   const e = gazda.querySelector<HTMLElement>(".orizont"), deget = e?.querySelector<HTMLElement>(".deget"), scris = e?.querySelector<HTMLElement>(".scris");
   if (!e || !deget || !scris) return;
   const l = linia(r, L, SUS, JOS, 220, scara), n = l.length - 1, varf = l.reduce((b, p, i) => (p[1] < l[b]![1] ? i : b), 0);
@@ -91,9 +91,9 @@ export function atingeOrizontul(gazda: HTMLElement, r: Raport, scara?: Scara) {
     deget.style.left = `${Math.min(lat - 10, Math.max(10, x))}px`; deget.style.top = `${y}px`;
     scris.style.left = `${Math.max(12, Math.min(lat - 12 - scris.offsetWidth, x - scris.offsetWidth / 2))}px`; scris.style.top = `${y - 42}px`;
   };
-  const acasa = () => pune(varf / n, `Cel mai sus, ${m(r.maxim)}`), misca = (x: PointerEvent) => { const c = e.getBoundingClientRect(), f = Math.max(0, Math.min(1, (x.clientX - c.left) / c.width)); pune(f, la(r, f).text); };
+  const acasa = () => pune(varf / n, `Cel mai sus, ${m(r.maxim)}`), misca = (x: PointerEvent) => { const c = e.getBoundingClientRect(), f = Math.max(0, Math.min(1, (x.clientX - c.left) / c.width)); const q = la(r, f); pune(f, q.text); arata(q.punct); };
   e.addEventListener("pointerdown", misca);
   e.addEventListener("pointermove", (x) => { if (x.buttons || x.pointerType === "mouse") misca(x); });
-  e.addEventListener("pointerleave", acasa);
+  e.addEventListener("pointerleave", () => { acasa(); arata(null); });
   acasa();
 }

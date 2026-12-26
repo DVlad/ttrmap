@@ -2,6 +2,8 @@
 const ICOANE = {
   harta: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
   trasee: "M6 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 16h6.5a3.5 3.5 0 0 0 0-7H12",
+  ruta: "M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  tinta: "M6 21V4M6 4h11l-3 4 3 4H6",
   oameni: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   jos: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   sus: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
@@ -35,4 +37,7 @@ export const lumina = (l: { text: string; rau: boolean } | null) => (l ? `<p cla
 
 export const FILE = { acasa: ["harta", "Hartă"], trasee: ["trasee", "Trasee"], iesiri: ["oameni", "Ieșiri"], harti: ["jos", "Descărcate"], istoric: ["om", "Tu"] } as const;
 export type Fila = keyof typeof FILE;
-export const meniul = (acum: Fila) => (Object.keys(FILE) as Fila[]).map((k) => `<button data-f="${k}"${k === acum ? ` aria-current="page"` : ""}>${ic(FILE[k][0])}<span>${FILE[k][1]}</span></button>`).join("");
+/** Pe ecran lat încape și planificarea, iar harta se vede mereu, deci prima e căutarea. */
+export const FILE_LATE = { acasa: ["cauta", "Caută"], planifica: ["ruta", "Planifică"], trasee: FILE.trasee, iesiri: FILE.iesiri, harti: FILE.harti, istoric: FILE.istoric } as const;
+export type FilaLata = keyof typeof FILE_LATE;
+export const meniul = (file: Readonly<Record<string, readonly [Icoana, string]>>, acum: string) => Object.entries(file).map(([k, [icoana, nume]]) => `<button data-f="${k}"${k === acum ? ` aria-current="page"` : ""}>${ic(icoana)}<span>${nume}</span></button>`).join("");

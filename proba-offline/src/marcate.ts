@@ -35,6 +35,12 @@ export function marcate(pachete: { id: string; nume: string; semne: PachetMarcaj
   }
   return [...o.values()];
 }
+/** Listele mai multor masive, cu aceeași regulă: din traseul care e în două rămâne partea mai lungă. */
+export function uneste(l: readonly (readonly Marcat[])[]): Marcat[] {
+  const o = new Map<number, Marcat>();
+  for (const t of l.flat()) if ((o.get(t.id)?.lungime ?? 0) < t.lungime) o.set(t.id, t);
+  return [...o.values()];
+}
 
 export type Ordine = "aproape" | "scurte" | "lungi";
 /** Toate cuvintele trebuie să se potrivească, în orice ordine și fără diacritice. */

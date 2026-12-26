@@ -62,6 +62,13 @@ export const BAZA_LUMII = "lume-baza.pmtiles";
 export const areLumea = () => BAZA_LUMII in scrise;
 
 export const instalate = () => puse;
+/** Pe calculator, în browser: harta detaliată se citește de pe site, bucată cu bucată, și fără descărcare. */
+let dePeNet = false;
+export const vedeDePeNet = (da: boolean) => { dePeNet = da && !nativ; };
+/** Masivele cu hartă detaliată: cele descărcate întâi, apoi, cu internet pe calculator, restul din România. */
+export const laIndemana = (): Masiv[] => (dePeNet ? [...puse, ...catalog.masive.filter((m) => !puse.some((x) => x.id === m.id))] : puse);
+/** Se vede doar cu internet. */
+export const doarDePeNet = (id: string) => dePeNet && !peTelefon(id);
 export const peTelefon = (id: string) => puse.some((m) => m.id === id);
 /** Cele din catalog, plus cele de pe telefon pe care catalogul nu le mai are. */
 export function masive(): Masiv[] {
@@ -70,7 +77,7 @@ export function masive(): Masiv[] {
 }
 export const octeti = (m: Masiv) => m.fisiere.reduce((s, f) => s + f.octeti, 0);
 export const inMasiv = (m: Masiv, lon: number, lat: number) => lon > m.bbox[0] && lon < m.bbox[2] && lat > m.bbox[1] && lat < m.bbox[3];
-export const areHarta = (lon: number, lat: number) => puse.some((m) => inMasiv(m, lon, lat));
+export const areHarta = (lon: number, lat: number) => laIndemana().some((m) => inMasiv(m, lon, lat));
 const deLuat = (m: Masiv) => m.fisiere.filter((f) => scrise[f.nume] !== f.sha256);
 export const areVersiuneNoua = (m: Masiv) => peTelefon(m.id) && deLuat(m).length > 0;
 
@@ -225,13 +232,21 @@ async function citeste(metoda: Metoda, nume: string, de: number, cat: number): P
   return r.arrayBuffer();
 }
 
+export const FARA_SEMNAL = "Harta de aici vine de pe internet, iar acum nu ai semnal.";
 /** Un fișier întreg din pachet, de exemplu rețeaua de poteci. */
 export async function citesteTot(nume: string): Promise<ArrayBuffer> {
-  if (!nativ) return inBrowser.get(nume)!.arrayBuffer();
+  if (!nativ) {
+    const b = inBrowser.get(nume);
+    if (b) return b.arrayBuffer();
+    const r = await fetch(`${ADRESA}/${nume}`).catch(() => { throw new Error(FARA_SEMNAL); });
+    if (!r.ok) throw new Error(`Serverul de hărți a răspuns cu ${r.status}.`);
+    return r.arrayBuffer();
+  }
   return dinBase64((await Filesystem.readFile({ path: `${DOSAR}/${nume}`, directory: Directory.Data })).data as string);
 }
 
-export function sursa(metoda: Metoda, nume: string): Source {
+export function sursa(metoda: Metoda, nume: string): Source | string {
+  if (dePeNet && !inBrowser.has(nume)) return `${ADRESA}/${nume}`;
   return {
     getKey: () => nume,
     async getBytes(de, cat): Promise<RangeResponse> {
