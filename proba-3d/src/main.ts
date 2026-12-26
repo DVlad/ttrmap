@@ -1,8 +1,11 @@
 import * as THREE from "three";
-import { arbori, cabana, iarba, lanturi, marcaje, pietre, stanci } from "./decor";
-import { teren, zare } from "./pamant";
+import { apropiate, arbori, cabana, iarba, lanturi, marcaje, pietre, stanci } from "./decor";
+import { colti, marunte, rau } from "./elemente";
+import { F0, F1, FELIE } from "./felii";
+import { type Cerere, Flux } from "./flux";
+import { blocuri, zare } from "./pamant";
 import { LOCURI, LUNGIME, PERICULOASE, reteta, secunda } from "./reteta";
-import { clamp, cota, E0, expus, inLume, lerp, punct, smooth } from "./teren";
+import { calca, clamp, E0, expus, inLume, lerp, padure, punct, smooth } from "./teren";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 for (const e of document.querySelectorAll<HTMLElement>("[data-t]")) e.textContent = String(reteta[e.dataset.t as "nume"]);
@@ -36,51 +39,61 @@ async function porneste() {
 
   const lume = new THREE.Group(), timp = { value: 0 }; scena.add(lume);
   const bara = $("#bara"), spune = $("#spune"), pas = async (k: number, t: string) => { bara.style.width = `${Math.round(k * 100)}%`; spune.textContent = t; await new Promise((f) => setTimeout(f, 0)); };
-  let ultim = performance.now();
-  for (const k of teren(lume)) if (performance.now() - ultim > 60) { await pas(0.05 + k * 0.45, "Așez relieful"); ultim = performance.now(); }
-  await pas(0.52, "Ridic munții din jur"); await zare(lume);
-  await pas(0.6, "Așez stâncile"); stanci(lume);
-  await pas(0.68, "Presar pietrele pe potecă"); pietre(lume);
-  await pas(0.76, "Cresc iarba"); iarba(lume, timp);
-  await pas(0.86, "Prind lanțurile"); lanturi(lume); marcaje(lume); if (reteta.cabana) cabana(lume);
-  await pas(0.92, "Plantez molizii și larițele"); const cod = arbori(); lume.add(cod.group);
+  let s = Number(new URLSearchParams(location.search).get("la")) || -9;
+  const flux = new Flux(), cere = blocuri(lume), pune = { verdeata: iarba(lume, timp), pietre: pietre(lume) };
+  await pas(0.05, "Ridic munții din jur"); const munti = await zare(lume);
+  /** Ce trebuie construit când ești în (x, z): terenul din jur, iarba și pietrele de pe potecă până la vreo 70 m. */
+  const inJur = (x: number, z: number) => {
+    const l: Cerere[] = [...munti, ...cere(x, z)];
+    for (let k = F0; k <= F1; k++) { const p = punct((k + 0.5) * FELIE), d = Math.max(0, Math.hypot(p.x - x, p.z - z) - FELIE / 2); if (d > 66) continue; for (const fel of ["pietre", "verdeata"] as const) l.push({ cheie: `${fel}${k}`, fel, a: [k], d: d + (fel === "pietre" ? 12 : 22), pune: pune[fel] as Cerere["pune"] }); }
+    flux.vrea(l);
+  };
+  { const p = punct(s); inJur(p.x, p.z); }
+  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); colti(lume); }], ["Dau drumul la apă", () => rau(lume, timp)], ["Prind lanțurile", () => lanturi(lume)], ["Pun marcajele", () => { marcaje(lume); marunte(lume); if (reteta.cabana) cabana(lume); }]];
+  for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
+  await pas(0.46, "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
+  const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
   await pas(0.98, "Gata imediat");
 
   // ---------- mersul ----------
-  const VITEZE = [1.3, 2.6, 5.2]; let s = Number(new URLSearchParams(location.search).get("la")) || -9, viteza = 0, merge = false, yaw = innerWidth < innerHeight ? -1.9 : -2.2, pitch = 0.08, ultimLoc = -1e3, tinta: number | null = null;
-  const taste = new Set<string>(), apropiate = lume.userData.apropiate as [THREE.Mesh, number][], uita = new THREE.Vector3(), aEuler = new THREE.Euler(0, 0, 0, "YXZ");
+  const VITEZE = [1.3, 2.6, 5.2]; let viteza = 0, merge = false, yaw = innerWidth < innerHeight ? -1.9 : -2.2, pitch = 0.08, ultimLoc = -1e3, tinta: number | null = null;
+  const taste = new Set<string>(), departe = apropiate(lume).map(([m, raza]) => { m.updateMatrixWorld(); const b = (m instanceof THREE.InstancedMesh ? m.boundingSphere! : (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!))).clone().applyMatrix4(m.matrixWorld); return { m, c: b.center, r: raza + b.radius }; }), uita = new THREE.Vector3(), aEuler = new THREE.Euler(0, 0, 0, "YXZ");
   if (s > 0) yaw = pitch = 0; // continui de unde ai rămas: privești înainte
   const zona = (m: number) => PERICULOASE.find(([a, b]) => m >= a && m <= b);
-  let directie = 0, panta = 0, prima = true, spreHau = 0, faraHau = false;
+  let directie = 0, panta = 0, prima = true, spreHau = 0, faraHau = false, umbra = 0;
   function aseaza(dt: number) {
     const p = punct(s), a = punct(s + 3), b = punct(s + 8), yo = Math.atan2(-(b.x + a.x - 2 * p.x), -(b.z + a.z - 2 * p.z)), po = Math.atan2(b.y - p.y, 8) * 0.75 - 0.06;
     const k = prima ? 1 : 1 - Math.exp(-dt * 2.6); let d = yo - directie; d -= Math.round(d / 6.28318) * 6.28318; directie += d * k; panta += (po - panta) * k;
     // în zonele expuse privirea alunecă singură spre hău, dacă n-ai cerut să te uiți înainte
     const e = Math.min(expus(s), zona(s) ? 1 : 0); if (e <= 0) faraHau = false; spreHau += ((faraHau ? 0 : e) - spreHau) * (prima ? 1 : 1 - Math.exp(-dt * 1.3));
-    const talpa = (cota(p.x, p.z) + cota(p.x + p.tx * 0.5, p.z + p.tz * 0.5) + cota(p.x - p.tx * 0.5, p.z - p.tz * 0.5)) / 3, y = talpa + 1.66 + (merge ? Math.sin(s * 4.4) * 0.018 : 0);
+    const talpa = (calca(p.x, p.z) + calca(p.x + p.tx * 0.5, p.z + p.tz * 0.5) + calca(p.x - p.tx * 0.5, p.z - p.tz * 0.5)) / 3, y = talpa + 1.66 + (merge ? Math.sin(s * 4.4) * 0.018 : 0);
     cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch - 0.24 * spreHau, -1.45, 1.45), directie + yaw - (cam.aspect < 1 ? 0.42 : 0.6) * p.sus * spreHau, 0)); prima = false;
-    if (Math.hypot(p.x - uita.x, p.z - uita.z) > 9 || ultimLoc < 0) { uita.set(p.x, 0, p.z); ultimLoc = s < 0 ? 0 : s; cod.place(uita); }
+    if (Math.hypot(p.x - uita.x, p.z - uita.z) > 9 || ultimLoc < 0) { uita.set(p.x, 0, p.z); ultimLoc = s < 0 ? 0 : s; cod.place(uita); inJur(p.x, p.z); }
     const q = 1.5, sx = Math.round((p.x + p.tx * 14) / q) * q, sz = Math.round((p.z + p.tz * 14) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
-    for (const [m, raza] of apropiate) { const c = m instanceof THREE.InstancedMesh ? m.boundingSphere! : m.geometry.boundingSphere!; m.visible = c.center.distanceTo(cam.position) < raza + c.radius; }
+    for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r;
+    // în pădure soarele ajunge jos mai mult printre frunze
+    const des = smooth(0.25, 0.75, padure(p.x, p.z).des); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra); cer.intensity = lerp(1.95, 1.45, umbra);
   }
 
   // ---------- ce e pe ecran ----------
-  const metri = $("#metri"), alt = $("#alt"), unde = $("#unde"), clipa = $<HTMLAnchorElement>("#clipa"), b = $("#mers"), sv = $("#profil"), glis = $<HTMLInputElement>("#glis"), vb = $("#viteza");
-  { const n = 100, y = Array.from({ length: n + 1 }, (_, i) => punct((i / n) * LUNGIME).y), mi = Math.min(...y), ma = Math.max(...y), f = (i: number) => `${i * 4} ${(44 - ((y[i]! - mi) / (ma - mi)) * 36).toFixed(1)}`, l = y.map((_, i) => f(i)).join("L");
+  const metri = $("#metri"), sari = $("#sari"), alt = $("#alt"), unde = $("#unde"), clipa = $<HTMLAnchorElement>("#clipa"), b = $("#mers"), sv = $("#profil"), glis = $<HTMLInputElement>("#glis"), vb = $("#viteza"); glis.max = String(LUNGIME);
+  { const n = 200, y = Array.from({ length: n + 1 }, (_, i) => punct((i / n) * LUNGIME).y), mi = Math.min(...y), ma = Math.max(...y), f = (i: number) => `${i * 2} ${(44 - ((y[i]! - mi) / (ma - mi)) * 36).toFixed(1)}`, l = y.map((_, i) => f(i)).join("L");
     const cale = `M0 52L${l}L400 52Z`; sv.innerHTML = `<svg viewBox="0 0 400 52" preserveAspectRatio="none" aria-hidden="true"><path d="${cale}" class="tot"/><clipPath id="t"><rect id="tr" width="0" height="52"/></clipPath><path d="${cale}" class="facut" clip-path="url(#t)"/><clipPath id="z">${PERICULOASE.map(([a, b]) => `<rect x="${(a / LUNGIME) * 400}" width="${((b - a) / LUNGIME) * 400}" height="52"/>`).join("")}</clipPath><g clip-path="url(#z)"><path d="${cale}" class="risc"/><path d="${cale}" class="risc facut" clip-path="url(#t)"/></g></svg>`
       + PERICULOASE.map(([a, b]) => `<svg class="semn" style="left:${((a + b) / 2 / LUNGIME) * 100}%" viewBox="0 0 24 22" aria-hidden="true"><use href="#atentie"/></svg>`).join("") + `<i id="aici"></i>`; }
   const risc = $("#risc"), aici = $("#aici"), totRisc = PERICULOASE.reduce((n, [a, b]) => n + b - a, 0);
+  const metriRo = (m: number) => `${m >= 1000 ? `${Math.floor(m / 1000)}.${String(m % 1000).padStart(3, "0")}` : m} m`;
   /** ce scrie deasupra profilului: ești într-o zonă, urmează una, sau câte sunt cu totul */
   const avertizare = (m: number) => {
     const z = zona(m), u = PERICULOASE.find(([a]) => a > m);
     if (z) return m >= z[1] ? "Zonă periculoasă până aici" : `Zonă periculoasă, încă ${z[1] - m > 10 ? Math.ceil((z[1] - m) / 10) * 10 : z[1] - m} m`;
     if (u && u[0] - m <= 60) return `Zonă periculoasă peste ${Math.max(5, Math.round((u[0] - m) / 10) * 10)} m`;
-    return `${PERICULOASE.length} zone periculoase, ${totRisc} m din ${LUNGIME}`;
+    if (u) return `Zonă periculoasă peste ${metriRo(Math.round((u[0] - m) / 10) * 10)}`;
+    return `${PERICULOASE.length} zone periculoase, ${metriRo(totRisc)} din ${metriRo(LUNGIME)}`;
   };
   const tr = document.querySelector("#tr")!; let scris = "";
   function scrie() {
     const m = clamp(Math.round(s), 0, LUNGIME), a = Math.round(E0 + punct(s).y), l = [...LOCURI].reverse().find((x) => s >= x.s - 6) ?? LOCURI[0]!, t = `${m}|${a}|${l.nume}|${merge}`; if (t === scris) return; scris = t;
-    metri.textContent = `${m} m`; alt.textContent = `${a} m altitudine`; unde.textContent = l.nume; tr.setAttribute("width", String((m / LUNGIME) * 400)); if (document.activeElement !== glis || merge) glis.value = String(m); glis.setAttribute("aria-valuetext", `${m} metri, ${l.nume}${zona(m) ? ", zonă periculoasă" : ""}`);
+    metri.textContent = metriRo(m); alt.textContent = `${metriRo(a)} altitudine`; sari.hidden = !PERICULOASE.some(([z]) => z - 8 > m); unde.textContent = l.nume; tr.setAttribute("width", String((m / LUNGIME) * 400)); if (document.activeElement !== glis || merge) glis.value = String(m); glis.setAttribute("aria-valuetext", `${m} metri, ${l.nume}${zona(m) ? ", zonă periculoasă" : ""}`);
     aici.style.left = `${(m / LUNGIME) * 100}%`; const av = avertizare(m); if (risc.textContent !== av) risc.textContent = av; risc.parentElement!.classList.toggle("acum", !!zona(m));
     const sec = secunda(clamp(s, 0, LUNGIME)); clipa.href = `${reteta.video}?t=${sec}`; clipa.textContent = `Vezi în video, ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     b.setAttribute("aria-label", merge ? "Oprește-te" : "Pornește la vale"); b.classList.toggle("on", merge); $("#gata").hidden = s < LUNGIME;
@@ -89,6 +102,7 @@ async function porneste() {
   b.onclick = () => porneste_(!merge);
   vb.onclick = () => { viteza = (viteza + 1) % VITEZE.length; vb.textContent = `${[1, 2, 4][viteza]}×`; vb.setAttribute("aria-label", `Viteza ${[1, 2, 4][viteza]}×`); };
   glis.oninput = () => { tinta = +glis.value; }; $("#iar").onclick = () => { s = -9; yaw = innerWidth < innerHeight ? -1.9 : -2.2; pitch = 0.08; prima = true; porneste_(true); };
+  sari.onclick = () => { const u = PERICULOASE.find(([z]) => z - 8 > s); if (u) { tinta = Math.max(0, u[0] - 6); yaw = pitch = 0; } };
   $("#drept").onclick = () => { yaw = pitch = 0; faraHau = true; };
   let atins: { x: number; y: number; id: number } | null = null;
   canvas.onpointerdown = (e) => { atins = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); };
@@ -112,8 +126,10 @@ async function porneste() {
   }
 
   // ---------- desenul ----------
+  const val = $("#val"); // până se construiește locul în care ai sărit
   let dpr = Math.min(devicePixelRatio, 1.75);
-  const marime = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(dpr); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 74 : 58; cam.updateProjectionMatrix(); }; marime(); addEventListener("resize", marime);
+  const marime = () => { const w = innerWidth, h = innerHeight; r.setPixelRatio(dpr); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 74 : 58; cam.updateProjectionMatrix(); }; marime();
+  const redim = () => { marime(); r.render(scena, cam); }; addEventListener("resize", redim); // schimbarea mărimii golește imaginea: o desenează pe loc
   const cadru = (dt: number) => {
     const inainte = taste.has("KeyW") || taste.has("ArrowUp"), inapoi = taste.has("KeyS") || taste.has("ArrowDown"); let v = merge || inainte ? VITEZE[viteza]! : 0; if (inapoi) v = -VITEZE[viteza]!;
     if (taste.has("ArrowLeft") || taste.has("KeyA")) yaw += dt * 1.4; if (taste.has("ArrowRight") || taste.has("KeyD")) yaw -= dt * 1.4;
@@ -121,15 +137,24 @@ async function porneste() {
     s = clamp(s + v * dt, -9, LUNGIME); if (s >= LUNGIME) merge = false;
     // la început privești cabana și valea; după primii pași, poteca
     if (merge && !atins && s < 6) { const k = Math.exp(-dt * 1.1); yaw *= k; pitch *= k; }
+    flux.pas(); { const [a, b] = flux.stare(24); val.classList.toggle("da", a < b); }
     timp.value += dt; (bolta.material as THREE.ShaderMaterial).uniforms.uT!.value = timp.value; aseaza(dt); scrie(); spuneHartii(performance.now()); r.render(scena, cam);
   };
-  if (proba) { Object.assign(globalThis, { __cadru: (la: number, y = 0, p = 0) => { s = la; yaw = y; pitch = p; prima = true; ultimLoc = -1; cadru(0.016); return r.info.render; } }); }
+  if (proba) { Object.assign(globalThis, { __cadru: async (la: number, y = 0, p = 0) => { s = la; yaw = y; pitch = p; prima = true; ultimLoc = -1; cadru(0.016); for (let [a, b] = flux.stare(); a < b; [a, b] = flux.stare()) { flux.pas(40); await new Promise((f) => setTimeout(f, 20)); } prima = true; cadru(0.016); return r.info.render; } }); }
   aseaza(0); await r.compileAsync(scena, cam).catch(() => {}); $("#incarca").classList.add("dus"); document.body.classList.add("gata"); laGazda({ fel: "gata" });
   if (proba) { cadru(0.016); return; }
-  // câte cadre merg: dacă telefonul nu ține, scade întâi rezoluția
-  let t0 = performance.now(), n = 0, de = t0;
-  r.setAnimationLoop((t) => { const dt = Math.min(0.1, Math.max(0, (t - t0) / 1000)); t0 = t; cadru(dt); if (++n === 90) { const ms = (t - de) / n; if (ms > 24 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.85); marime(); } $("#fps").textContent = `${Math.round(1000 / ms)} cadre/s`; n = 0; de = t; } });
-  document.addEventListener("visibilitychange", () => { t0 = de = performance.now(); n = 0; });
+  // Câte cadre merg: dacă telefonul nu ține, scade întâi rezoluția. Cât stai pe loc, desenează mai rar: cruță bateria și lasă
+  // butoanele și harta să răspundă și pe un calculator lent.
+  let t0 = performance.now(), n = 0, suma = 0, costul = 16, desenat = false, miscat = t0, stare = "";
+  r.setAnimationLoop((t) => {
+    const trecut = Math.max(0, t - t0), [a, b] = flux.stare(24), acum = `${s.toFixed(2)}|${yaw.toFixed(3)}|${pitch.toFixed(3)}|${a < b}`;
+    if (desenat) { costul += (Math.min(trecut, 3000) - costul) * 0.2; suma += trecut; n++; desenat = false; }
+    if (merge || atins || tinta !== null || taste.size || a < b || acum !== stare) { stare = acum; miscat = t; }
+    if (t - miscat > 700 && trecut < Math.max(30, costul * 2.5)) return;
+    t0 = t; desenat = true; cadru(Math.min(0.1, trecut / 1000));
+    if (n >= 90) { const ms = suma / n; if (ms > 24 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.85); redim(); } $("#fps").textContent = `${Math.round(1000 / ms)} cadre/s`; n = suma = 0; }
+  });
+  document.addEventListener("visibilitychange", () => { t0 = performance.now(); n = suma = 0; desenat = false; });
 }
 void smooth;
 porneste().catch((e) => { console.error(e); $("#spune").textContent = "Nu am putut porni scena 3D pe telefonul sau browserul ăsta. " + (e instanceof Error ? e.message : ""); });

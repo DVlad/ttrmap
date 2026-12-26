@@ -7,12 +7,16 @@ import { gzipSync } from "node:zlib";
 import path from "node:path";
 const aici = import.meta.dirname, [builder, pachete] = process.argv.slice(2, 4).map((p) => path.resolve(p)), [fel, id, iesire] = process.argv.slice(4);
 const { build } = createRequire(path.join(pachete, "x.js"))("esbuild"), kb = (t) => `${Math.round(t.length / 1000)} KB, comprimat ${Math.round(gzipSync(t, { level: 9 }).length / 1000)} KB`;
+const aliasuri = { "@": path.join(builder, "src"), "three/addons": path.join(pachete, "node_modules/three/examples/jsm"), three: path.join(pachete, "node_modules/three") };
 const comun = { bundle: true, minify: true, write: false, format: "esm", target: "es2022", logLevel: "warning" };
+/** Lucrătorul merge în motor ca text: motorul îl pornește după ce are traseul. */
+async function lucrator() { const r = await build({ ...comun, format: "iife", entryPoints: [path.join(aici, "src/lucrator.ts")], alias: aliasuri }); return r.outputFiles[0].text; }
 async function motor() {
+  const fir = await lucrator();
   const r = await build({ ...comun, entryPoints: [path.join(aici, "src/main.ts")], define: { "import.meta.url": '""', "import.meta.env.DEV": "false" },
-    alias: { "@": path.join(builder, "src"), "three/addons": path.join(pachete, "node_modules/three/examples/jsm"), three: path.join(pachete, "node_modules/three") },
+    alias: aliasuri,
     // Lumile din builder vin legate de copaci și iarbă, dar aici nu se deschid: datele lor rămân afară.
-    plugins: [{ name: "fara-alte-locuri", setup(b) { b.onLoad({ filter: /three[\\/]data[\\/]\w+Near\.ts$/ }, async (a) => ({ contents: readFileSync(a.path, "utf8").replace(/(["'`])[A-Za-z0-9+/=]{400,}\1/g, '""'), loader: "ts" })); } }] });
+    plugins: [{ name: "lucrator", setup(b) { b.onResolve({ filter: /^virtual:lucrator$/ }, () => ({ path: "lucrator", namespace: "virtual" })); b.onLoad({ filter: /.*/, namespace: "virtual" }, () => ({ contents: fir, loader: "text" })); } }, { name: "fara-alte-locuri", setup(b) { b.onLoad({ filter: /three[\\/]data[\\/]\w+Near\.ts$/ }, async (a) => ({ contents: readFileSync(a.path, "utf8").replace(/(["'`])[A-Za-z0-9+/=]{400,}\1/g, '""'), loader: "ts" })); } }] });
   return r.outputFiles[0].text;
 }
 async function traseul(nume) {

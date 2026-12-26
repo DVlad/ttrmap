@@ -27,7 +27,7 @@ import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
 import { cautaLocuri, cheiaLocului, coordonate, locuriDin, NUME, type Loc, type NumeBrute } from "./nume";
 import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, dinTara, FARA_SEMNAL, hartiLa, iaCatalog, iaTara, inMasiv, instalate, laIndemana, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, tari, vedeDePeNet, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
-import { arataPlimbari, culorile, ePericulos, metriPericulosi, metrulDe, numeleDe, pePotecaAsta, plimba, plimbari, semnStart, ultimulStart, type Deschisa, type Plimbare } from "./plimbare";
+import { arataPlimbari, culorile, cuM, ePericulos, metriPericulosi, loculDe, metrulDe, numeleDe, pePotecaAsta, plimba, plimbari, semnStart, ultimulStart, type Deschisa, type Plimbare } from "./plimbare";
 import { cautaPuncte, FELURI, peDrum, puncte as facePuncte, type PunctBrut, type PunctMunte } from "./puncte";
 import { atingeOrizontul, atingeProfil, durata, km, m, orizont, profil, rigla, type Scara } from "./profil";
 import { PANTE, raport, type Raport } from "./raport";
@@ -1323,21 +1323,26 @@ let alege3d: (m: number) => void = () => {};
 function vedePlimbarea(p: Plimbare, de?: number) {
   const z = p.periculoase.length, max = ultimulStart(p);
   start3d?.scoate(); start3d = null;
-  deschide({ pas: "punct" }, `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z} zone periculoase, cu galben: ${metriPericulosi(p)} m din ${p.lungime}.</p>
+  deschide({ pas: "punct" }, `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}.</p>
     <label class="start" for="start3d"><span>Start</span><b></b></label>
     <input type="range" id="start3d" min="0" max="${max}" step="1" style="--bara:${culorile(p)}">
+    <div class="pasi3d"><button data-f="pas3d" data-v="-10" aria-label="Cu 10 m mai sus">−10 m</button><button data-f="pas3d" data-v="10" aria-label="Cu 10 m mai jos">+10 m</button><button data-f="pas3d" data-v="zona">${ic("atentie")}Zona următoare</button></div>
     <p class="nota">Sau apasă direct pe traseu, pe hartă.</p>
     <div class="rand"><button class="tare" data-f="plimba" data-v="${p.id}"></button></div>
     <p class="nota">Făcută după un video și după relief. Adâncimile sunt puse din ochi: nu e pentru orientare pe munte.</p>`);
   const bara = $<HTMLInputElement>("#start3d");
   const pune = (m: number) => {
     porneste3d.set(p.id, m); bara.value = String(m);
-    const loc = `${m} m, ${numeleDe(p, m)}`, rau = ePericulos(p, m);
+    const loc = `${cuM(m)}, ${numeleDe(p, m)}`, rau = ePericulos(p, m);
     $("#jos .start b").innerHTML = `${rau ? ic("atentie") : ""}${esc(loc)}`; bara.setAttribute("aria-valuetext", rau ? `${loc}, zonă periculoasă` : loc);
-    $("#jos [data-f=plimba]").textContent = m ? `Pornește de la ${m} m` : "Pornește de la început";
+    $("#jos [data-f=plimba]").textContent = m ? `Pornește de la ${cuM(m)}` : "Pornește de la început";
+    $<HTMLButtonElement>("#jos [data-v=zona]").disabled = !p.periculoase.some(([a]) => a - 5 > m);
   };
   const s = start3d = semnStart(h, p, pune), la = (m: number) => { m = Math.max(0, Math.min(max, m)); s.pune(m); pune(m); };
-  bara.addEventListener("input", () => la(Number(bara.value)));
+  // Traseul e lung: dacă startul iese de pe harta care se vede, harta vine după el.
+  const vezi = () => { const c = loculDe(p, porneste3d.get(p.id) ?? 0), q = h.project(c), e = h.getCanvas(); if (q.x < 40 || q.x > e.clientWidth - 40 || q.y < 100 || q.y > e.clientHeight - inaltJos() - 20) h.easeTo({ center: c, padding: { top: 90, left: 0, right: 0, bottom: inaltJos() }, duration: 400 }); };
+  bara.addEventListener("input", () => { la(Number(bara.value)); vezi(); });
+  fapte.pas3d = (v) => { const m = porneste3d.get(p.id) ?? 0, z = p.periculoase.find(([a]) => a - 5 > m); la(v === "zona" ? (z ? z[0] - 5 : m) : m + Number(v)); vezi(); };
   alege3d = la; la(de ?? porneste3d.get(p.id) ?? 0);
 }
 /** Pe fișa unui traseu: bucata lui care se vede și în 3D. */

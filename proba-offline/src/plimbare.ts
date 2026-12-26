@@ -22,6 +22,8 @@ export function metrulDe(p: Plimbare, lon: number, lat: number): { m: number; d:
   for (let i = 0; i + 1 < p.linie.length; i++) { const { t, d } = peSegment(lon, lat, pct(p.linie[i]!), pct(p.linie[i + 1]!)); if (d < bun.d) bun = { m: Math.round((i + t) * p.pas), d }; }
   return bun;
 }
+/** 1.234 m, la fel ca în pagina 3D. */
+export const cuM = (m: number) => `${m < 1000 ? m : `${Math.floor(m / 1000)}.${String(m % 1000).padStart(3, "0")}`} m`;
 /** De la ultimii metri nu mai ai unde merge. */
 export const ultimulStart = (p: Plimbare) => p.lungime - 10;
 /** Cum se cheamă locul de la un metru, la fel ca în pagina 3D. */
@@ -34,7 +36,7 @@ export const culorile = (p: Plimbare) => { const max = ultimulStart(p), la = (m:
 export function semnStart(h: Harta, p: Plimbare, schimba: (m: number) => void) {
   const e = document.createElement("div"); e.className = "semn-3d start-3d";
   const s = new Marker({ element: e, anchor: "bottom", draggable: true }).setLngLat(p.linie[0]!).addTo(h);
-  const pune = (m: number) => { e.textContent = `Start ${m} m`; s.setLngLat(loculDe(p, m)); };
+  const pune = (m: number) => { e.textContent = `Start ${cuM(m)}`; s.setLngLat(loculDe(p, m)); };
   s.on("drag", () => { const q = s.getLngLat(), m = Math.min(ultimulStart(p), metrulDe(p, q.lng, q.lat).m); pune(m); schimba(m); });
   document.documentElement.classList.add("alege-start");
   return { p, pune, scoate() { s.remove(); document.documentElement.classList.remove("alege-start"); } };

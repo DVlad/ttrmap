@@ -31,7 +31,7 @@ schimba("android/app/src/main/AndroidManifest.xml", `android:host="cont"`, "    
 // Fără asta, de la Android 11 încolo aplicația nu vede vocea telefonului.
 schimba("android/app/src/main/AndroidManifest.xml", "TTS_SERVICE", "</manifest>",
   `    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>`);
-const VERSIUNE = "versionCode 33";
+const VERSIUNE = "versionCode 34";
 schimba("android/app/build.gradle", VERSIUNE, /versionCode \d+/, VERSIUNE);
 // Build release, semnat cu cheia de debug: e doar o probă, nu ajunge în magazin.
 schimba("android/app/build.gradle", "signingConfig signingConfigs.debug", "        release {\n", "        release {\n            signingConfig signingConfigs.debug\n");

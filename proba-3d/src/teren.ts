@@ -1,14 +1,15 @@
 // Terenul: relieful Copernicus (30 m) netezit, adus la cota potecii și tăiat după ea, plus denivelările mici inventate.
-import { bucata, HAURI, PERETI as ZIDURI } from "./reteta";
+import { bucata, CODRU, FETE, HAURI, PERETI as ZIDURI, SUS } from "./reteta";
 import { traseu as date } from "./traseu";
 
-const oct = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
+const octeti = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }, oct = (b: string) => new Int16Array(octeti(b).buffer);
 export const E0 = date.e0;
 /** Din metrii scenei în [lon, lat]. */
 export const inLume = (x: number, z: number): [number, number] => [date.origine[0] + x / (111320 * Math.cos((date.origine[1] * Math.PI) / 180)), date.origine[1] - z / 111320];
 export const SAT = { departe: `data:image/jpeg;base64,${date.satF}`, aproape: `data:image/jpeg;base64,${date.satN}` };
 export const FAR = { half: date.far.half, n: date.far.n, cx: date.far.cx, h: Float32Array.from(oct(date.far.d), (v) => v / 4) };
-const near = { half: date.near.half, n: date.near.n, h: Float32Array.from(oct(date.near.d), (v) => v / 10) };
+/** Dreptunghiul cu relief mai fin și cu detalii; în afara lui rămân doar munții de departe. */
+export const NEAR = { ...date.near, x1: date.near.x0 + (date.near.nx - 1) * date.near.pas, z1: date.near.z0 + (date.near.nz - 1) * date.near.pas, h: Float32Array.from(oct(date.near.d), (v) => v / 10) };
 export const COPACI = (() => { const a = oct(date.copaci); return Array.from({ length: a.length / 3 }, (_, i) => ({ x: a[i * 3]! / 10, z: a[i * 3 + 1]! / 10, h: a[i * 3 + 2]! / 10 })); })();
 
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -21,14 +22,25 @@ export function zgomot(x: number, y: number) {
 }
 export const fbm = (x: number, y: number, n = 4) => { let s = 0, a = 0.5, k = 1; for (let i = 0; i < n; i++) { s += a * zgomot(x * k + i * 17.3, y * k - i * 9.1); a *= 0.5; k *= 2.03; } return s; };
 
-function retea(g: { half: number; n: number; h: Float32Array }, x: number, z: number, cx = 0) {
-  const p = ((x - cx + g.half) / (2 * g.half)) * (g.n - 1), q = ((z + g.half) / (2 * g.half)) * (g.n - 1);
-  const i = clamp(Math.floor(p), 1, g.n - 3), j = clamp(Math.floor(q), 1, g.n - 3), f = clamp(p - i, 0, 1), k = clamp(q - j, 0, 1);
+/** Grilă cu treceri rotunde; `p`, `q` = locul în celule. */
+function retea(h: Float32Array, nx: number, nz: number, p: number, q: number) {
+  const i = clamp(Math.floor(p), 1, nx - 3), j = clamp(Math.floor(q), 1, nz - 3), f = clamp(p - i, 0, 1), k = clamp(q - j, 0, 1);
   const c = (a: number, b: number, d: number, e: number, t: number) => b + 0.5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
-  const r = (m: number) => { const o = (j + m) * g.n + i; return c(g.h[o - 1]!, g.h[o]!, g.h[o + 1]!, g.h[o + 2]!, f); };
+  const r = (m: number) => { const o = (j + m) * nx + i; return c(h[o - 1]!, h[o]!, h[o + 1]!, h[o + 2]!, f); };
   return c(r(-1), r(0), r(1), r(2), k);
 }
-export const departe = (x: number, z: number) => retea(FAR, x, z, FAR.cx);
+const FP = (2 * FAR.half) / (FAR.n - 1), relief = (x: number, z: number) => retea(NEAR.h, NEAR.nx, NEAR.nz, (x - NEAR.x0) / NEAR.pas, (z - NEAR.z0) / NEAR.pas);
+export const departe = (x: number, z: number) => retea(FAR.h, FAR.n, FAR.n, (x - FAR.cx + FAR.half) / FP, (z + FAR.half) / FP);
+
+/** Cât de deasă (0–1) și cât de înaltă (m) e pădurea într-un loc, din harta coroanelor. */
+const COR = { ...date.coroane, a: octeti(date.coroane.d) };
+export function padure(x: number, z: number): { des: number; h: number } {
+  const p = clamp((x - COR.x0) / COR.pas - 0.5, 0, COR.nx - 1.001), q = clamp((z - COR.z0) / COR.pas - 0.5, 0, COR.nz - 1.001), i = p | 0, j = q | 0, f = p - i, g = q - j; let des = 0, h = 0;
+  for (const [a, b, w] of [[0, 0, (1 - f) * (1 - g)], [1, 0, f * (1 - g)], [0, 1, (1 - f) * g], [1, 1, f * g]] as const) { const v = COR.a[(j + b) * COR.nx + i + a]!, d = ((v & 15) / 15) * w; des += d; h += (v >> 4) * 2 * d; }
+  return { des, h: des ? h / des : 0 };
+}
+/** Cât fag e în pădure la altitudinea `y`: sus larițe și molizi, la mijloc făget, jos iar amestecat. */
+export const fag = (y: number) => smooth(-425, -500, y) * (1 - 0.55 * smooth(-745, -830, y));
 
 // ---------- poteca ----------
 export interface Punct { x: number; y: number; z: number; tx: number; tz: number; /** +1 dacă muntele e pe stânga mersului */ sus: number }
@@ -44,8 +56,8 @@ const PUNCTE: Punct[] = [];
   }
   PUNCTE.forEach((p, i) => { const a = PUNCTE[Math.max(0, i - 3)]!, b = PUNCTE[Math.min(PUNCTE.length - 1, i + 3)]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1; p.tx = (b.x - a.x) / l; p.tz = (b.z - a.z) / l; });
   // muntele e la stânga (nord) la dus, la dreapta pe bucata care se întoarce
-  const st = PUNCTE.map((p) => { const d = 14; return retea(near, p.x + p.tz * d, p.z - p.tx * d) - retea(near, p.x - p.tz * d, p.z + p.tx * d); });
-  PUNCTE.forEach((p, i) => { let m = 0; for (let k = Math.max(0, i - 16); k <= Math.min(st.length - 1, i + 16); k++) m += st[k]!; p.sus = m >= 0 ? 1 : -1; });
+  const st = PUNCTE.map((p) => { const d = 14; return relief(p.x + p.tz * d, p.z - p.tx * d) - relief(p.x - p.tz * d, p.z + p.tx * d); });
+  PUNCTE.forEach((p, i) => { let m = 0; for (let k = Math.max(0, i - 16); k <= Math.min(st.length - 1, i + 16); k++) m += st[k]!; const s = S_MIN + i * PAS; p.sus = SUS.find(([a, b]) => s >= a && s <= b)?.[2] ?? (m >= 0 ? 1 : -1); });
 }
 export const S_MAX = S_MIN + (PUNCTE.length - 1) * PAS;
 export function punct(s: number): Punct {
@@ -53,7 +65,9 @@ export function punct(s: number): Punct {
   return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), tx: lerp(a.tx, b.tx, k), tz: lerp(a.tz, b.tz, k), sus: k < 0.5 ? a.sus : b.sus };
 }
 /** Un loc lângă potecă: `lat` metri spre munte (+) sau spre vale (−). */
-export function langa(s: number, lat: number) { const p = punct(s), k = lat * p.sus; return { x: p.x + p.tz * k, z: p.z - p.tx * k, p }; }
+export function langa(s: number, lat: number) { const p = punct(s); return stanga(s, lat * p.sus, p); }
+/** Un loc lângă potecă: `lat` metri la stânga mersului (+) sau la dreapta (−). */
+export function stanga(s: number, lat: number, p = punct(s)) { return { x: p.x + p.tz * lat, z: p.z - p.tx * lat, p }; }
 
 const CEL = 8, grila = new Map<number, number[]>(), cheie = (i: number, j: number) => i * 4096 + j;
 PUNCTE.forEach((p, i) => { const k = cheie(Math.floor(p.x / CEL), Math.floor(p.z / CEL)); grila.get(k)?.push(i) ?? grila.set(k, [i]); });
@@ -66,111 +80,186 @@ export function aproape(x: number, z: number): { d: number; s: number; lat: numb
   return { d, s: S_MIN + bun * PAS + clamp(along, -PAS / 2, PAS / 2), lat, y: p.y };
 }
 
-/** Ca `aproape`, dar oricât de departe și mai din topor (din 4 în 4 m). */
-const RARE = PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((_, i) => i % 8 === 0);
-function depanat(x: number, z: number) { let bun = RARE[0]!, d2 = 1e12; for (const q of RARE) { const e = (q.p.x - x) ** 2 + (q.p.z - z) ** 2; if (e < d2) { d2 = e; bun = q; } } const { p } = bun; return { d: Math.sqrt(d2), s: bun.s, lat: ((x - p.x) * p.tz - (z - p.z) * p.tx) * p.sus }; }
+/** Ca `aproape`, dar mai din topor (din 4 în 4 m) și până la 96 m; mai departe, null. */
+const RARE = PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((_, i) => i % 8 === 0), CR = 48, grilaR = new Map<number, typeof RARE>();
+for (const q of RARE) { const k = cheie(Math.floor(q.p.x / CR), Math.floor(q.p.z / CR)); grilaR.get(k)?.push(q) ?? grilaR.set(k, [q]); }
+function depanat(x: number, z: number) {
+  let bun: (typeof RARE)[number] | null = null, d2 = 96 * 96; const ci = Math.floor(x / CR), cj = Math.floor(z / CR);
+  for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) for (const q of grilaR.get(cheie(i, j)) ?? []) { const e = (q.p.x - x) ** 2 + (q.p.z - z) ** 2; if (e < d2) { d2 = e; bun = q; } }
+  return bun && { d: Math.sqrt(d2), s: bun.s };
+}
+
+// ---------- râul ----------
+export const RAU = (() => { const a = oct(date.rau); return Array.from({ length: a.length / 3 }, (_, i) => ({ x: a[i * 3]! / 10, z: a[i * 3 + 1]! / 10, y: a[i * 3 + 2]! / 10 })).map((p, i) => ({ ...p, x: p.x + 1.1 * zgomot(i * 0.43, 2.5), z: p.z + 1.1 * zgomot(i * 0.43, 6.5) })); })();
+/** jumătate din lățimea albiei: crește spre vale */
+export const latRau = (i: number) => { const a = RAU[Math.floor(i)]!, b = RAU[Math.floor(i) + 1] ?? a, cade = smooth(1.6, 3.2, a.y - b.y); return (1.1 + (1.9 * i) / RAU.length) * (1 + 0.35 * zgomot(i * 0.31, 8.5)) * (1 - 0.55 * cade); }; // unde cade pe perete, firul se strânge
+const CA = 40, grilaA = new Map<number, number[]>();
+RAU.slice(0, -1).forEach((p, i) => { const k = cheie(Math.floor(p.x / CA), Math.floor(p.z / CA)); grilaA.get(k)?.push(i) ?? grilaA.set(k, [i]); });
+/** Râul de lângă un loc, până la 40 m: cât de departe, cota apei, segmentul și pe care mal e locul. */
+export function raul(x: number, z: number): { d: number; y: number; i: number; mal: number } | null {
+  let d2 = 1600, r: { d: number; y: number; i: number; mal: number } | null = null; const ci = Math.floor(x / CA), cj = Math.floor(z / CA);
+  for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const i of grilaA.get(cheie(a, b)) ?? []) {
+    const p = RAU[i]!, q = RAU[i + 1]!, ux = q.x - p.x, uz = q.z - p.z, k = clamp(((x - p.x) * ux + (z - p.z) * uz) / (ux * ux + uz * uz), 0, 1), dx = x - p.x - ux * k, dz = z - p.z - uz * k, e = dx * dx + dz * dz;
+    if (e < d2) { d2 = e; r = { d: 0, y: lerp(p.y, q.y, k), i: i + k, mal: dx * uz - dz * ux > 0 ? 1 : -1 }; }
+  }
+  if (r) r.d = Math.sqrt(d2);
+  return r;
+}
+interface Cutie { x0: number; x1: number; z0: number; z1: number }
+const cutie = (l: { x: number; z: number }[], m: number): Cutie => ({ x0: Math.min(...l.map((p) => p.x)) - m, x1: Math.max(...l.map((p) => p.x)) + m, z0: Math.min(...l.map((p) => p.z)) - m, z1: Math.max(...l.map((p) => p.z)) + m });
+const inCutie = (c: Cutie, x: number, z: number) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1;
+
 /** Pereții văzuți în video, pe care relieful de 30 m îi netezește: [s de la, până la, laterala piciorului, cât de înalt]. */
-interface Perete { p: { x: number; z: number; nx: number; nz: number; t: number }[]; h: number }
+interface Perete { c: Cutie; aproape: number; capat: number; p: { x: number; z: number; nx: number; nz: number; t: number }[]; h: number }
 const PERETI: Perete[] = ZIDURI.map(([a, b, lat, h]) => {
   const n = Math.round((b - a) / 3), brut = Array.from({ length: n + 1 }, (_, i) => langa(a + ((b - a) * i) / n, lat)), sus = punct((a + b) / 2).sus;
   const m = brut.map((_, i) => { let x = 0, z = 0, w = 0; for (let k = -6; k <= 6; k++) { const q = brut[clamp(i + k, 0, n)]!; x += q.x; z += q.z; w++; } return { x: x / w, z: z / w }; });
-  return { h, p: m.map((q, i) => { const u = m[Math.max(0, i - 1)]!, v = m[Math.min(n, i + 1)]!, l = Math.hypot(v.x - u.x, v.z - u.z) || 1; return { ...q, nx: ((v.z - u.z) / l) * sus, nz: (-(v.x - u.x) / l) * sus, t: i / n }; }) };
+  return { h, c: cutie(m, 46), aproape: clamp(lat / 13, 0.12, 1), capat: lat >= 13 ? 0.28 : Math.min(0.28, 9 / (b - a)), p: m.map((q, i) => { const u = m[Math.max(0, i - 1)]!, v = m[Math.min(n, i + 1)]!, l = Math.hypot(v.x - u.x, v.z - u.z) || 1; return { ...q, nx: ((v.z - u.z) / l) * sus, nz: (-(v.x - u.x) / l) * sus, t: i / n }; }) };
 });
 /** Cât de adânc în munte e locul față de piciorul peretelui (m) și cât de înalt e peretele acolo. */
-function peretele({ p, h }: Perete, x: number, z: number) {
+function peretele({ p, h, aproape: ap, capat }: Perete, x: number, z: number) {
   let d2 = 3600, t = 0, lat = -99;
   for (let i = 0; i < p.length - 1; i++) {
     const a = p[i]!, b = p[i + 1]!, ux = b.x - a.x, uz = b.z - a.z, k = clamp(((x - a.x) * ux + (z - a.z) * uz) / (ux * ux + uz * uz), 0, 1), dx = x - a.x - ux * k, dz = z - a.z - uz * k, e = dx * dx + dz * dz;
     if (e < d2) { d2 = e; t = lerp(a.t, b.t, k); const sn = dx * lerp(a.nx, b.nx, k) + dz * lerp(a.nz, b.nz, k); lat = Math.sign(sn) * Math.sqrt(e); }
   }
   if (lat < -20) return null;
-  return { d: lat - 4 * zgomot(x * 0.09, z * 0.09) - 1.8 * zgomot(x * 0.3, z * 0.3), cat: h * smooth(0, 0.28, t) * (1 - smooth(0.72, 1, t)) * (0.85 + 0.35 * zgomot(x * 0.06, z * 0.06)) };
+  return { d: lat - ap * (4 * zgomot(x * 0.09, z * 0.09) + 1.8 * zgomot(x * 0.3, z * 0.3)), cat: h * smooth(0, capat, t) * (1 - smooth(1 - capat, 1, t)) * (0.85 + 0.35 * zgomot(x * 0.06, z * 0.06)) };
 }
 
 // ---------- hăurile de sub zonele cu lanț ----------
 const hauri = HAURI.map(([de, la, buza, h, panta, stanca, ravena]) => ({ de, la, buza, h, panta, stanca, ravena,
   linie: PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((q, i) => i % 3 === 0 && q.s >= de && q.s <= la),
   // celelalte bucăți de potecă, pe care hăul nu are voie să le îngroape sau să le lase în aer
-  restul: RARE.filter((q) => q.s > la + (ravena ? 0 : 14)).map((q) => q.p) }));
+  restul: RARE.filter((q) => q.s > la + (ravena ? 0 : 14) && q.s < la + 320).map((q) => q.p) })).map((h) => ({ ...h, c: cutie(h.linie.map((q) => q.p), 60) }));
 /** Cât de expus e locul din potecă, 0–1. */
 export const expus = (s: number) => hauri.reduce((m, h) => Math.max(m, smooth(h.de, h.de + 9, s) * (1 - smooth(h.la - 9, h.la, s))), 0);
 /** Cota tăiată a hăului într-un loc dinspre vale, dacă e mai jos decât relieful. */
-function haul(x: number, z: number, y: number, langa: { s: number; stanga: boolean }): { y: number; k: number; sta: number } | null {
-  for (const h of hauri) {
-    // râpa e doar în stânga mersului, între lanț și poteca de dincolo de ea
-    if (h.ravena && (!langa.stanga || langa.s < h.de - 20)) continue;
-    let d2 = 58 * 58, s = 0, lat = 0, yp = 0;
-    for (let i = 0; i < h.linie.length - 1; i++) {
-      const a = h.linie[i]!, b = h.linie[i + 1]!, ux = b.p.x - a.p.x, uz = b.p.z - a.p.z, k = clamp(((x - a.p.x) * ux + (z - a.p.z) * uz) / (ux * ux + uz * uz), 0, 1), dx = x - a.p.x - ux * k, dz = z - a.p.z - uz * k, e = dx * dx + dz * dz;
-      if (e < d2) { d2 = e; s = lerp(a.s, b.s, k); yp = lerp(a.p.y, b.p.y, k); lat = (dx * uz - dz * ux) * a.p.sus; }
-    }
-    const k = smooth(h.de, h.de + 9, s) * (h.ravena ? 1 - smooth(34, 56, Math.sqrt(d2)) : 1 - smooth(h.la - 9, h.la, s)); if (d2 >= 58 * 58 || lat >= 0 || k <= 0) continue;
-    // marginea nu e trasă cu rigla: intră și iese, cu văiugi care coboară
-    const d = Math.sqrt(d2), u = d - bucata(s).lat / 2 - h.buza - 0.45 * zgomot(s * 0.33, 3) - smooth(3, 14, d) * 2.2 * zgomot(x * 0.13, z * 0.13); if (u <= 0) continue;
-    const coaste = smooth(1.2, 6, u) * (1.9 * Math.abs(zgomot(s * 0.33, 11)) + 1.1 * Math.abs(zgomot(s * 0.9, u * 0.12)) + 0.5 * Math.abs(zgomot(s * 2.1, u * 0.3))); // muchii și jgheaburi care coboară
-    let jos = yp - h.h * (1 - Math.exp((-(u - coaste) * h.panta) / h.h)); let prag = -1e9;
-    for (const p of h.restul) { const e = Math.hypot(p.x - x, p.z - z); if (e < 70) prag = Math.max(prag, h.ravena ? p.y - 0.95 * (e - 3) : p.y + 0.4 + 0.06 * e); }
-    jos = Math.max(jos, prag); if (jos >= y) continue;
-    return { y: lerp(y, jos, k), k, sta: k * smooth(-0.35, 0.15, zgomot(x * 0.19, z * 0.19) * 0.7 + zgomot(x * 0.6, z * 0.6) * 0.35 + h.stanca * 1.2 - 0.75) * smooth(0.1, 0.8, u) * (1 - smooth(22, 40, d)) };
+function haulBrut(h: (typeof hauri)[number], x: number, z: number, y: number, langa: { s: number; stanga: boolean }, r: ReturnType<typeof raul>): { y: number; k: number; sta: number } | null {
+  // râpa e doar în stânga mersului, între lanț și poteca de dincolo de ea
+  if (langa.s < h.de - 20 || (h.ravena && !langa.stanga)) return null;
+  let d2 = 58 * 58, s = 0, lat = 0, yp = 0, lin = 0;
+  for (let i = 0; i < h.linie.length - 1; i++) {
+    const a = h.linie[i]!, b = h.linie[i + 1]!, ux = b.p.x - a.p.x, uz = b.p.z - a.p.z, k = clamp(((x - a.p.x) * ux + (z - a.p.z) * uz) / (ux * ux + uz * uz), 0, 1), dx = x - a.p.x - ux * k, dz = z - a.p.z - uz * k, e = dx * dx + dz * dz;
+    if (e < d2) { d2 = e; lin = i; s = lerp(a.s, b.s, k); yp = lerp(a.p.y, b.p.y, k); lat = (dx * uz - dz * ux) * a.p.sus; }
   }
-  return null;
+  const k = smooth(h.de, h.de + 9, s) * (h.ravena ? 1 - smooth(34, 56, Math.sqrt(d2)) : 1 - smooth(h.la - 9, h.la, s)); if (d2 >= 58 * 58 || lat >= 0 || k <= 0) return null;
+  if (r) { // dincolo de râu e malul celălalt, nu hăul
+    const a = RAU[Math.floor(r.i)]!, b = RAU[Math.floor(r.i) + 1]!, p = h.linie[lin]!.p; if (((p.x - a.x) * (b.z - a.z) - (p.z - a.z) * (b.x - a.x) > 0 ? 1 : -1) !== r.mal) return null;
+  }
+  // marginea nu e trasă cu rigla: intră și iese, cu văiugi care coboară
+  const d = Math.sqrt(d2), u = d - bucata(s).lat / 2 - h.buza - 0.45 * zgomot(s * 0.33, 3) - smooth(3, 14, d) * 2.2 * zgomot(x * 0.13, z * 0.13); if (u <= 0) return null;
+  const coaste = smooth(1.2, 6, u) * (1.9 * Math.abs(zgomot(s * 0.33, 11)) + 1.1 * Math.abs(zgomot(s * 0.9, u * 0.12)) + 0.5 * Math.abs(zgomot(s * 2.1, u * 0.3))); // muchii și jgheaburi care coboară
+  let jos = yp - h.h * (1 - Math.exp((-(u - coaste) * h.panta) / h.h)); let prag = -1e9;
+  for (const p of h.restul) { const e = Math.hypot(p.x - x, p.z - z); if (e < 70) prag = Math.max(prag, h.ravena ? p.y - 0.95 * (e - 3) : p.y + 0.4 + 0.06 * e); }
+  if (r) prag = Math.max(prag, r.y + 0.3 + 0.1 * r.d);
+  jos = Math.max(jos, prag); if (jos >= y) return null;
+  return { y: lerp(y, jos, k), k, sta: k * smooth(-0.35, 0.15, zgomot(x * 0.19, z * 0.19) * 0.7 + zgomot(x * 0.6, z * 0.6) * 0.35 + h.stanca * 1.2 - 0.75) * smooth(0.1, 0.8, u) * (1 - smooth(22, 40, d)) };
+}
+/**
+ * Tăietura e trasă pe potecă, iar la cotituri și la capete se rupe în muchii drepte. De aceea fiecare hău se calculează o dată pe o grilă
+ * de 1,5 m și se netezește; lângă potecă rămâne tăietura exactă.
+ */
+const PG = 1.5, GRILE = new Map<(typeof hauri)[number], { nx: number; d: Float32Array; s: Float32Array }>();
+function grilaHau(h: (typeof hauri)[number]) {
+  const gata = GRILE.get(h); if (gata) return gata;
+  const nx = Math.ceil((h.c.x1 - h.c.x0) / PG) + 1, nz = Math.ceil((h.c.z1 - h.c.z0) / PG) + 1; let d = new Float32Array(nx * nz), s = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = h.c.x0 + i * PG, z = h.c.z0 + j * PG, l = depanat(x, z); if (!l || l.d > 60) continue;
+    const p = punct(l.s), y = corectat(x, z), v = haulBrut(h, x, z, y, { s: l.s, stanga: (x - p.x) * p.tz - (z - p.z) * p.tx > 0 }, raul(x, z)); if (v) { d[j * nx + i] = v.y - y; s[j * nx + i] = v.sta; }
+  }
+  const neted = (a: Float32Array) => { const o = new Float32Array(a.length); for (let j = 2; j < nz - 2; j++) for (let i = 2; i < nx - 2; i++) { let m = 0; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) m += a[(j + q) * nx + i + p]! * (3 - Math.abs(p)) * (3 - Math.abs(q)); o[j * nx + i] = m / 81; } return o; };
+  d = neted(d); s = neted(s); const g = { nx, d, s }; GRILE.set(h, g); return g;
+}
+function haul(x: number, z: number, y: number, langa: { s: number; d: number; stanga: boolean }, r: ReturnType<typeof raul>): { y: number; k: number; sta: number } | null {
+  let bun: { y: number; k: number; sta: number } | null = null;
+  for (const h of hauri) {
+    if (!inCutie(h.c, x, z)) continue;
+    const g = grilaHau(h), p = (x - h.c.x0) / PG, q = (z - h.c.z0) / PG, i = p | 0, j = q | 0, o = j * g.nx + i, u = (a: Float32Array) => lerp(lerp(a[o]!, a[o + 1]!, p - i), lerp(a[o + g.nx]!, a[o + g.nx + 1]!, p - i), q - j) || 0;
+    const t = smooth(2.2, 6.5, langa.d), v = t < 1 ? haulBrut(h, x, z, y, langa, r) : null, dy = lerp(v ? v.y - y : 0, u(g.d), t); if (dy > -0.05) continue;
+    if (!bun || y + dy < bun.y) bun = { y: y + dy, k: Math.min(1, -dy / 2), sta: lerp(v?.sta ?? 0, u(g.s), t) };
+  }
+  return bun;
 }
 
 // ---------- cota ----------
-// diferența dintre potecă și relieful de 30 m, întinsă lin în jurul ei
-const CP = 4, CN = 121, CH = (CP * (CN - 1)) / 2, abatere = new Float32Array(CN * CN);
+// diferența dintre potecă (și râu) și relieful de 30 m, întinsă lin în jurul lor
+const CP = 6, CX = Math.ceil((NEAR.x1 - NEAR.x0) / CP) + 1, CZ = Math.ceil((NEAR.z1 - NEAR.z0) / CP) + 1, abatere = new Float32Array(CX * CZ);
 {
-  const rar = PUNCTE.filter((_, i) => i % 8 === 0).map((p) => ({ x: p.x, z: p.z, v: p.y - retea(near, p.x, p.z) }));
-  for (let j = 0; j < CN; j++) for (let i = 0; i < CN; i++) {
-    const x = i * CP - CH, z = j * CP - CH; let w = 0, v = 0, m = 1e9;
-    for (const p of rar) { const d2 = (p.x - x) ** 2 + (p.z - z) ** 2; if (d2 > 4900) continue; m = Math.min(m, d2); const k = 1 / (d2 + 6) ** 2; w += k; v += k * p.v; }
-    abatere[j * CN + i] = w ? (v / w) * (1 - smooth(14, 62, Math.sqrt(m))) : 0;
-  }
+  const w = new Float32Array(CX * CZ), m = new Float32Array(CX * CZ).fill(1e9);
+  const pune = (x: number, z: number, y: number, R: number, g: number) => {
+    const v = y - relief(x, z), a = Math.round((x - NEAR.x0) / CP), b = Math.round((z - NEAR.z0) / CP), r = Math.ceil(R / CP);
+    for (let j = Math.max(0, b - r); j <= Math.min(CZ - 1, b + r); j++) for (let i = Math.max(0, a - r); i <= Math.min(CX - 1, a + r); i++) {
+      const d2 = (NEAR.x0 + i * CP - x) ** 2 + (NEAR.z0 + j * CP - z) ** 2; if (d2 > R * R) continue; const o = j * CX + i, k = g / (d2 + 6) ** 2; w[o]! += k; abatere[o]! += k * v; m[o] = Math.min(m[o]!, d2 * (62 / R) ** 2);
+    }
+  };
+  for (const { p } of RARE) pune(p.x, p.z, p.y, 66, 1);
+  for (const p of RAU) if (p.x > NEAR.x0 && p.x < NEAR.x1) pune(p.x, p.z, p.y + 0.6, 34, 0.7);
+  for (let o = 0; o < w.length; o++) abatere[o] = w[o] ? (abatere[o]! / w[o]!) * (1 - smooth(14, 62, Math.sqrt(m[o]!))) : 0;
 }
 const corectat = (x: number, z: number) => {
-  const p = clamp((x + CH) / CP, 0, CN - 1.001), q = clamp((z + CH) / CP, 0, CN - 1.001), i = p | 0, j = q | 0, o = j * CN + i;
-  return retea(near, x, z) + lerp(lerp(abatere[o]!, abatere[o + 1]!, p - i), lerp(abatere[o + CN]!, abatere[o + CN + 1]!, p - i), q - j);
+  const p = clamp((x - NEAR.x0) / CP, 0, CX - 1.001), q = clamp((z - NEAR.z0) / CP, 0, CZ - 1.001), i = p | 0, j = q | 0, o = j * CX + i;
+  return relief(x, z) + lerp(lerp(abatere[o]!, abatere[o + 1]!, p - i), lerp(abatere[o + CX]!, abatere[o + CX + 1]!, p - i), q - j);
 };
 const marunt = (x: number, z: number) => fbm(x * 0.09, z * 0.09, 4) * 1.5 + fbm(x * 0.7, z * 0.7, 2) * 0.16;
 
-export interface Loc { y: number; /** cât e potecă, stâncă, pământ gol */ pot: number; sta: number; pam: number; pietris: number }
+export interface Loc { y: number; /** cât e potecă, stâncă, pământ gol */ pot: number; sta: number; pam: number; pietris: number; /** frunze și ace moarte */ frunze: number; /** albia, cu pietre albicioase */ albie: number; /** lespezi netede, cenușii */ neted: number; /** pământ galben, spălat de ape */ galben: number }
 export function loc(x: number, z: number): Loc {
-  const n = aproape(x, z), baza = corectat(x, z), d = n?.d ?? 24;
-  let y = baza + marunt(x, z) * smooth(1.5, 16, d), pot = 0, pam = 0, sta = 0, pietris = 0;
+  const n = aproape(x, z), baza = corectat(x, z), d = n?.d ?? 24, r = raul(x, z), p = padure(x, z);
+  let y = baza + marunt(x, z) * smooth(1.5, 16, d), pot = 0, pam = 0, sta = 0, pietris = 0, albie = 0, neted = 0, galben = 0;
+  if (n) for (const [de, la, c] of CODRU) if (n.s > de - 8 && n.s < la + 8) p.des = Math.max(p.des, Math.min(0.75, c * 0.14) * smooth(de - 8, de + 8, n.s) * (1 - smooth(la - 8, la + 8, n.s)));
   const l = n ?? depanat(x, z);
   for (const q of PERETI) {
+    if (!inCutie(q.c, x, z)) continue;
     const c = peretele(q, x, z); if (!c || c.cat < 0.3) continue;
-    const k = smooth(0, 4, c.d) * (1 - smooth(7, 42, c.d)); y += c.cat * k * smooth(5, 11, d);
-    sta = Math.max(sta, smooth(-0.6, 0.6, c.d) * (1 - smooth(4.2, 7, c.d)) * smooth(1.5, 5, c.cat));
+    const a = q.aproape, g = 1.6 + 2.4 * a, k = smooth(0, g, c.d) * (1 - smooth(g + 3, 42, c.d)); y += c.cat * k * smooth(0.6 + 4.4 * a, 1.8 + 9.2 * a, d);
+    sta = Math.max(sta, smooth(-0.6, 0.6, c.d) * (1 - smooth(g + 0.2, g + 3, c.d)) * smooth(1.5, 5, c.cat));
   }
-  // panta reliefului, pe 6 m: ce e abrupt e stâncă
-  const px = corectat(x + 3, z) - corectat(x - 3, z), pz = corectat(x, z + 3) - corectat(x, z - 3), panta = Math.hypot(px, pz) / 6;
+  // panta reliefului, pe 6 m: ce e abrupt e stâncă; în pădure pământul se ține și pe pante mai mari
+  const px = corectat(x + 3, z) - corectat(x - 3, z), pz = corectat(x, z + 3) - corectat(x, z - 3), panta = Math.hypot(px, pz) / 6 - 0.35 * p.des;
   sta = Math.max(sta, smooth(0.95, 1.35, panta + fbm(x * 0.13, z * 0.13, 3) * 0.8));
   // coastele abrupte de departe: muchii și văiugi
-  const dd = l.d, ab = smooth(0.75, 1.3, panta) * smooth(24, 80, dd); if (ab > 0) y += ab * ((1 - Math.abs(fbm(x * 0.022, z * 0.022, 3)) * 3.2) * 9 + (1 - Math.abs(zgomot(x * 0.07, z * 0.07)) * 2) * 3);
+  const dd = l?.d ?? 99, ab = smooth(0.75, 1.3, panta) * smooth(24, 80, dd); if (ab > 0) y += ab * ((1 - Math.abs(fbm(x * 0.022, z * 0.022, 3)) * 3.2) * 9 + (1 - Math.abs(zgomot(x * 0.07, z * 0.07)) * 2) * 3);
   y += fbm(x * 0.035 + 7, z * 0.035, 2) * 3 * smooth(10, 40, dd);
-  const lp = punct(l.s), h = l.d < 58 ? haul(x, z, y, { s: l.s, stanga: (x - lp.x) * lp.tz - (z - lp.z) * lp.tx > 0 }) : null; if (h) { // stâncă ruptă, colțuroasă, nu polițe
+  let h: ReturnType<typeof haul> = null; if (l && dd < 58) { const lp = punct(l.s); h = haul(x, z, y, { s: l.s, d, stanga: (x - lp.x) * lp.tz - (z - lp.z) * lp.tx > 0 }, r); }
+  if (h) { // stâncă ruptă, colțuroasă, nu polițe
     y = h.y + h.k * smooth(1.5, 6, d) * (0.9 * (1 - 2.6 * Math.abs(zgomot(x * 0.42, z * 0.42))) + 0.45 * (1 - 2.6 * Math.abs(zgomot(x * 1.05 + 5, z * 1.05)))) * (0.35 + 0.65 * h.sta); sta = Math.max(sta * 0.6, h.sta);
   }
   { // pereții: polițe și muchii, nu o pantă netedă
     const q = sta * smooth(3, 9, d) * (h ? 1 - 0.8 * h.k : 1), v = zgomot(x * 0.16, z * 0.16) * 0.9 + zgomot(x * 0.37 + 9, z * 0.37) * 0.7, t = y / 3.1 + v, e = t - Math.floor(t);
     y += q * ((smooth(0.25, 0.75, e) - e) * 2.6 + (1 - Math.abs(zgomot(x * 0.3, z * 0.3)) * 2) * 0.7);
   }
+  let vad = 0; // pe unde poteca trece prin apă
+  if (r) {
+    const w = latRau(r.i), m = zgomot(x * 0.4, z * 0.4), fund = r.y - 0.32 * clamp(1 - (r.d / w) ** 2, 0, 1) + 0.1 * smooth(w, w + 1.6, r.d) + 0.22 * Math.abs(zgomot(x * 0.8, z * 0.8)) * smooth(0.4, 1, r.d / w), mal = clamp(Math.abs(y - fund) * 0.75, 1.6, 13);
+    const k = smooth(w * 0.9, w + mal, r.d + m * 0.8); y = lerp(fund, y, k); albie = 1 - smooth(w + 0.3, w + 1.5 + mal * 0.12, r.d + m); sta *= 1 - albie; vad = 1 - smooth(w * 0.9, w + 1.4, r.d);
+  }
+  let frunze = smooth(0.18, 0.55, p.des + 0.12 * zgomot(x * 0.21, z * 0.21)) * (0.45 + 0.55 * fag(y)) * (1 - albie);
   if (n) {
     const b = bucata(n.s), ex = expus(n.s), marg = fbm(n.s * 0.55, n.lat > 0 ? 3 : 40, 2) * 0.35, w = b.lat / 2 + marg, sus = n.lat > 0;
     const dincolo = d - w, mal = sus ? lerp(1.5, 0.55, b.mal) : lerp(1.7, 0.75, ex);
     const k = smooth(0, mal, dincolo);
     // drumul: ușor albiat, cu trepte și pietre acolo unde iese stânca
     const treapta = b.stanca * (0.17 * zgomot(n.s * 0.8, n.lat * 0.9) + 0.09 * zgomot(x * 2.1, z * 2.1)) + 0.05 * zgomot(x * 1.7, z * 1.7);
-    const talpa = n.y + treapta * smooth(0, 0.5, d + 0.2) * 0.9 - 0.07 * (1 - smooth(0, w, d)) + clamp(n.lat, -w, w) * 0.2 * ex; // la lanțuri lespedea e înclinată spre vale
+    // coborârea pe stâncă: praguri de o palmă-două, sparte, nu un plan înclinat
+    const pr = 0.42, u = n.y / pr + 0.9 * zgomot(x * 0.55, z * 0.55) + 0.35 * zgomot(x * 1.7, z * 1.7), fr = u - Math.floor(u), prag = smooth(0.45, 0.95, b.stanca) * pr * 0.85 * (smooth(0.62, 0.94, fr) - fr);
+    const talpa = n.y + prag + treapta * smooth(0, 0.5, d + 0.2) * 0.9 - 0.07 * (1 - smooth(0, w, d)) + clamp(n.lat, -w, w) * 0.2 * ex; // la lanțuri lespedea e înclinată spre vale
     // marginea dinspre vale: o buză de iarbă, ca în video
     const buza = !sus ? (0.24 - 0.2 * ex) * b.mal * smooth(0, 0.5, dincolo) * (1 - smooth(0.6, 2.4, dincolo)) : 0.32 * b.mal * smooth(0.1, 0.5, dincolo) * (1 - smooth(0.8, 3, dincolo));
-    y = lerp(talpa, y, k) + buza;
-    pot = 1 - smooth(-0.12, 0.28, dincolo);
-    pam = b.mal * smooth(-0.1, 0.1, dincolo) * (1 - smooth(mal * 0.7, mal * 1.1, dincolo)) * (sus ? 1 : 0.5);
-    sta = Math.max(sta * smooth(0.6, 4, dincolo), b.stanca * (1 - smooth(0.4, 2.6, dincolo)) * smooth(-0.25, 0.25, zgomot(x * 0.55, z * 0.55) + b.stanca - 0.55));
-    pietris = b.pietris;
+    y = lerp(lerp(talpa, y, k) + buza, y, vad);
+    pot = (1 - smooth(-0.12, 0.28, dincolo)) * (1 - vad);
+    pam = b.mal * smooth(-0.1, 0.1, dincolo) * (1 - smooth(mal * 0.7, mal * 1.1, dincolo)) * (sus ? 1 : 0.5) * (1 - vad);
+    sta = Math.max(sta * smooth(0.6, 4, dincolo), b.stanca * (1 - smooth(0.4, 2.6, dincolo)) * smooth(-0.25, 0.25, zgomot(x * 0.55, z * 0.55) + b.stanca - 0.55) * (1 - vad));
+    pietris = b.pietris; frunze *= 1 - 0.55 * pot;
+    for (const [de, la, l0, l1, fel, tare] of FETE) {
+      if (n.s < de - 4 || n.s > la + 4 || n.lat < l0 - 2 || n.lat > l1 + 2) continue;
+      const m = 0.9 * zgomot(x * 0.5, z * 0.5), k2 = tare * smooth(de - 4, de + 3, n.s + m * 2) * (1 - smooth(la - 3, la + 4, n.s + m * 2)) * smooth(l0 - 1, l0 + 0.6, n.lat + m) * (1 - smooth(l1 - 0.6, l1 + 1.4, n.lat + m));
+      if (fel === "neted") { neted = Math.max(neted, k2); sta = Math.max(sta, k2 * (1 - 0.35 * pot)); } else if (fel === "galben") { galben = Math.max(galben, k2); pam = Math.max(pam, k2 * (1 - pot)); }
+      else if (fel === "grohotis") { albie = Math.max(albie, k2 * 0.8 * (1 - pot)); y += k2 * (1 - pot) * 0.2 * Math.abs(zgomot(x * 1.3, z * 1.3)); } else if (fel === "pamant") pam = Math.max(pam, k2 * (1 - pot));
+    }
   }
-  return { y, pot, sta, pam, pietris };
+  return { y, pot, sta, pam, pietris, frunze: frunze * (1 - 0.8 * sta), albie, neted, galben };
 }
-export const cota = (x: number, z: number) => (Math.max(Math.abs(x), Math.abs(z)) > 870 ? departe(x, z) - 3 : loc(x, z).y);
+export const cota = (x: number, z: number) => (x < NEAR.x0 + 20 || x > NEAR.x1 - 20 || z < NEAR.z0 + 20 || z > NEAR.z1 - 20 ? departe(x, z) - 3 : loc(x, z).y);
+/** Pe unde calcă omul: peste apă trece din piatră în piatră. */
+export const calca = (x: number, z: number) => { const r = raul(x, z); return Math.max(cota(x, z), r && r.d < 4 ? r.y + 0.22 : -1e9); };
