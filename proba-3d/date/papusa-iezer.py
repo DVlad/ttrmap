@@ -1,0 +1,37 @@
+"""Date pentru plimbarea 3D pe culmea Păpușa – Bătrâna – Vf. Roșu – Iezer: de la Vf. Păpușa (s = 0) la Vf. Iezerul Mare, pe banda roșie. Ce e la fel la toate traseele e în comun.py."""
+ORIGINE=(25.0065,45.4865)
+from comun import *
+from scipy.spatial import cKDTree
+Q=linie(286,masiv='iezer')[::-1];q=dist(Q);ia=lambda a,b:Q[(q>=a)&(q<=b)]
+# în video se merge și pe unde banda roșie ocolește pe dedesubt: de pe Vf. Păpușa drept la potecă, pe creasta cu lespezi de după Spintecătura Păpușii, peste piscul dinaintea Bătrânei și pe Vf. Bătrâna, iar la capăt direct pe Vf. Iezerul Mare; bucățile astea sunt trase pe firul crestei
+P=np.vstack([[(4252,-2064),(4205,-2050),(4150,-2042),(4100,-2050),(4066,-2072)],ia(362,890),[(3800,-2112),(3735,-2114),(3670,-2106),(3600,-2104),(3530,-2100),(3450,-2085)],ia(1385,4470),
+  [(690,-1185),(600,-1165),(500,-1120),(400,-1040),(300,-960),(200,-938),(100,-960),(0,-1000),(-87,-1015),(-160,-1035),(-225,-1085),(-275,-1160),(-325,-1250),(-385,-1330),(-440,-1345),(-520,-1320),(-610,-1265)],ia(6340,11700),
+  [(-4182,1985),(-4166,2030),(-4148,2070),(-4128,2110),(-4104,2146),(-4080,2172)]])
+d=dist(P);i=np.r_[True,np.diff(d)>1];P,d=P[i],dist(P[i])
+e=(P[0]-P[1])/d[1];f=(P[-1]-P[-2])/(d[-1]-d[-2]);L=d[-1];P=np.vstack([P[0]+e*30,P,P[-1]+f*30]);d=dist(P)-30
+s=np.arange(-20,L+20,2.);X=gaussian_filter1d(PchipInterpolator(d,P[:,0])(s),3);Z=gaussian_filter1d(PchipInterpolator(d,P[:,1])(s),3);h=H(X,Z);y=gaussian_filter1d(h,9)
+print('lungime',round(L,1),'panta max',np.degrees(np.arctan(np.abs(np.gradient(y,2)))).max().round())
+for n,lo,la in (('Vf. Păpușa',25.06095,45.50507),('Vf. Bătrâna',25.00178,45.4984),('Vf. Roșu',24.95234,45.4759),('Vf. Iezerul Mare',24.95428,45.46701)):
+    a=np.hypot(X-(lo-LON0)*KX,Z+(la-LAT0)*KY);k=a.argmin();print(n,'la metrul',int(s[k]),'și',a[k].round(),'m de linie, cota',y[k].round())
+print(' '.join(f'{int(a)}:{b:.0f}' for a,b in zip(s[10::50],y[10::50])))
+# din poza de la 30 august: ce e alb e grohotiș și lespezi de șist la zi
+SX,SZ,SL,SM=-5000,-2800,10000,5700;poza=sat(SX,SZ,SL,SM,SL//5,SM//5).astype(float);lum=poza.mean(-1)
+def din(a):return lambda x,z:map_coordinates(a,[(z-SZ)/5-.5,(x-SX)/5-.5],order=1,mode='nearest')
+lumina,rosu,albastru=din(lum),din(poza[...,0]),din(poza[...,2])
+# fața dinspre miazănoapte a pintenului de după Spintecătura Păpușii stă în umbră în poză, dar în video e plină de grohotiș de la jumătate în jos (4:45–5:05)
+def pinten(x,z):
+    j=np.interp(x,[3400,3560,3700,3790,3850],[-2172,-2146,-2136,-2126,-2116])-26*np.maximum(0,np.sin(x*.11+1.7*np.sin(x*.043)))**1.5;return np.clip((j-z)/16,0,1)*np.clip((x-3380)/60,0,1)*np.clip((3830+(z+2150)*.3-x)/14,0,1)*np.clip((z+2330)/40,0,1)
+# pe Vf. Roșu și în căldarea de sub el, lespezile stau printre smocuri de iarbă: în poză ies cenușii, nu albe (36:50, 42:36)
+def rosul(x,z):return np.clip((-3450-x)/150,0,1)*np.clip((z-450)/150,0,1)*np.clip((2700-z)/150,0,1)
+# lângă potecă, unde filmul arată iarbă cu lespezi răzlețe, nu grohotiș: coborârea spre Spintecătura Păpușii (4:20–5:10), Vf. Roșu (40:30), versantul (44:00), urcușul pe Iezer (46:00): [de la, până la, cât rămâne, până la câți metri de linie]
+RAR=[(512,735,.05,26),(10440,10580,.45,34),(10780,10835,.2,16),(10870,11110,.3,20),(11380,11480,.45,16)]
+def rarit(x,z):
+    k=np.ones(np.shape(x));q=np.c_[np.ravel(x),np.ravel(z)]
+    for a,b,f,r in RAR:
+        i=(s>=a)&(s<=b);m=cKDTree(np.c_[X[i],Z[i]]).query(q,distance_upper_bound=r)[0].reshape(np.shape(x));k=k*(1-(1-f)*np.clip((r-np.minimum(m,r))/(r*.45),0,1))
+    return k
+def piatra(x,z):
+    l,r,a=lumina(x,z),rosu(x,z),albastru(x,z);k=rosul(x,z);return np.maximum(((l-100+14*k)/(70-12*k))*(a>(.62-.05*k)*r)*rarit(x,z),.85*pinten(x,z))
+print('lumina lângă potecă',np.percentile(lumina(X,Z),[5,25,50,75,95]).round(),'albastru/roșu',np.percentile(albastru(X,Z)/rosu(X,Z),[5,50,95]).round(2),'piatră pe potecă la',' '.join(str(int(a)) for a in s[::10][piatra(X,Z)[::10]>.25]))
+
+scrie('papusa-iezer',s0=20,X=X,Z=Z,y=y,rau=None,near=(-4960,-2900,498,291),coroane=(-4700,-2600,940,510),cx=0,poza=(1800,1050),golul=1790,piatra=piatra,lung=True,far=(12000,267),vopsit=lambda x,z:.8*pinten(x,z))
