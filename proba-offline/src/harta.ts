@@ -160,6 +160,7 @@ export function monteaza(el: HTMLElement, opt: { metoda: Metoda; marcaje: Marcaj
     ...(lume ? {} : { maxBounds: [[19.2, 42.8], [30.8, 49]] as [[number, number], [number, number]] }),
     attributionControl: false, dragRotate: true, fadeDuration: 100, clickTolerance: 8,
   });
+  h.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), "bottom-left");
   h.once("style.load", () => {
     h.addImage("sens", sageata(), { pixelRatio: 2 });
     for (const s of desen.semne) h.addImage(s, imagine(s.split("+")), { pixelRatio: 2 });

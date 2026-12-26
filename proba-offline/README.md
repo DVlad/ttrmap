@@ -141,6 +141,8 @@ npm run dev     # http://localhost:5173, cu hărțile din harti/
 npm test
 ```
 
+De la 900 px lățime (și 500 înălțime), aplicația trece la așezarea de calculator (`src/lat.ts`, clasa `pc` din `src/stil.css`): harta în stânga, panoul cu secțiuni în dreapta, zoom, scară, clic dreapta. Codul ecranelor e același ca pe telefon. Proba: `node teste/ecran-lat.mjs`.
+
 În browser merg toate ecranele. Navigarea o încerci cu „Simulează”; serviciul nativ, cu ecranul stins, există doar pe telefon.
 
 Proba pe telefon: din Setări, „Probează alarma” și stingi ecranul. Pe teren, la sfârșitul turei, „Copiază datele” ia și jurnalul:
