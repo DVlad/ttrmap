@@ -6,9 +6,16 @@ import lista from "./plimbari.json";
  * Bucățile de traseu care se pot merge în 3D, la firul ierbii. Scena e o pagină separată, `plimbare/` (făcută din ../proba-3d), pusă într-un
  * cadru: la închidere pleacă de tot, cu memoria ei cu tot. Cele două își trimit doar metrul la care ești.
  */
-export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][] }
+export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; /** Cum se cheamă mersul în sensul scris și cel întors. */ sensuri: [string, string]; /** Mers de la coadă la cap; metrii se numără tot de la pornire. */ intors?: boolean; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][] }
 export const plimbari = lista as unknown as readonly Plimbare[];
 
+/** Plimbarea în sensul cerut: la întors, metrul 0 e la celălalt capăt. */
+export function inSens(p: Plimbare, intors: boolean): Plimbare {
+  if (!!p.intors === intors) return p;
+  const L = p.lungime;
+  // Un loc începe unde se termina înainte. La nume e o marjă de 6 m (vezi `numeleDe`), care trece și ea pe partea cealaltă.
+  return { ...p, intors, linie: [...p.linie].reverse(), periculoase: p.periculoase.map(([a, b]): [number, number] => [L - b, L - a]).reverse(), locuri: p.locuri.map((x, i) => ({ nume: x.nume, s: i + 1 < p.locuri.length ? L - p.locuri[i + 1]!.s + 13 : 0 })).reverse() };
+}
 const bucata = (p: Plimbare, de: number, la: number) => p.linie.slice(Math.floor(de / p.pas), Math.ceil(la / p.pas) + 1);
 /** Unde vine pe hartă un metru al plimbării. */
 export function loculDe(p: Plimbare, m: number): [lon: number, lat: number] {
@@ -68,11 +75,11 @@ export function arataPlimbari(h: Harta, deschide: (p: Plimbare) => void) {
   h.on("zoom", vad); vad();
 }
 
-export interface Deschisa { p: Plimbare; /** Metrul la care ești. */ m: number; loc: [number, number]; cuHarta(da?: boolean): void; mergi(lon: number, lat: number): void; inchide(): void }
+export interface Deschisa { /** În sensul în care mergi acum. */ p: Plimbare; /** Metrul la care ești. */ m: number; loc: [number, number]; cuHarta(da?: boolean): void; mergi(lon: number, lat: number): void; inchide(): void }
 /** Deschide plimbarea peste hartă. `gata` se cheamă când omul vrea înapoi sau, cu `true`, când pagina nu s-a putut deschide. */
 export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gata: (cade?: boolean) => void): Deschisa {
   const rad = document.documentElement, cadru = document.createElement("iframe"), sageata = document.createElement("div");
-  cadru.id = "plimbare"; cadru.title = `${p.nume} în 3D`; cadru.src = `./plimbare/index.html?harta&traseu=${p.id}&la=${de}`;
+  cadru.id = "plimbare"; cadru.title = `${p.nume} în 3D`; cadru.src = `./plimbare/index.html?harta&traseu=${p.id}&la=${de}${p.intors ? "&intors" : ""}`;
   sageata.className = "eu sens mers";
   const eu = new Marker({ element: sageata, rotationAlignment: "map" }).setLngLat(loculDe(p, de)).addTo(h);
   const spune = (m: Record<string, unknown>) => cadru.contentWindow?.postMessage(m, location.origin);
@@ -91,17 +98,18 @@ export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gat
     },
     /** Un loc de pe hartă: te duce la cel mai apropiat metru al plimbării, dacă e lângă ea. */
     mergi(lon, lat) {
-      const { m, d } = metrulDe(p, lon, lat);
-      if (d < 60) spune({ fel: "mergi", m });
+      const { m, d: departe } = metrulDe(d.p, lon, lat);
+      if (departe < 60) spune({ fel: "mergi", m });
     },
     inchide() { removeEventListener("message", asculta); removeEventListener("resize", margini); cadru.remove(); eu.remove(); rad.classList.remove("in-plimbare", "cu-harta"); h.resize(); },
   };
   function asculta(e: MessageEvent) {
     if (e.source !== cadru.contentWindow || e.origin !== location.origin) return;
-    const x = e.data as { fel: string; m: number; lon: number; lat: number; spre: number };
+    const x = e.data as { fel: string; m: number; lon: number; lat: number; spre: number; intors: boolean };
     if (x.fel === "inchide") gata();
     else if (x.fel === "harta") d.cuHarta();
     else if (x.fel === "gata") { spune({ fel: "harta", da: harta }); cadru.focus(); }
+    else if (x.fel === "sens") d.p = inSens(d.p, x.intors);
     else if (x.fel === "loc") {
       d.m = x.m; d.loc = [x.lon, x.lat]; eu.setLngLat(d.loc).setRotation(x.spre);
       if (!harta) return;

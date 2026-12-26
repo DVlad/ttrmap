@@ -9,11 +9,15 @@ export type Stanca = [s: number, lateral: number, lat: number, inalt: number, lu
 export type FelFata = "neted" | "galben" | "grohotis" | "pamant";
 /** Plante cu frunza mare sau cu flori înalte, care ies din iarbă. */
 export type FelPlanta = "brusture" | "stevie" | "zburatoare" | "feriga";
+/** `capat` și `rest`: ce scrie când ai ajuns la capăt. */
+export interface Sens { nume: string; verb: string; bucata: string; capat: string; rest: string }
 export interface Reteta {
-  id: string; nume: string; bucata: string; descriere: string; capat: string; rest: string; video: string; autor: string; lungime: number; cabana: boolean;
+  id: string; nume: string; descriere: string; video: string; autor: string; lungime: number; cabana: boolean;
+  /** cele două sensuri: cum e scris traseul (de la s = 0) și întors. `verb` e pe butonul care te întoarce din mers. */
+  sensuri: [Sens, Sens];
   ancore: [secunda: number, s: number][]; bucati: Bucata[]; periculoase: [number, number][];
   /** ce ține mâna: de la, până la, pe ce parte a mersului, lanț cu zale sau cablu de oțel */
-  lanturi: [de: number, la: number, parte: "stanga" | "dreapta", fel: "lant" | "cablu"][];
+  lanturi: [de: number, la: number, parte: "stanga" | "dreapta", fel: "lant" | "cablu", /** întins peste lespezile de lângă potecă, nu pe stâlpi */ pePiatra?: true][];
   /** unde relieful de 30 m încurcă versanții: +1 = muntele e la stânga mersului, −1 = la dreapta */
   sus: [de: number, la: number, semn: 1 | -1][];
   hauri: [de: number, la: number, buza: number, h: number, panta: number, stanca: number, ravena: boolean][];

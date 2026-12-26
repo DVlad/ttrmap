@@ -78,7 +78,7 @@ const BUCATI: Reteta["bucati"] = [
 ];
 const LANTURI: Reteta["lanturi"] = [
   [164, 212, "stanga", "lant"], [299, 344, "dreapta", "lant"], [434, 450, "dreapta", "lant"], [456, 504, "stanga", "lant"], [526, 543, "dreapta", "cablu"], [553, 560, "stanga", "cablu"],
-  [776, 790, "dreapta", "cablu"], [794, 802, "stanga", "cablu"], [900, 974, "stanga", "cablu"], [1181, 1214, "stanga", "lant"], [1296, 1321, "stanga", "lant"], [1709, 1779, "stanga", "lant"], [2878, 2913, "dreapta", "cablu"],
+  [776, 790, "dreapta", "cablu"], [794, 802, "stanga", "cablu"], [900, 974, "stanga", "cablu"], [1188.5, 1207.5, "stanga", "lant", true], [1216.5, 1231, "dreapta", "cablu", true], [1296, 1321, "stanga", "lant"], [1709, 1779, "stanga", "lant"], [2878, 2913, "dreapta", "cablu"],
 ];
 /** ce se marchează ca periculos: lanț sau hău lângă potecă, după video, nu o clasificare oficială. [de la, până la] */
 const PERICULOASE: Reteta["periculoase"] = [[146, 230], [286, 346], [434, 546], [766, 808], [898, 975], [1162, 1238], [1294, 1322], [1706, 1781], [2876, 2915]];
@@ -90,7 +90,7 @@ const PERICULOASE: Reteta["periculoase"] = [[146, 230], [286, 346], [434, 546], 
  */
 const HAURI: Reteta["hauri"] = [
   [143, 254, 0.3, 36, 2.3, 0.45, false], [284, 348, 0.3, 32, 2.6, 0.62, true], [434, 503, 0.3, 34, 2.7, 0.85, false], [508, 550, 0.35, 28, 2.4, 0.7, false],
-  [806, 866, 0.6, 14, 1.5, 0.3, false], [896, 978, 0.25, 40, 3.3, 0.72, false], [1166, 1240, 0.35, 13, 2.4, 0.9, false],
+  [806, 866, 0.6, 14, 1.5, 0.3, false], [896, 978, 0.25, 40, 3.3, 0.72, false], [1166, 1186, 0.35, 13, 2.4, 0.9, false], [1186, 1209, 2.4, 13, 2.4, 0.9, false], [1209, 1240, 0.35, 13, 2.4, 0.9, false],
   [1290, 1326, 0.35, 16, 1.9, 0.6, false], [1702, 1784, 0.3, 42, 3.0, 0.78, false], [1800, 1946, 0.5, 30, 1.15, 0.12, false], [2408, 2466, 0.5, 20, 1.05, 0.1, false],
   [2540, 2764, 0.6, 24, 1.0, 0.1, false], [2864, 2926, 0.4, 26, 1.7, 0.35, false],
 ];
@@ -116,9 +116,12 @@ const STANCI: Reteta["stanci"] = [
   // pădurea de molizi și coborârea la râu
   [1071, 2.6, 2.4, 2.3, 3.0, 0.4, "muschi"], [1129, 1.7, 1.1, 0.9, 1.4, 0.35], [1139, 2.4, 1.7, 1.4, 2.0, 0.35], [1143, -2.2, 1.5, 1.2, 1.8, 0.35], [1156, 2.2, 1.6, 1.3, 2.0, 0.35],
   // cheile: lespezi mari, netede, de amândouă părțile (1000–1075)
-  [1172, 2.6, 2.4, 2.2, 4.2, 0.4, "neted"], [1183, 3.0, 2.8, 3.2, 5.0, 0.4, "neted"], [1194, 3.2, 3.0, 3.8, 5.4, 0.4, "neted"], [1205, 2.9, 2.6, 3.0, 4.8, 0.4, "neted"], [1190, -3.4, 2.0, 1.5, 4.2, 0.45, "neted"], [1203, -3.6, 2.2, 1.6, 4.4, 0.45, "neted"], [1218, 2.6, 2.0, 2.0, 3.6, 0.4, "neted"], [1229, 2.4, 1.8, 1.6, 3.2, 0.4, "neted"],
+  [1172, 2.6, 2.4, 2.2, 4.2, 0.4, "neted"], [1183, 3.0, 2.8, 3.2, 5.0, 0.4, "neted"], [1194, 3.2, 3.0, 3.8, 5.4, 0.4, "neted"], [1205, 2.9, 2.6, 3.0, 4.8, 0.4, "neted"], 
+  // hornul dintre lespezi (1022–1046): lanțul e prins de lespedea din stânga, spre râu; mai jos, cablul e pe blocul din dreapta (1054–1066)
+  [1190, -1.65, 1.6, 2.4, 4.8, 0.42, "neted"], [1194.2, -1.75, 1.7, 2.7, 4.8, 0.42, "neted"], [1198.4, -1.65, 1.6, 2.4, 4.6, 0.42, "neted"], [1202.6, -1.7, 1.6, 2.2, 4.4, 0.42, "neted"], [1206.4, -1.65, 1.5, 2.0, 4.0, 0.42, "neted"],
+  [1218.5, 1.95, 2.2, 3.0, 5.0, 0.4], [1223.8, 2.0, 2.2, 3.3, 5.2, 0.4], [1229, 1.95, 2.0, 2.7, 4.6, 0.4],
   [1186, -24, 8, 11, 12, 0.4, "neted"], [1202, -25, 9, 12, 12, 0.4, "neted"], [1218, -23, 7, 9, 11, 0.4, "neted"],
-  [1168, -2.4, 1.9, 1.5, 3.0, 0.4, "neted"], [1176, -2.6, 1.8, 1.3, 2.8, 0.45, "neted"], [1178, 2.1, 1.7, 1.9, 3.2, 0.4, "neted"], [1183, -2.3, 1.7, 1.6, 3.2, 0.45, "neted"], [1189, 2.0, 1.6, 2.0, 3.4, 0.4, "neted"], [1196, -2.4, 1.9, 1.7, 3.6, 0.45, "neted"], [1200, 2.1, 1.7, 2.2, 3.6, 0.4, "neted"], [1209, -2.3, 1.7, 1.4, 3.0, 0.45, "neted"], [1211, 2.0, 1.5, 1.7, 3.0, 0.4, "neted"], [1223, -2.2, 1.5, 1.0, 2.6, 0.5, "neted"], [1234, 2.0, 1.4, 1.3, 2.4, 0.4, "neted"],
+  [1168, -2.4, 1.9, 1.5, 3.0, 0.4, "neted"], [1176, -2.6, 1.8, 1.3, 2.8, 0.45, "neted"], [1178, 2.1, 1.7, 1.9, 3.2, 0.4, "neted"], [1183, -2.3, 1.7, 1.6, 3.2, 0.45, "neted"], [1189, 2.0, 1.6, 2.0, 3.4, 0.4, "neted"], [1200, 2.1, 1.7, 2.2, 3.6, 0.4, "neted"], [1209, -2.3, 1.7, 1.4, 3.0, 0.45, "neted"], [1211, 2.0, 1.5, 1.7, 3.0, 0.4, "neted"], [1223, -2.2, 1.5, 1.0, 2.6, 0.5, "neted"], [1234, 2.0, 1.4, 1.3, 2.4, 0.4, "neted"],
   // a doua trecere și lespedea de conglomerat (1110–1165)
   [1264, 2.0, 1.4, 1.1, 1.8, 0.35], [1280, -2.2, 1.6, 1.3, 2.0, 0.35], [1284, 2.3, 1.7, 1.5, 2.2, 0.35], [1299, 2.5, 2.0, 2.2, 3.6, 0.4], [1308, 2.7, 2.2, 2.6, 4.0, 0.4], [1317, 2.5, 1.9, 2.1, 3.4, 0.4],
   // pădurea cu flori și blocurile din ea
@@ -147,11 +150,11 @@ const MARCAJE: Reteta["marcaje"] = [
 const STALPI: Reteta["stalpi"] = [[-14, 4.2], [-1, -3.4]];
 
 const LOCURI: Reteta["locuri"] = [
-  { s: 0, nume: "Cabana Caraiman" }, { s: 100, nume: "Sub perete" }, { s: 166, nume: "Primul lanț" }, { s: 256, nume: "Serpentina" }, { s: 299, nume: "Lespedea cu lanț" },
+  { s: 0, nume: "Cabana Caraiman" }, { s: 100, nume: "Sub perete" }, { s: 166, nume: "Lanțul de sus" }, { s: 256, nume: "Serpentina" }, { s: 299, nume: "Lespedea cu lanț" },
   { s: 434, nume: "Lanțul de la larițe" }, { s: 526, nume: "Cablul de sub serpentină" }, { s: 562, nume: "Versantul cu iarbă înaltă" }, { s: 700, nume: "Viroaga cu bolovani" }, { s: 768, nume: "Serpentina strânsă, cu cablu" }, { s: 838, nume: "Grohotișul" },
-  { s: 900, nume: "Peretele cu cablu" }, { s: 980, nume: "Pădurea de molizi și larițe" }, { s: 1140, nume: "Prima trecere peste râu" }, { s: 1165, nume: "Lespezile din chei" }, { s: 1240, nume: "Malul drept" }, { s: 1266, nume: "A doua trecere peste râu" },
+  { s: 900, nume: "Peretele cu cablu" }, { s: 980, nume: "Pădurea de molizi și larițe" }, { s: 1140, nume: "Trecerea de sus peste râu" }, { s: 1165, nume: "Lespezile din chei" }, { s: 1240, nume: "Malul drept" }, { s: 1266, nume: "Trecerea din mijloc peste râu" },
   { s: 1296, nume: "Lespedea de conglomerat" }, { s: 1325, nume: "Poiana cu flori" }, { s: 1470, nume: "Pădurea de foioase" }, { s: 1706, nume: "Brâul cu lanț de sub perete" }, { s: 1786, nume: "Făgetul abrupt" }, { s: 1955, nume: "Făgetul de lângă râu" },
-  { s: 2160, nume: "Ultima trecere peste râu" }, { s: 2190, nume: "Pe malul drept" }, { s: 2408, nume: "Poteca îngustă din făget" }, { s: 2876, nume: "Treptele cu cablu" }, { s: 2930, nume: "Peretele ud" }, { s: 3000, nume: "Pădurea de deasupra Buștenilor" }, { s: 3356, nume: "Drumul forestier" },
+  { s: 2160, nume: "Trecerea de jos peste râu" }, { s: 2190, nume: "Pe malul drept" }, { s: 2408, nume: "Poteca îngustă din făget" }, { s: 2876, nume: "Treptele cu cablu" }, { s: 2930, nume: "Peretele ud" }, { s: 3000, nume: "Pădurea de deasupra Buștenilor" }, { s: 3356, nume: "Drumul forestier" },
 ];
 
 /** pereții pe care relieful de 30 m îi netezește: [s de la, până la, laterala piciorului, cât de înalt] */
@@ -184,7 +187,11 @@ const CIOTURI: Reteta["cioturi"] = [[1707, -1.0, 0.16, 0.35], [1846, 1.5, 0.3, 0
 const RADACINI: Reteta["radacini"] = [[985, 1062, 30], [1500, 1640, 26], [1786, 1946, 60], [1970, 2140, 36], [2300, 2372, 18], [2406, 2480, 44], [2500, 2760, 60], [2790, 2870, 20], [3000, 3340, 60]];
 
 const jepiiMici: Reteta = {
-  id: "jepii-mici", nume: "Jepii Mici", bucata: "De la Cabana Caraiman la Bușteni", descriere: "Tot traseul, de la Cabana Caraiman până deasupra Buștenilor", capat: "Ai coborât tot traseul", rest: "Drumul forestier duce mai departe, în Bușteni.",
+  id: "jepii-mici", nume: "Jepii Mici", descriere: "Tot traseul, de la Cabana Caraiman până deasupra Buștenilor",
+  sensuri: [
+    { nume: "Coborâre", verb: "Coboară", bucata: "De la Cabana Caraiman la Bușteni", capat: "Ai coborât tot traseul", rest: "Drumul forestier duce mai departe, în Bușteni." },
+    { nume: "Urcare", verb: "Urcă", bucata: "De la Bușteni la Cabana Caraiman", capat: "Ai urcat tot traseul", rest: "Ai ajuns la Cabana Caraiman." },
+  ],
   video: "https://youtu.be/TWVETXPuM9A", autor: "magia muntelui", lungime: 3548, cabana: true,
   ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU,
   sus: [[434, 453, -1], [455, 503, 1], [506, 549, -1], [776, 807, -1], [810, 1030, 1], [1160, 1262, -1], [1290, 1330, 1], [1700, 1935, 1], [2180, 2460, -1], [2864, 2950, -1]],

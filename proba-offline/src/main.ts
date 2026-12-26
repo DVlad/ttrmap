@@ -27,7 +27,7 @@ import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
 import { cautaLocuri, cheiaLocului, coordonate, locuriDin, NUME, type Loc, type NumeBrute } from "./nume";
 import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, dinTara, FARA_SEMNAL, hartiLa, iaCatalog, iaTara, inMasiv, instalate, laIndemana, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, tari, vedeDePeNet, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
-import { arataPlimbari, culorile, cuM, ePericulos, metriPericulosi, loculDe, metrulDe, numeleDe, pePotecaAsta, plimba, plimbari, semnStart, ultimulStart, type Deschisa, type Plimbare } from "./plimbare";
+import { arataPlimbari, culorile, cuM, ePericulos, inSens, metriPericulosi, loculDe, metrulDe, numeleDe, pePotecaAsta, plimba, plimbari, semnStart, ultimulStart, type Deschisa, type Plimbare } from "./plimbare";
 import { cautaPuncte, FELURI, peDrum, puncte as facePuncte, type PunctBrut, type PunctMunte } from "./puncte";
 import { atingeOrizontul, atingeProfil, durata, km, m, orizont, profil, rigla, type Scara } from "./profil";
 import { PANTE, raport, type Raport } from "./raport";
@@ -1315,18 +1315,25 @@ fapte.izvorSecat = (v) => { const p = locuri[Number(v)]!; return formular("apa",
 
 // ---------- plimbarea în 3D ----------
 let inPlimbare: Deschisa | null = null;
+/** Încotro mergi pe fiecare plimbare: `true` = întors, de la coadă la cap. */
+const intors3d = new Map<string, boolean>();
 /** De unde pornește fiecare plimbare: metrul ales pe hartă sau cel la care ai rămas, cât e aplicația deschisă. */
 const porneste3d = new Map<string, number>();
 let start3d: ReturnType<typeof semnStart> | null = null;
 /** Mută startul fișei deschise. */
 let alege3d: (m: number) => void = () => {};
+/** Aduce startul în partea de hartă care se vede. */
+let vezi3d = () => {};
+/** Plimbarea, în sensul ales ultima oară. */
+const plimbarea = (id: string) => inSens(plimbari.find((x) => x.id === id)!, intors3d.get(id) ?? false);
 function vedePlimbarea(p: Plimbare, de?: number) {
   const z = p.periculoase.length, max = ultimulStart(p);
   start3d?.scoate(); start3d = null;
   deschide({ pas: "punct" }, `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}.</p>
+    ${alegeri("sens3d", p.sensuri.map((t, i): [number, string] => [i, t]), p.intors ? 1 : 0)}
     <label class="start" for="start3d"><span>Start</span><b></b></label>
     <input type="range" id="start3d" min="0" max="${max}" step="1" style="--bara:${culorile(p)}">
-    <div class="pasi3d"><button data-f="pas3d" data-v="-10" aria-label="Cu 10 m mai sus">−10 m</button><button data-f="pas3d" data-v="10" aria-label="Cu 10 m mai jos">+10 m</button><button data-f="pas3d" data-v="zona">${ic("atentie")}Zona următoare</button></div>
+    <div class="pasi3d"><button data-f="pas3d" data-v="-10" aria-label="Startul cu 10 m înapoi">−10 m</button><button data-f="pas3d" data-v="10" aria-label="Startul cu 10 m înainte">+10 m</button><button data-f="pas3d" data-v="zona">${ic("atentie")}Zona următoare</button></div>
     <p class="nota">Sau apasă direct pe traseu, pe hartă.</p>
     <div class="rand"><button class="tare" data-f="plimba" data-v="${p.id}"></button></div>
     <p class="nota">Făcută după un video și după relief. Adâncimile sunt puse din ochi: nu e pentru orientare pe munte.</p>`);
@@ -1343,13 +1350,15 @@ function vedePlimbarea(p: Plimbare, de?: number) {
   const vezi = () => { const c = loculDe(p, porneste3d.get(p.id) ?? 0), q = h.project(c), e = h.getCanvas(); if (q.x < 40 || q.x > e.clientWidth - 40 || q.y < 100 || q.y > e.clientHeight - inaltJos() - 20) h.easeTo({ center: c, padding: { top: 90, left: 0, right: 0, bottom: inaltJos() }, duration: 400 }); };
   bara.addEventListener("input", () => { la(Number(bara.value)); vezi(); });
   fapte.pas3d = (v) => { const m = porneste3d.get(p.id) ?? 0, z = p.periculoase.find(([a]) => a - 5 > m); la(v === "zona" ? (z ? z[0] - 5 : m) : m + Number(v)); vezi(); };
-  alege3d = la; la(de ?? porneste3d.get(p.id) ?? 0);
+  // Startul rămâne în același loc de pe munte. Dacă erai la început, treci la începutul celălalt.
+  fapte.sens3d = (v) => { const i = v === "1", m = porneste3d.get(p.id) ?? 0; if (i === !!p.intors) return; intors3d.set(p.id, i); vedePlimbarea(inSens(p, i), m ? p.lungime - m : 0); $(`#jos [data-f=sens3d][data-v="${v}"]`).focus(); vezi3d(); };
+  alege3d = la; vezi3d = vezi; la(de ?? porneste3d.get(p.id) ?? 0);
 }
 /** Pe fișa unui traseu: bucata lui care se vede și în 3D. */
 const rand3d = (r: Raport) => pePotecaAsta(r.puncte).map((p) => `<button class="peScurt ninge" data-f="plimbare" data-v="${p.id}">${ic("cub")}<span>${esc(p.descriere)}, în 3D</span>${ic("dreapta")}</button>`).join("");
-fapte.plimbare = (v) => { const p = plimbari.find((x) => x.id === v)!, b = new LngLatBounds(); vedePlimbarea(p); for (const q of p.linie) b.extend(q); h.fitBounds(b, { padding: { top: 90, left: 50, right: 80, bottom: inaltJos() + 40 }, maxZoom: 16, duration: 600 }); };
+fapte.plimbare = (v) => { const p = plimbarea(v), b = new LngLatBounds(); vedePlimbarea(p); for (const q of p.linie) b.extend(q); h.fitBounds(b, { padding: { top: 90, left: 50, right: 80, bottom: inaltJos() + 40 }, maxZoom: 16, duration: 600 }); };
 fapte.plimba = (v) => {
-  const p = plimbari.find((x) => x.id === v)!;
+  const p = plimbarea(v);
   start3d?.scoate(); start3d = null;
   if (!history.state) history.pushState(1, "");
   // Pe ecran lat încap amândouă, una lângă alta. Pe telefon, harta vine de jos, din butonul „Harta”.
@@ -1358,7 +1367,7 @@ fapte.plimba = (v) => {
 function inchidePlimbarea() {
   const { p, m: la, loc, inchide: scoate } = inPlimbare!;
   inPlimbare = null; scoate(); if (!history.state) history.pushState(1, "");
-  vedePlimbarea(p, la < ultimulStart(p) ? la : 0); h.jumpTo({ center: loc, zoom: Math.max(h.getZoom(), 15), padding: { top: 60, bottom: inaltJos(), left: 0, right: 0 } });
+  intors3d.set(p.id, !!p.intors); vedePlimbarea(p, la < ultimulStart(p) ? la : 0); h.jumpTo({ center: loc, zoom: Math.max(h.getZoom(), 15), padding: { top: 60, bottom: inaltJos(), left: 0, right: 0 } });
 }
 
 // ---------- cei de acasă ----------
@@ -2241,9 +2250,9 @@ async function porneste() {
       const z = h.getZoom() < 12 ? undefined : h.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["plimbari"] })[0];
       const q = z && (!peste || start3d) ? plimbari[z.properties.nr as number] : undefined;
       if (q) {
-        const { m: la } = metrulDe(q, e.lngLat.lng, e.lngLat.lat);
-        if (start3d?.p === q) { alege3d(la); return; }
-        vedePlimbarea(q, la);
+        const p3 = plimbarea(q.id), { m: la } = metrulDe(p3, e.lngLat.lng, e.lngLat.lat);
+        if (start3d?.p.id === q.id) { alege3d(la); return; }
+        vedePlimbarea(p3, la);
         // Fișa urcă de jos: locul ales trebuie să rămână la vedere.
         const sub = y - (h.getCanvas().clientHeight - inaltJos() - 24); if (!pc() && sub > 0) h.panBy([0, sub], { duration: 300 });
         return;

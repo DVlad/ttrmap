@@ -8,7 +8,7 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { materialStanca } from "./pamant";
 import { type Verdeata } from "./felii";
 import { ARBORI, bucata, CODRU, LANTURI, MARCAJE, STALPI, STANCI } from "./reteta";
-import { aproape, COPACI, cota, fag, langa, loc, padure, punct, stanga, S_MAX, smooth, zgomot } from "./teren";
+import { aproape, COPACI, cota, fag, langa, lerp, loc, padure, punct, stanga, S_MAX, smooth, zgomot } from "./teren";
 
 const Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 /** Ce se vede doar de aproape: [obiectul, până la câți metri]. */
@@ -65,9 +65,10 @@ export function stanci(g: THREE.Group) {
   STANCI.forEach(([s, l, w, h, b, ing, fel], i) => {
     const q = langa(s, l), m = new THREE.Mesh(fel === "neted" ? netede[i % 2]! : Math.max(w, h, b) < 2.7 ? mici[i % 2]! : mari[i % 4]!, mat[fel ?? ""]);
     // partea dinspre vale a blocurilor mari cade mai jos decât mijlocul lor; pe pereți stau la înălțimea potecii, nu sus pe ei
-    m.position.set(q.x, Math.min(cota(q.x, q.z), Math.abs(l) < 6 ? q.p.y + 0.45 * h : 1e9) + h * (0.5 - ing), q.z); m.scale.set(b * 0.5, h * 0.66, w * 0.55);
+    const jos = Math.min(...(Math.abs(l) < 6 && h < 3 ? [[0, 0], [1, -1], [-1, -1]] : [[0, 0]]).map(([u, v]) => { const c = langa(s + u! * b * 0.28, l + v! * w * 0.28 * Math.sign(l)); return cota(c.x, c.z); })); // nici colțul dinspre potecă nu rămâne în aer
+    m.position.set(q.x, Math.min(jos, Math.abs(l) < 6 ? q.p.y + 0.45 * h : 1e9) + h * (0.5 - ing), q.z); m.scale.set(b * 0.5, h * 0.66, w * 0.55);
     m.rotation.set(0.1 * zgomot(i, 1), Math.atan2(-q.p.tz, q.p.tx) + (fel === "neted" ? 0.15 : 0.35) * zgomot(i, 2), 0.12 * zgomot(i, 3));
-    m.castShadow = m.receiveShadow = true; g.add(m); apropiate(g).push([m, h > 5 ? 900 : 190]);
+    m.castShadow = m.receiveShadow = true; m.userData.stanca = true; g.add(m); apropiate(g).push([m, h > 5 ? 900 : 190]);
   });
 }
 /** Pietrele unei felii de potecă (vezi felii.ts). */
@@ -158,10 +159,30 @@ const prins = (s: number, stg: boolean) => {
   for (const [so, lo, w, , lung] of STANCI) if (lo > 0 && lo < 4 && Math.abs(so - s) < lung / 2 + 0.6) l = Math.min(l, Math.max(b * 0.8, lo - w * 0.6 - 0.12)); // nici în lespezile puse lângă potecă
   const q = stanga(s, semn * l, p); return new THREE.Vector3(q.x, Math.min(p.y + 1.15, Math.max(cota(q.x, q.z) + 0.5, p.y + 0.9)), q.z);
 };
+/** Un lanț întins peste lespezi: atinge stânca unde iese spre potecă și trece drept peste golurile dintre lespezi. `prinderi` sunt locurile unde atinge. */
+function intins(de: number, la: number, stg: boolean, lespezi: THREE.Object3D[]) {
+  const semn = stg ? 1 : -1, raza = new THREE.Raycaster(), n = Math.ceil((la - de) / 0.25), l: { s: number; l: number }[] = [];
+  for (let i = 0; i <= n; i++) {
+    const s = de + ((la - de) * i) / n, p = punct(s), v = stanga(s, semn, p); let aproape = Infinity;
+    for (const y of [0.92, 1.02, 1.12]) { raza.set(new THREE.Vector3(p.x, p.y + y, p.z), new THREE.Vector3(v.x - p.x, 0, v.z - p.z).normalize()); raza.far = 2.4; aproape = Math.min(aproape, raza.intersectObjects(lespezi)[0]?.distance ?? Infinity); }
+    if (aproape < Infinity) l.push({ s, l: Math.max(0.3, aproape - 0.035) });
+  }
+  const h: typeof l = []; for (const q of l) { while (h.length > 1) { const [a, b] = [h.at(-2)!, h.at(-1)!]; if ((b.l - a.l) * (q.s - a.s) < (q.l - a.l) * (b.s - a.s)) break; h.pop(); } h.push(q); }
+  const loc = (s: number) => { const i = Math.max(1, h.findIndex((q) => q.s >= s)), a = h[i - 1]!, b = h[i]!, t = (s - a.s) / (b.s - a.s), q = stanga(s, semn * lerp(a.l, b.l, t)); return new THREE.Vector3(q.x, q.p.y + 1.02 - Math.min(0.09, 0.02 * (b.s - a.s)) * 4 * t * (1 - t), q.z); };
+  const m = Math.ceil((h.at(-1)!.s - h[0]!.s) / 0.1), linie = Array.from({ length: m + 1 }, (_, i) => loc(lerp(h[0]!.s, h.at(-1)!.s, i / m)));
+  return { linie, prinderi: h.filter((q, i) => i === 0 || i === h.length - 1 || q.s - h[i - 1]!.s > 0.8).map((q) => ({ p: loc(q.s), spre: stanga(q.s, semn * (q.l + 1)) })) };
+}
 export function lanturi(g: THREE.Group) {
   const fier = new THREE.MeshStandardMaterial({ color: 0x4d463f, metalness: 0.75, roughness: 0.55 }), otel = new THREE.MeshStandardMaterial({ color: 0x5b5a57, metalness: 0.7, roughness: 0.42 }), za = new THREE.TorusGeometry(0.034, 0.0095, 5, 10).scale(1.5, 0.95, 1), pin = new THREE.CylinderGeometry(0.014, 0.016, 0.72, 6);
   const pune = (geo: THREE.BufferGeometry, l: THREE.Matrix4[]) => { const im = new THREE.InstancedMesh(geo, fier, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = true; im.computeBoundingSphere(); g.add(im); apropiate(g).push([im, 55]); };
-  for (const [de, la, parte, fel] of LANTURI) for (let s0 = de; s0 < la; s0 += 16) { // pe bucăți scurte, ca să se deseneze doar ce e aproape
+  const lespezi = g.children.filter((m) => m.userData.stanca); for (const m of lespezi) m.updateMatrixWorld();
+  for (const [de, la, parte, fel, pePiatra] of LANTURI) if (pePiatra) {
+    const { linie, prinderi } = intins(de, la, parte === "stanga", lespezi), curba = new THREE.CatmullRomCurve3(linie), ms: THREE.Matrix4[] = [];
+    if (fel === "cablu") { const t = new THREE.Mesh(new THREE.TubeGeometry(curba, linie.length, 0.017, 6), otel); t.castShadow = true; t.geometry.computeBoundingSphere(); g.add(t); apropiate(g).push([t, 60]); }
+    else { const n = Math.ceil(curba.getLength() / 0.078); for (let i = 0; i < n; i++) { Q.setFromUnitVectors(new THREE.Vector3(1, 0, 0), curba.getTangentAt((i + 0.5) / n)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (i % 2) * 1.57 + 0.4)); ms.push(new THREE.Matrix4().compose(curba.getPointAt((i + 0.5) / n), Q, S.set(1, 1, 1))); } pune(za, ms); }
+    // cârligele intră în stâncă, nu în pământ
+    pune(pin, prinderi.map(({ p, spre }) => { const d = new THREE.Vector3(spre.x - p.x, -0.1, spre.z - p.z).normalize(); return new THREE.Matrix4().compose(p.clone().addScaledVector(d, 0.1), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), S.set(1, 0.36, 1)); }));
+  } else for (let s0 = de; s0 < la; s0 += 16) { // pe bucăți scurte, ca să se deseneze doar ce e aproape
     const ms: THREE.Matrix4[] = [], pini: THREE.Matrix4[] = [], traseul: THREE.Vector3[] = [], pas = fel === "cablu" ? 2.7 : 2.3;
     for (let s = s0; s < Math.min(la, s0 + 16) - 0.01; s += pas) {
       const e = Math.min(la, s0 + 16, s + pas), a = prins(s, parte === "stanga"), b = prins(e, parte === "stanga"), l = a.distanceTo(b), n = fel === "cablu" ? 8 : Math.ceil((l * 1.02) / 0.078), sag = fel === "cablu" ? 0.05 : 0.13, pt = (t: number) => a.clone().lerp(b, t).add(P.set(0, -sag * 4 * t * (1 - t), 0));

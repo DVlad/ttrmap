@@ -90,7 +90,7 @@ export function colti(g: THREE.Group) {
       const b = bucata(s); if (rnd() > b.stanca * 0.95) continue;
       const sus = rnd() < 0.8, r = sus ? 0.16 + 0.36 * rnd() ** 1.6 : 0.12 + 0.2 * rnd(), // spre vale rămân mici, ca să se vadă golul 
         lat = b.lat / 2 + (sus ? 0.12 + r * 0.55 + 0.5 * rnd() : 0.02 + r * 0.25), q = langa(s, sus ? lat : -lat), a = aproape(q.x, q.z); if (!a || a.d < b.lat / 2) continue;
-      l.push(new THREE.Matrix4().compose(P.set(q.x, Math.min(cota(q.x, q.z), q.p.y + 0.9) + r * (sus ? 0.15 : -0.12), q.z), Q.setFromEuler(E.set((rnd() - 0.5) * 0.7, rnd() * 6.28, (rnd() - 0.5) * 0.7)), S.set(r * (1 + 0.7 * rnd()), r * (0.8 + 0.6 * rnd()), r * (1 + 0.5 * rnd()))));
+      l.push(new THREE.Matrix4().compose(P.set(q.x, Math.min(...[0, 1, -1].map((k) => { const v = langa(s + k * r * 0.6, sus ? lat - Math.abs(k) * r * 0.6 : -lat + Math.abs(k) * r * 0.5); return cota(v.x, v.z); }), q.p.y + 0.9) + r * (sus ? 0.15 : -0.12), q.z), Q.setFromEuler(E.set((rnd() - 0.5) * 0.7, rnd() * 6.28, (rnd() - 0.5) * 0.7)), S.set(r * (1 + 0.7 * rnd()), r * (0.8 + 0.6 * rnd()), r * (1 + 0.5 * rnd()))));
     }
     if (!l.length) continue;
     const im = new THREE.InstancedMesh(forme[Math.floor(rnd() * 3)]!, mate[neted ? 1 : 0]!, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = im.receiveShadow = true; vede(g, im, 75);
