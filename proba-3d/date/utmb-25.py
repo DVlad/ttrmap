@@ -30,6 +30,8 @@ def verde(*a):
     """Poza e din august, cu pășunile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
     return np.stack([r*(1-.12*k)+4*k,g*(1+.2*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
+# grajdul lung de la Plan de l'Au, la fel ca la capătul secțiunii 24 (pe hartă e scurt și pus în drum)
+GRAJD=((7.0794068-_mij[0])*c.KX,-(46.0500643-_mij[1])*c.KY,34,10,150,1,5)
 # câtă stâncă la zi rămâne lângă potecă din ce arată poza: [metrul, cât]
 PIATRA=[(-40,0),(2010,0),(2030,.5),(2050,.5),(2070,.1),(2250,.15),(2340,.3),(2400,.4),(2420,0),(4950,0),(4962,.3),(4972,.3),(4985,0),(6560,0)]
 def scrie(nume,**k):
@@ -37,6 +39,7 @@ def scrie(nume,**k):
     pi=k['piatra'];kt=c.cKDTree(np.c_[X,Z]);t=np.array(PIATRA)
     def piatra(x,z):
         x,z=np.broadcast_arrays(x,z);d,i=kt.query(np.c_[x.ravel(),z.ravel()]);w=np.clip((d-40)/60,0,1);return pi(x,z)*(np.interp(i*2.-40,t[:,0],t[:,1])*(1-w)+.6*w).reshape(x.shape)
+    k['case'][0]=GRAJD
     # pe potecă și la un pas de ea nu crește nimic: harta coroanelor e mutată pe alocuri cu 2–3 m
     C=c.C;c.C=lambda x,z:np.where(kt.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x))<3,0,C(x,z))
     k['piatra']=piatra;c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
