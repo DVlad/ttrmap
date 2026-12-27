@@ -35,6 +35,8 @@ Bucla întreagă, 172 km, în 31 de secțiuni de 3,6–8,3 km (`utmb-01` … `ut
 
 - `date/utmb.py`: tabelul secțiunilor (`SECTIUNI`: filmul, de la ce metru până la ce metru), ce e la fel la toate și prima schiță (`python3 date/utmb.py schita NN`). `date/utmb/linie-<film>.json` e linia potrivită pe potecile din OpenStreetMap, `osm-<film>.json` casele, apele și felul drumului, `film-<film>.json` secunda din film pentru fiecare metru.
 - Unde linia nu trecea pe unde merge filmul, `date/utmb-NN.py` o trage din nou înainte de `sectiune()`. La 31, `mutat` (`src/mutat.ts`) scoate un capăt pe unde filmul nu trece.
+- **TDS** (`tds-01` … `tds-26`, 120 km): partea din traseul TDS care nu e deja în UTMB, după alte două filme; `linie-4.json`, `osm-4.json`. Începe la capătul lui `utmb-13` și se întoarce în buclă la `utmb-06`, apoi la `utmb-02`. `fara_inceput` și `fara_sfarsit` din `utmb.py` scurtează capetele pe unde filmul merge înapoi pe unde a venit.
+- Câmpuri apărute la TDS: `firePiloni` (firele dintre doi stâlpi din `piloni`), `beton` la o creastă (barajul).
 - Relieful e adevărat, nu cel de 30 m: `date/relief_fin.py` ia dalele Mapterhorn (circa 3 m); aproape de potecă rămâne la 5 m (`fin` în date), mai departe la 15 m.
 - Rețetele cer motorul 3 (`motor: 3`): aplicațiile cu motorul 2 nu le arată.
 - Surse de trecut lângă hartă: relief Mapterhorn (IGN, swisstopo, regiunile italiene), © contribuitorii OpenStreetMap, Copernicus Sentinel-2, harta coroanelor Meta/WRI; la 30, coroanele din LiDAR HD, IGN.
