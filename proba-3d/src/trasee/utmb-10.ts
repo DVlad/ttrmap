@@ -36,7 +36,7 @@ const BUCATI: Reteta["bucati"] = [
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
 const DRUMURI: Reteta["drumuri"] = [[-40, 40, 5, "asfalt"], [38, 154, 3.8, "asfalt"], [166, 1637, 3.8, "asfalt"]];
 const PUNTI: Reteta["punti"] = [[154, 166, 4.4, 0, "lemn"], [2154, 2175, 1.1, 0, "lemn"], [4123, 4131, 1.2, 0, "scandura"], [6055.5, 6062.5, 0.9, 0, "scandura"]];
-const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "Les Chapieux" }, { s: 90, nume: "Capela din Les Chapieux" }, { s: 160, nume: "Podul de lemn" }, { s: 605, nume: "Pe sub stânci" }, { s: 1638, nume: "Poteca lasă șoseaua" }, { s: 2164, nume: "Puntea peste Torrent des Glaciers" }, { s: 2318, nume: "Lunca" }, { s: 2768, nume: "Malul surpat" }, { s: 2913, nume: "Terasa de deasupra apei" }, { s: 4126, nume: "Pârâul cu punte" }, { s: 4784, nume: "La Ville des Glaciers" }, { s: 5958, nume: "Casa de piatră" }, { s: 6104, nume: "Răscrucea de deasupra refugiului Les Mottets" }];
+const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "Les Chapieux" }, { s: 90, nume: "Capela din Les Chapieux" }, { s: 160, nume: "Podul de lemn" }, { s: 605, nume: "Pe sub stânci" }, { s: 1638, nume: "Poteca lasă șoseaua" }, { s: 2164, nume: "Puntea peste Torrent des Glaciers" }, { s: 2318, nume: "Lunca" }, { s: 2768, nume: "Malul surpat" }, { s: 2913, nume: "Terasa de deasupra apei" }, { s: 4126, nume: "Pârâul cu punte" }, { s: 4784, nume: "La Ville des Glaciers" }, { s: 5958, nume: "Casa de piatră" }, { s: 6059, nume: "Puntea peste Grand Praz" }, { s: 6104, nume: "Răscrucea de deasupra refugiului Les Mottets" }];
 
 /** Tufișurile de anin și salcie de pe marginea drumului: [de la, până la, partea, din câți în câți metri, înălțimea] */
 const DESIS: [number, number, 1 | -1, number, number][] = [
@@ -77,7 +77,7 @@ const ZIDURI: Reteta["ziduri"] = [
 const sectiunea: Reteta = {
   id: "utmb-10", nume: "UTMB 10: Les Chapieux – Les Mottets", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 10",
   sensuri: [
-    { nume: "Spre Les Mottets", verb: "Spre Les Mottets", bucata: "De la Les Chapieux la Les Mottets", capat: "Ai ajuns la Les Mottets", rest: "Aici se termină secțiunea 10." },
+    { nume: "Spre Les Mottets", verb: "Spre Les Mottets", bucata: "De la Les Chapieux la Les Mottets", capat: "Ai ajuns deasupra refugiului Les Mottets", rest: "Aici se termină secțiunea 10." },
     { nume: "Spre Les Chapieux", verb: "Spre Les Chapieux", bucata: "De la Les Mottets la Les Chapieux", capat: "Ai ajuns la Les Chapieux", rest: "Aici începe secțiunea 10." },
   ],
   video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 6104, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
