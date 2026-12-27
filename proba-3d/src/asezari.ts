@@ -126,7 +126,7 @@ export function linii(g: THREE.Group) {
 
 const bara = (l: THREE.BufferGeometry[], a: THREE.Vector3, b: THREE.Vector3, w: number, h = w) => { const d = b.clone().sub(a), q = new THREE.BoxGeometry(w, h, d.length()); q.applyMatrix4(new THREE.Matrix4().lookAt(b, a, V(0, 1, 0)).setPosition(a.clone().add(b).multiplyScalar(0.5))); l.push(q); };
 const gata = (g: THREE.Group, l: THREE.BufferGeometry[], m: THREE.Material, d: number) => { if (!l.length) return; const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; o.geometry.computeBoundingSphere(); g.add(o); apropiate(g).push([o, d]); };
-const LEMN = new THREE.MeshStandardMaterial({ color: 0x7c6249, roughness: 0.95 }), VIU = new THREE.MeshStandardMaterial({ color: 0x2f4a1c, roughness: 1 }), BETON = new THREE.MeshStandardMaterial({ color: 0x98948a, roughness: 0.95 }), FIER = new THREE.MeshStandardMaterial({ color: 0x6d7274, roughness: 0.6, metalness: 0.4 });
+const LEMN = new THREE.MeshStandardMaterial({ color: 0x7c6249, roughness: 0.95 }), VIU = new THREE.MeshStandardMaterial({ color: 0x2f4a1c, roughness: 1 }), BETON = new THREE.MeshStandardMaterial({ color: 0x98948a, roughness: 0.95 }), ASFALT = new THREE.MeshStandardMaterial({ color: 0x5c5c5e, roughness: 0.96 }), FIER = new THREE.MeshStandardMaterial({ color: 0x6d7274, roughness: 0.6, metalness: 0.4 });
 
 export function imprejmuiri(g: THREE.Group) {
   for (const [de, la, lat, h, fel] of reteta.imprejmuiri ?? []) for (let s0 = de; s0 < la; s0 += 40) {
@@ -148,9 +148,9 @@ export function punti(g: THREE.Group) {
   for (const pod of PUNTI) {
     const [de, la, lat, , fel] = pod; if (!fel) continue;
     const n = Math.max(2, Math.round((la - de) / 0.22)), tabla: THREE.BufferGeometry[] = [], rest: THREE.BufferGeometry[] = [], loc = (s: number, l: number, y: number) => { const q = stanga(s, l); return V(q.x, cotaPuntii(pod, s) - 0.05 + y, q.z); };
-    if (fel === "piatra") for (let s = de; s < la; s += 1) bara(tabla, loc(s, 0, -0.35), loc(Math.min(la, s + 1.02), 0, -0.35), lat + 0.5, 0.7); else for (let i = 0; i < n; i++) { const s = de + ((la - de) * (i + 0.5)) / n; bara(tabla, loc(s, -lat / 2, 0), loc(s, lat / 2, 0), 0.2, 0.06); }
-    for (const e of [-1, 1]) { const l = (e * lat) / 2; for (let s = de; s < la - 0.01; s += 2) { const t = Math.min(la, s + 2); if (fel !== "piatra") bara(rest, loc(s, l * 0.8, -0.18), loc(t, l * 0.8, -0.18), 0.18, 0.28); else { bara(tabla, loc(s, l + e * 0.12, 0.42), loc(t, l + e * 0.12, 0.42), 0.32, 0.85); continue; } if (fel === "scandura") continue; bara(rest, loc(s, l, 0), loc(s, l, 1.05).add(V(0.001, 0, 0)), 0.09); for (const k of [0.55, 1.03]) bara(rest, loc(s, l, k), loc(t, l, k), 0.07, 0.09); } if (fel === "lemn" || fel === "metal") bara(rest, loc(la, l, 0), loc(la, l, 1.05).add(V(0.001, 0, 0)), 0.09); }
-    gata(g, tabla, fel === "piatra" ? material("piatra") : LEMN, 260); gata(g, rest, fel === "metal" ? FIER : LEMN, 260);
+    if (fel === "piatra") for (let s = de; s < la; s += 1) bara(tabla, loc(s, 0, -0.35), loc(Math.min(la, s + 1.02), 0, -0.35), lat + 0.5, 0.7); else if (fel === "asfalt") for (let s = de; s < la; s += 1) bara(tabla, loc(s, 0, -0.2), loc(Math.min(la, s + 1.02), 0, -0.2), lat, 0.3); else for (let i = 0; i < n; i++) { const s = de + ((la - de) * (i + 0.5)) / n; bara(tabla, loc(s, -lat / 2, 0), loc(s, lat / 2, 0), 0.2, 0.06); }
+    for (const e of [-1, 1]) { const l = (e * lat) / 2; for (let s = de; s < la - 0.01; s += 2) { const t = Math.min(la, s + 2); if (fel !== "piatra") bara(rest, loc(s, l * 0.8, -0.18), loc(t, l * 0.8, -0.18), 0.18, 0.28); else { bara(tabla, loc(s, l + e * 0.12, 0.42), loc(t, l + e * 0.12, 0.42), 0.32, 0.85); continue; } if (fel === "scandura") continue; bara(rest, loc(s, l, 0), loc(s, l, 1.05).add(V(0.001, 0, 0)), 0.09); for (const k of [0.55, 1.03]) bara(rest, loc(s, l, k), loc(t, l, k), 0.07, 0.09); } if (fel === "lemn" || fel === "metal" || fel === "asfalt") bara(rest, loc(la, l, 0), loc(la, l, 1.05).add(V(0.001, 0, 0)), 0.09); }
+    gata(g, tabla, fel === "piatra" ? material("piatra") : fel === "asfalt" ? ASFALT : LEMN, 260); gata(g, rest, fel === "metal" || fel === "asfalt" ? FIER : LEMN, 260);
   }
 }
 
