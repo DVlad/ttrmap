@@ -1,5 +1,5 @@
 import { descarcare } from "./descarcare";
-import { ADRESA, aduce, arunca, bun, citesteTot, exista, type Fisier, RASPUNS_GRESIT, vedPeNet } from "./pachet";
+import { ADRESA, aduce, aduceDinAplicatie, arunca, bun, citesteTot, exista, type Fisier, RASPUNS_GRESIT, vedPeNet } from "./pachet";
 
 /**
  * Lista plimbărilor 3D și descărcarea lor. Lista vine de pe serverul de hărți (`3d.json`), cu tot ce trebuie hărții: linia, zonele periculoase,
@@ -8,7 +8,10 @@ import { ADRESA, aduce, arunca, bun, citesteTot, exista, type Fisier, RASPUNS_GR
 export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; /** Linia, așa cum vine în listă, vezi `desfa`. */ urma: string; /** Cum se cheamă mersul în sensul scris și cel întors. */ sensuri: [string, string]; /** Mers de la coadă la cap; metrii se numără tot de la pornire. */ intors?: boolean; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][]; /** Ce motor îi trebuie, vezi `MOTOR`. */ motor: number; fisier: Fisier }
 
 /** Motorul e în aplicație. Crește odată cu el când un traseu nou are nevoie de ceva ce motorul vechi nu știe: aplicațiile vechi nu îl mai arată. */
-const MOTOR = 2;
+const MOTOR = 3;
+/** APK de probă: lista și traseele vin în aplicație (`dist/trasee3d/`), ca să se poată încerca unele care nu sunt încă pe server. Pus de vite.config.ts. */
+declare const TRASEE_IN_APK: boolean;
+const IN_APK = "./trasee3d";
 const CIFRE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 const numar = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n), pereche = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(numar), text = (t: unknown) => typeof t === "string" && t.length > 0;
@@ -43,11 +46,11 @@ export const peTelefon3d = (id: string) => puse.some((p) => p.id === id);
 /** Se poate porni acum: e pe telefon sau, pe calculator, vine singură de pe site. */
 export const laIndemana3d = (p: Plimbare) => peTelefon3d(p.id) || vedPeNet();
 export const areVersiuneNoua3d = (p: Plimbare) => { const s = deLuat.find((x) => x.id === p.id); return !!s && peTelefon3d(p.id) && s.fisier.sha256 !== puse.find((x) => x.id === p.id)!.fisier.sha256; };
-export const plimbari = (): readonly Plimbare[] => [...puse, ...deLuat.filter((p) => !peTelefon3d(p.id))].sort((a, b) => a.nume.localeCompare(b.nume, "ro"));
+export const plimbari = (): readonly Plimbare[] => [...puse, ...deLuat.filter((p) => !peTelefon3d(p.id))].sort((a, b) => a.nume.localeCompare(b.nume, "ro", { numeric: true }));
 
 /** Lista de pe server. Unul fără plimbări răspunde cu 404: atunci nu sunt, iar restul aplicației merge. */
 export async function iaPlimbarile() {
-  const l = listaBuna((await descarcare.text({ adresa: `${ADRESA}/3d.json` })).text);
+  const l = listaBuna(TRASEE_IN_APK ? await (await fetch(`${IN_APK}/3d.json`)).text() : (await descarcare.text({ adresa: `${ADRESA}/3d.json` })).text);
   if (!l) throw new Error(RASPUNS_GRESIT);
   deLuat = l; tine("lista3d", l);
 }
@@ -60,7 +63,7 @@ export async function descarcaPlimbarea(id: string, spune: (procent: number) => 
   await iaPlimbarile();
   const p = deLuat.find((x) => x.id === id);
   if (!p) throw new Error("Serverul nu mai are traseul ăsta.");
-  await aduce([p.fisier], spune);
+  await (TRASEE_IN_APK ? aduceDinAplicatie(IN_APK, p.fisier) : aduce([p.fisier], spune));
   await exista(p.fisier);
   puse = [...puse.filter((x) => x.id !== id), p]; tine("puse3d", puse);
 }

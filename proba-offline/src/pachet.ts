@@ -138,7 +138,11 @@ async function punBaza(f: Fisier): Promise<boolean> {
   if (nativ ? scrise[f.nume] === f.sha256 && (await marime(cale)) === f.octeti : inBrowser.has(f.nume)) return false;
   const blob = new Blob([await (await fetch(`./pachete/${f.nume}`)).arrayBuffer()]);
   if (!nativ) { inBrowser.set(f.nume, blob); return true; }
-  const part = `${cale}.part`;
+  await scriePeTelefon(f, blob);
+  return true;
+}
+async function scriePeTelefon(f: Fisier, blob: Blob) {
+  const cale = `${DOSAR}/${f.nume}`, part = `${cale}.part`;
   try {
     await Filesystem.writeFile({ path: part, directory: Directory.Data, data: "", recursive: true });
     for (let i = 0; i < blob.size; i += BUCATA) await Filesystem.appendFile({ path: part, directory: Directory.Data, data: await base64(blob.slice(i, i + BUCATA)) });
@@ -151,7 +155,16 @@ async function punBaza(f: Fisier): Promise<boolean> {
   if ((await marime(cale)) >= 0) await Filesystem.deleteFile({ path: cale, directory: Directory.Data });
   await Filesystem.rename({ from: part, to: cale, directory: Directory.Data, toDirectory: Directory.Data });
   scrise[f.nume] = f.sha256; tineMinte();
-  return true;
+}
+/** Ca `aduce`, dar dintr-un dosar care vine în aplicație. Doar pentru APK-ul de probă, vezi `TRASEE_IN_APK`. */
+export async function aduceDinAplicatie(dosar: string, f: Fisier) {
+  if (await exista(f)) return;
+  const r = await fetch(`${dosar}/${f.nume}`);
+  if (!r.ok) throw new Error(`Lipsește din aplicație: ${f.nume}`);
+  const blob = await r.blob();
+  if (nativ) { await scriePeTelefon(f, blob); return; }
+  await (await cutieBrowser()).put(`/${f.nume}`, new Response(blob));
+  scrise[f.nume] = f.sha256; tineMinte();
 }
 export async function arunca(nume: string) {
   delete scrise[nume]; tineMinte();

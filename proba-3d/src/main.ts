@@ -4,6 +4,9 @@ import { aflorimente } from "./aflorimente";
 import { colti, marunte, rau } from "./elemente";
 import { avize, dale, peste, piloni } from "./constructii";
 import { refugii } from "./refugii";
+import { pePartie } from "./telescaun";
+import { conducte } from "./conducta";
+import { ARE_ASEZARI, asezari } from "./asezari";
 import { colturi, crucea, jaloane, panouri, surplombe } from "./repere";
 import { drumLung } from "./omu";
 import { pereti } from "./pereti";
@@ -20,6 +23,7 @@ import { calca, clamp, E0, expus, FAR, inLume, lerp, padure, punct, RAU, smooth 
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 for (const e of document.querySelectorAll<HTMLElement>("[data-t]")) e.textContent = String(reteta[e.dataset.t as "nume"]);
+if (/^(utmb|tds)-/.test(reteta.id)) document.querySelector("#relief")!.textContent = "Mapterhorn, din modelele IGN (Franța, Licence Ouverte 2.0), swisstopo și Regione Autonoma Valle d’Aosta; departe, Copernicus GLO-30, © DLR/Airbus, ESA";
 // În aplicația hărții, pagina stă într-un cadru peste hartă: îi spune unde ești și primește de la ea unde să te ducă.
 const gazda = parent !== window && new URLSearchParams(location.search).has("harta") ? parent : null, laGazda = (m: Record<string, unknown>) => gazda?.postMessage({ plimbare: reteta.id, ...m }, location.origin);
 const proba = (globalThis as { __proba?: boolean }).__proba === true; // la capturi: cadrele se cer din afară
@@ -65,7 +69,7 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); apropiate(lume).push(...creste(lume)); turnuri(lume); pereti(lume); colturi(lume); surplombe(lume); colti(lume); aflorimente(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); stalpiAltfel(lume); harti(lume); tabara(lume); drumLung(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
+  const PASI: [string, () => void][] = [...(ARE_ASEZARI ? [["Ridic casele", () => asezari(lume)] as [string, () => void]] : []), ["Așez stâncile", () => { stanci(lume); apropiate(lume).push(...creste(lume)); turnuri(lume); pereti(lume); colturi(lume); surplombe(lume); colti(lume); aflorimente(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); pePartie(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); stalpiAltfel(lume); harti(lume); tabara(lume); drumLung(lume); conducte(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
   await pas(0.46, JNEPENI < Infinity ? "Plantez jnepenii" : "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }

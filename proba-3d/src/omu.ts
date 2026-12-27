@@ -82,6 +82,7 @@ export const OMU = { omu, alba, schelet, telecabina, baraca };
 /** Puntea: scânduri pe cabluri, câte un cablu de fiecare parte, la mână, legat de stâlpi și de pământ. */
 function punte3D(g: THREE.Group) {
   for (const q of PUNTI) {
+    if (q[4]) continue; // astea sunt în asezari.ts
     const [a, b, lat] = q, rnd = seeded(17), PAS = 0.31, A = punct(a), B = punct(b), L = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, n = Math.round(L / PAS), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color();
     const loc3 = (s: number, l: number, h: number) => { const p = punct(s); return V(p.x - uz * l, cotaPuntii(q, s) + h, p.z + ux * l); };
     const sc = new THREE.MeshStandardMaterial({ roughness: 0.95, map: desen(256, 64, (x) => { x.fillStyle = "#b5a58e"; x.fillRect(0, 0, 256, 64); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${90 + 90 * rnd()},${76 + 76 * rnd()},${60 + 62 * rnd()},.3)`; x.fillRect(rnd() * 200 - 20, rnd() * 64, 40 + rnd() * 160, 1 + rnd() * 3); } }) }), im = new THREE.InstancedMesh(new THREE.BoxGeometry(lat, 0.045, 0.235), sc, n);

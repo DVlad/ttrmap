@@ -2,7 +2,7 @@
 // ca să meargă și în lucrător (lucrator.ts), și pe firul principal, dacă lucrătorul nu pornește.
 import { seeded } from "@/three/seeded";
 import { PRIMAVARA } from "./primavara";
-import { bucata, FETE, IARBA, PLANTE, SIST, TURNURI, VREME, type FelPlanta } from "./reteta";
+import { CURTI, bucata, FETE, IARBA, PLANTE, reteta, SIST, TURNURI, VREME, type FelPlanta } from "./reteta";
 import { albul, aproape, clamp, cota, CU_PIATRA, cuPiatra, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, toamnaLa, VERDE, zgomot } from "./teren";
 import { traseu } from "./traseu";
 
@@ -84,22 +84,24 @@ export function verdeata(k: number): Verdeata {
   return { iarba: [new Float32Array(L), new Float32Array(F)], plante: [new Float32Array(PL), new Float32Array(PF)] };
 }
 
+/** Dacă locul e pe un petic de zăpadă din rețetă și zăpada trebuie să rămână fără pietre. */
+export const peZapada = (x: number, z: number) => !!reteta.zapadaCurata && !!reteta.peticeZapada?.some(([u, v, a, b, rot]) => { const c = Math.cos((rot * Math.PI) / 180), s = Math.sin((rot * Math.PI) / 180), p = x - u, q = z - v; return ((c * p + s * q) / a) ** 2 + ((c * q - s * p) / b) ** 2 < 0.95; });
 /** Pietrele de pe potecă și de lângă ea: câte 11 numere (loc, răsuciri, mărimi, forma, luminozitatea). */
 export function pietre(k: number): Float32Array {
   const rnd = seeded(5 + k * 97), o: number[] = [], de = k * FELIE;
-  const una = (x: number, z: number, r: number) => (TURNURI.length && Math.hypot(cota(x + 0.5, z) - cota(x - 0.5, z), cota(x, z + 0.5) - cota(x, z - 0.5)) > 1.3) || (VERDE.length > 0 && r > 0.2 && cuPiatra(x, z) < 0.5) || o.push( // pe perete nu stau pietre
+  const una = (x: number, z: number, r: number) => (r > 0.08 && peZapada(x, z)) || (TURNURI.length && Math.hypot(cota(x + 0.5, z) - cota(x - 0.5, z), cota(x, z + 0.5) - cota(x, z - 0.5)) > 1.3) || (VERDE.length > 0 && r > 0.2 && cuPiatra(x, z) < 0.5) || o.push( // pe perete nu stau pietre
     x, cota(x, z) + r * 0.12, z, rnd() * 0.6, rnd() * 6.28, rnd() * 0.6, r * (0.8 + rnd() * 0.5), r * (0.55 + rnd() * 0.35), r * (0.8 + rnd() * 0.5), Math.floor(rnd() * 3), 0.86 + rnd() * 0.42);
   for (let s = de; s < de + FELIE; s += 0.25) {
     const b = bucata(s), n = b.pietris * 10 * (0.5 + 0.8 * Math.max(0, zgomot(s * 0.3, 7) + 0.4));
     for (let i = 0; i < n; i++) { const m = (rnd() + rnd() - 1) * (b.lat * 0.75) + (rnd() < 0.35 ? -b.lat * 0.4 : 0), q = langa(s + rnd() * 0.25, m); una(q.x, q.z, 0.018 + 0.05 * rnd() ** 2); }
     if (rnd() < b.bolovani * 0.75) { const l = (rnd() < 0.7 ? (rnd() < 0.5 ? 1 : -1) * (b.lat * 0.5 + rnd() * 0.7) : (rnd() - 0.5) * b.lat), q = langa(s, l); una(q.x, q.z, 0.07 + 0.16 * rnd() ** 2.2); }
-    if (rnd() < (PRIMAVARA ? 0.008 : 0.05)) { const q = langa(s, (rnd() < 0.6 ? 1 : -1) * (2 + rnd() * 9)); if (loc(q.x, q.z).sta < 0.6) una(q.x, q.z, 0.15 + 0.4 * rnd() ** 2); }
+    if (rnd() < (PRIMAVARA ? 0.008 : 0.05)) { const q = langa(s, (rnd() < 0.6 ? 1 : -1) * (2 + rnd() * 9)); const l = loc(q.x, q.z); if (l.sta < 0.6 && !(CURTI.length && l.pot > 0.4)) una(q.x, q.z, 0.15 + 0.4 * rnd() ** 2); }
     // grohotișul și albia: bolovani de toate mărimile
     for (let i = 0; i < 3; i++) { const q = langa(s + rnd(), (rnd() - 0.5) * 24), l = loc(q.x, q.z); if (l.albie > 0.3 + 0.5 * rnd() && l.pot < 0.4) una(q.x, q.z, 0.09 + 0.5 * rnd() ** 3); }
     // pietrele albe risipite prin iarbă, unde satelitul vede calcar
     if (SIST) for (let i = 0; i < 22; i++) { // grohotiș de lespezi: dese, de la o palmă până la un metru
       const t = s + rnd(), lat = (rnd() - 0.5) * 46, q = langa(t, lat); if (albul(q.x, q.z) < 0.2 && !FETE.some(([a, b, l0, l1, fel]) => fel === "grohotis" && t > a && t < b && lat > l0 && lat < l1)) continue;
-      const l = loc(q.x, q.z), r = 0.12 + 0.6 * rnd() ** 1.9; if (l.albie < 0.12 + 0.5 * rnd() || l.pot > 0.3) continue;
+      const l = loc(q.x, q.z), r = (0.12 + 0.6 * rnd() ** 1.9) * (reteta.lespezi ?? 1); if (l.albie < 0.12 + 0.5 * rnd() || l.pot > 0.3 || peZapada(q.x, q.z)) continue;
       o.push(q.x, l.y + r * 0.05, q.z, (rnd() - 0.5) * 0.9, rnd() * 6.28, (rnd() - 0.5) * 0.9, r * (0.8 + rnd() * 0.5), r * (0.28 + rnd() * 0.4), r * (0.8 + rnd() * 0.5), Math.floor(rnd() * 3), 0.8 + rnd() * 0.5);
     } else if (CU_PIATRA) for (let i = 0; i < 3; i++) { const q = langa(s + rnd(), (rnd() - 0.5) * 42), v = albul(q.x, q.z); if (v > 0.04 && rnd() < v * 0.9 + 0.05 && loc(q.x, q.z).pot < 0.25) una(q.x, q.z, 0.1 + 0.55 * rnd() ** 3); }
   }

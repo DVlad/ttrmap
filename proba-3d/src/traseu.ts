@@ -12,5 +12,11 @@ export interface Traseu {
   piatra?: string;
   /** traseu lung, de peste 6 km de la un capăt la altul: poteca, râul și copacii sunt pe 32 de biți, iar munții din jur au ochiuri mai rare */
   lung?: true;
+  /** relieful adevărat de lângă potecă, la 5 m pe punct: ce lipsește din cel de 15 m, în pătrate de `bloc` × `bloc` puncte; `harta` spune care sunt scrise */
+  fin?: { x0: number; z0: number; pas: number; nx: number; nz: number; bloc: number; harta: string; d: string };
+  /** `near`, `far` și `fin` sunt scrise ca diferențe între puncte vecine, întâi octeții mici, apoi cei mari */
+  strans?: true;
+  /** casele din OpenStreetMap: [x, z, lungime, lățime, rotire în grade (lungimea față de est, spre nord), etaje (0 = nu se știe), felul: 0 casă, 2 bloc, 3 hotel, 4 biserică, 5 magazie, 6 copertină, 7 magazin] */
+  case?: [x: number, z: number, lung: number, lat: number, rot: number, etaje: number, fel: number][];
 }
 export const traseu = (globalThis as unknown as { __traseu: Traseu }).__traseu;

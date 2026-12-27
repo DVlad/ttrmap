@@ -79,6 +79,17 @@ describe("hărțile pe telefon", () => {
     expect([...disc.keys()]).toEqual(["pachete/romania.pmtiles"]);
   });
 
+  it("APK-ul de probă: un traseu 3D din aplicație ajunge întreg pe disc, o singură dată", async () => {
+    const f = fisier("3d-proba.bin", baza.length, "d"), { p } = await porneste();
+    await p.aduceDinAplicatie("./trasee3d", f);
+    expect(Buffer.compare(disc.get("pachete/3d-proba.bin")!, baza)).toBe(0);
+    expect(descarcari).toEqual([]);
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    await p.aduceDinAplicatie("./trasee3d", f);
+    expect(await p.exista(f)).toBe(true);
+    await expect(p.aduceDinAplicatie("./trasee3d", fisier("3d-alta.bin", 5, "e"))).rejects.toThrow("Lipsește din aplicație");
+  });
+
   it("după „Șterge toate hărțile” pornește curat", async () => {
     const { p } = await porneste();
     await p.descarcaMasiv("bucegi", () => {}); await p.stergeTot();
