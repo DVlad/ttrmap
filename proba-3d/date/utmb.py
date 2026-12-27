@@ -20,13 +20,27 @@ SECTIUNI={
 # al treilea film, din parcarea de la Champex-Lac până la linia de sosire, unde începe secțiunea 01
 '24':(3,0,4908,'Champex-Lac',"Plan de l'Au"),'25':(3,4908,11336,"Plan de l'Au",'La Giète'),'26':(3,11336,16049,'La Giète','Trient'),
 '27':(3,16049,21904,'Trient','Catogne'),'28':(3,21904,27372,'Catogne','Vallorcine'),'29':(3,27372,32041,'Vallorcine','Col des Montets'),
-'30':(3,32041,39078,'Col des Montets','La Flégère'),'31':(3,39078,45636,'La Flégère','Chamonix')}
-FILME={1:('https://youtu.be/Je8HgdFJs-k','Trail With Ben'),2:('https://youtu.be/P8sFOSV_bqQ','Trail With Ben'),3:('https://youtu.be/9klxOKLcuQw','Trail With Ben')}
+'30':(3,32041,39078,'Col des Montets','La Flégère'),'31':(3,39078,45636,'La Flégère','Chamonix'),
+# TDS, sora UTMB-ului: doar ce nu e deja mai sus. Pleacă de unde se desparte de secțiunea 13, sub Elisabetta; lipsesc și Notre-Dame de la Gorge – Les Contamines (06) și Les Houches – Chamonix (01).
+# Părțile 4 și 5 (cele două filme) sunt pe aceeași linie, linie-4.json
+'tds-01':(4,1290,4450,'Rifugio Elisabetta','Col des Chavannes'),'tds-02':(4,4450,8610,'Col des Chavannes','Alpe Berrio Blanc'),'tds-03':(4,8610,13370,'Alpe Berrio Blanc','Arpettes'),
+'tds-04':(4,13370,16980,'Arpettes','Lacul Verney'),'tds-05':(4,16980,20950,'Lacul Verney','Petit-Saint-Bernard'),'tds-06':(4,20950,24350,'Petit-Saint-Bernard','Cantine Sainte-Barbe'),
+'tds-07':(4,24350,29380,'Cantine Sainte-Barbe','Saint-Germain'),'tds-08':(4,29380,32450,'Saint-Germain','Séez'),'tds-09':(4,32450,35450,'Séez','Bourg-Saint-Maurice'),
+'tds-10':(4,35450,40780,'Bourg-Saint-Maurice','Fort de la Platte'),'tds-11':(4,40780,46940,'Fort de la Platte','Passeur de Pralognan'),'tds-12':(4,46940,51050,'Passeur de Pralognan','Cormet de Roselend'),
+'tds-13':(4,51050,53940,'Cormet de Roselend','Col de la Sauce'),'tds-14':(4,53940,58630,'Col de la Sauce','La Gittaz'),
+'tds-15':(5,58630,64040,'La Gittaz','Col de la Gittaz'),'tds-16':(5,64040,69540,'Col de la Gittaz',"Pas d'Outray"),'tds-17':(5,69540,73000,"Pas d'Outray",'Plan du Mont'),
+'tds-18':(5,73000,78450,'Plan du Mont','Beaufort'),'tds-19':(5,78450,85310,'Beaufort','Hauteluce'),'tds-20':(5,85310,92300,'Hauteluce','Lacul Girotte'),
+'tds-21':(5,92300,99390,'Lacul Girotte','Tête de Roselette'),'tds-22':(5,99390,105260,'Tête de Roselette','Notre-Dame de la Gorge'),
+'tds-23':(5,109350,113350,'Les Contamines','Chalets du Truc'),'tds-24':(5,113350,116990,'Chalets du Truc','Col de Tricot'),'tds-25':(5,116990,121570,'Col de Tricot','Bellevue'),
+'tds-26':(5,121570,126190,'Bellevue','Les Houches')}
+LINII={5:4}
+def numele(nr):return nr if nr.startswith('tds') else f'utmb-{nr}'
+FILME={1:('https://youtu.be/Je8HgdFJs-k','Trail With Ben'),2:('https://youtu.be/P8sFOSV_bqQ','Trail With Ben'),3:('https://youtu.be/9klxOKLcuQw','Trail With Ben'),4:('https://youtu.be/hI3OUj9dBrE','Trail With Ben'),5:('https://youtu.be/aAD7zj-hG1s','Trail With Ben')}
 SATELIT='/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/32/T/LR/2025/8/S2A_32TLR_20250808_1_L2A/TCI.tif'
 # de la secțiunea 16, bucata de sus a pozei e în dala vecină (aceeași zi): satelit-nord.vrt le lipește
 citeste=lambda n:json.load(open(f'{AICI}/utmb/{n}.json'))
 def linia(parte):
-    L=citeste(f'linie-{parte}');d=[0.]
+    L=citeste(f'linie-{LINII.get(parte,parte)}');d=[0.]
     for p,q in zip(L,L[1:]):d.append(d[-1]+math.hypot((q[0]-p[0])*KX0,(q[1]-p[1])*KY0))
     return L,d
 def bucata_liniei(nr,inainte=60,dupa=60):
@@ -49,7 +63,7 @@ def sectiune(nr,neted=9,cota=None,rau=None,**ce):
     if cota:y=cota(s,y)
     panta=np.degrees(np.arctan(np.abs(np.gradient(y,2))));print('secțiunea',nr,'lungime',round(L),'cote',y.min().round(),y.max().round(),'urcă',np.maximum(np.diff(y),0).sum().round(),'coboară',np.maximum(-np.diff(y),0).sum().round(),'panta max',panta.max().round())
     print(' '.join(f'{int(u)}:{v:.0f}' for u,v in zip(s[20::50],y[20::50])))
-    O=citeste(f'osm-{parte}');kt=c.cKDTree(np.c_[X,Z]);case=[]
+    O=citeste(f'osm-{LINII.get(parte,parte)}');kt=c.cKDTree(np.c_[X,Z]);case=[]
     for bx,by,l,w,r,et,fel,nume in O['b']:
         x,z=xz(6.6+bx/KX0,45.68+by/KY0);dd,k=kt.query((x,z))
         if dd>95 or not 2<k<len(s)-3:continue
@@ -82,15 +96,15 @@ def sectiune(nr,neted=9,cota=None,rau=None,**ce):
     r_,g_=din(0),din(1)
     def piatra(x,z):R_,G_=r_(x,z),g_(x,z);return np.clip((R_-G_+6)/22,0,1)*np.clip((R_-62)/50,0,1)*(c.H(x,z,1)>1750)
     lung=max(near[2],near[3]);k=1150/lung;ce.setdefault('piatra',piatra if y.max()>1900 else None);ce.setdefault('poza',(int(near[2]*k),int(near[3]*k)));ce.setdefault('golul',2050);ce.setdefault('far',(12000,241))
-    c.scrie(f'utmb-{nr}',s0=40,X=X,Z=Z,y=y,rau=R,near=near,coroane=coroane,cx=0,case=case,**ce);return L
+    c.scrie(numele(nr),s0=40,X=X,Z=Z,y=y,rau=R,near=near,coroane=coroane,cx=0,case=case,**ce);return L
 
 def fara_inceput(nr,d):
     """Scoate primii `d` metri din linia scrisă deja (d par); rețeta se mută la fel, cu `mutat` din src/mutat.ts."""
-    import base64;f=f'{AICI}/utmb-{nr}.json';o=json.load(open(f));n=(4 if o.get('lung') else 2)*3*(d//2);o['poteca']=base64.b64encode(base64.b64decode(o['poteca'])[n:]).decode();json.dump(o,open(f,'w'),separators=(',',':'))
+    import base64;f=f'{AICI}/{numele(nr)}.json';o=json.load(open(f));n=(4 if o.get('lung') else 2)*3*(d//2);o['poteca']=base64.b64encode(base64.b64decode(o['poteca'])[n:]).decode();json.dump(o,open(f,'w'),separators=(',',':'))
 
 def schita(nr):
     """Prima rețetă: felul drumului din OpenStreetMap și potrivirea cu filmul. Ce se vede în film se pune apoi de mână."""
-    parte,a,b,de,la=SECTIUNI[nr];L=b-a;A=[(t,m-a) for t,m in citeste(f'film-{parte}') if a-600<m<b+600];R=[(m-a,*q.split('|')) for m,q in citeste(f'osm-{parte}')['r'] if q!='?'];buc=[];dr=[];pun=[]
+    parte,a,b,de,la=SECTIUNI[nr];L=b-a;A=[(t,m-a) for t,m in citeste(f'film-{parte}') if a-600<m<b+600];R=[(m-a,*q.split('|')) for m,q in citeste(f'osm-{LINII.get(parte,parte)}')['r'] if q!='?'];buc=[];dr=[];pun=[]
     for i,(m,hw,sup,pod,tt,lat,sac,nume) in enumerate(R):
         e=R[i+1][0] if i+1<len(R) else L+40
         if e<=-40 or m>=L+40:continue
@@ -103,8 +117,8 @@ def schita(nr):
             if dr and dr[-1][1]>=m-1 and dr[-1][2]==lt and dr[-1][3]==f:dr[-1][1]=round(e)
             else:dr.append([round(m),round(e),lt,f])
         if pod:pun.append(f'{round(m)}–{round(e)} {nume} {sup}')
-    video,autor=FILME[parte];j=lambda v:json.dumps(v,ensure_ascii=False)
-    t=f'''// UTMB, secțiunea {nr}: {de} – {la}. Metrii sunt de la {de} (s = 0). Secunda din film ↔ metrul vine din kilometrii și altitudinile scrise pe imagine.
+    ord_=int(nr[-2:]);cursa,descr=('TDS','Traseul cursei TDS') if nr.startswith('tds') else ('UTMB','Tura Mont Blanc pe traseul cursei');video,autor=FILME[parte];j=lambda v:json.dumps(v,ensure_ascii=False)
+    t=f'''// {cursa}, secțiunea {ord_}: {de} – {la}. Metrii sunt de la {de} (s = 0). Secunda din film ↔ metrul vine din kilometrii și altitudinile scrise pe imagine.
 // Lateralul e în metri de la mijlocul potecii: + spre munte, − spre vale (`sus` spune care e muntele, unde relieful nu știe).
 import type {{ Reteta }} from "../reteta";
 
@@ -118,10 +132,10 @@ const DRUMURI: Reteta["drumuri"] = {j(dr)};
 const LOCURI: Reteta["locuri"] = [{{ s: 0, nume: {j(de)} }}, {{ s: {L}, nume: {j(la)} }}];
 
 const sectiunea: Reteta = {{
-  id: "utmb-{nr}", nume: "UTMB {int(nr)}: {de} – {la}", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea {int(nr)}",
+  id: "{numele(nr)}", nume: "{cursa} {ord_}: {de} – {la}", descriere: "{descr}, secțiunea {ord_}",
   sensuri: [
-    {{ nume: "Spre {la}", verb: "Spre {la}", bucata: "De la {de} la {la}", capat: "Ai ajuns la {la}", rest: "Aici se termină secțiunea {int(nr)}." }},
-    {{ nume: "Spre {de}", verb: "Spre {de}", bucata: "De la {la} la {de}", capat: "Ai ajuns la {de}", rest: "Aici începe secțiunea {int(nr)}." }},
+    {{ nume: "Spre {la}", verb: "Spre {la}", bucata: "De la {de} la {la}", capat: "Ai ajuns la {la}", rest: "Aici se termină secțiunea {ord_}." }},
+    {{ nume: "Spre {de}", verb: "Spre {de}", bucata: "De la {la} la {de}", capat: "Ai ajuns la {de}", rest: "Aici începe secțiunea {ord_}." }},
   ],
   video: "{video}", autor: "{autor}", lungime: {L}, privire: [0, 0, 0], motor: 3, semn: {{ forma: "banda", culoare: "#c8202a" }}, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
   lumina: {{ piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }},
@@ -131,10 +145,10 @@ const sectiunea: Reteta = {{
 }};
 export default sectiunea;
 '''
-    f=f'{AICI}/../src/trasee/utmb-{nr}.ts'
+    f=f'{AICI}/../src/trasee/{numele(nr)}.ts'
     if os.path.exists(f):sys.exit(f'există deja {f}')
-    open(f,'w').write(t);d=f'{AICI}/utmb-{nr}.py'
-    if not os.path.exists(d):open(d,'w').write(f'"""UTMB, secțiunea {nr}: {de} – {la}. Ce e la fel la toate e în utmb.py."""\nfrom utmb import sectiune\nsectiune("{nr}")\n')
+    open(f,'w').write(t);d=f'{AICI}/{numele(nr)}.py'
+    if not os.path.exists(d):open(d,'w').write(f'"""{cursa}, secțiunea {ord_}: {de} – {la}. Ce e la fel la toate e în utmb.py."""\nfrom utmb import sectiune\nsectiune("{nr}")\n')
     print(f,len(buc),'bucăți; poduri:',pun)
 if __name__=='__main__' and sys.argv[1]=='schita':
     for n in sys.argv[2:]:schita(n)
