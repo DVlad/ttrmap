@@ -290,6 +290,10 @@ export async function zare(grup: THREE.Group): Promise<Cerere[]> {
           vec3 cod = vec3(0.021, 0.038, 0.013) * (0.45 + 1.0 * g.g * g.a + 0.5 * k.b); float verde = smoothstep(1.02, 1.25, poza.g / max(poza.r, 0.004)) * smoothstep(0.55, 0.75, nn.y);
           diffuseColor.rgb = mix(mix(diffuseColor.rgb, poza * (0.7 + 0.6 * a.b), 0.55 * verde), cod, pd * ${reteta.zareDinPoza.toFixed(2)}); }` : ""}
         ${GRANIT}${reteta.gheata !== undefined ? `{ float gh = smoothstep(0.42, 0.62, min(poza.r, poza.b)) * smoothstep(${(reteta.gheata - 60).toFixed(1)}, ${(reteta.gheata + 60).toFixed(1)}, vW.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.87) * (0.8 + 0.3 * a.b), gh); }` : ""}${PETICE.replaceAll("LIMBA", "diffuseColor.rgb")}${LIMBI.replaceAll("LIMBA", "diffuseColor.rgb").replace("DEPARTE", "1.0")}`);
+      if (reteta.granit && reteta.neaPoza) s.fragmentShader = s.fragmentShader.replace("#include <color_fragment>", `{ float dinc = smoothstep(-250.0, 250.0, (vW.x - ${reteta.granit[0].toFixed(1)}) * ${Math.sin((reteta.granit[2] * Math.PI) / 180).toFixed(4)} - (vW.z - ${reteta.granit[1].toFixed(1)}) * ${Math.cos((reteta.granit[2] * Math.PI) / 180).toFixed(4)});
+        float sat = max(poza.r, poza.b) - poza.b, alb = min(poza.r, poza.b * 1.28) + (a.b - 0.5) * 0.09 + (b.r - 0.5) * 0.07 - sat * 0.35, nz = smoothstep(${reteta.neaPoza[1].toFixed(3)}, ${(reteta.neaPoza[1] + 0.06).toFixed(3)}, alb) * smoothstep(${(reteta.neaPoza[0] - 150).toFixed(1)}, ${(reteta.neaPoza[0] + 150).toFixed(1)}, vW.y + (b.b - 0.5) * 300.0) * smoothstep(0.42, 0.56, nn.y + (a.r - 0.5) * 0.12);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * ${reteta.neaPoza[2].toFixed(3)}, vec3(0.86, 0.89, 0.94), nz), dinc); }
+        #include <color_fragment>`);
     };
     mat.customProgramCacheKey = () => (aproape ? "zare-aproape" : "zare"); return mat;
   };
