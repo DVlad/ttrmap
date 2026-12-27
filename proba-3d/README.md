@@ -8,7 +8,7 @@ node construieste.mjs - <dosar cu esbuild> --trasee                             
 node construieste.mjs <builder/frontend> <dosar cu three și esbuild> --pagina jepii-mici iesire.html    # o pagină de sine stătătoare
 ```
 
-Cu `--aplicatie` scrie `../proba-offline/public/plimbare/` (pagina și motorul, care vin cu aplicația) și, în `../proba-offline/harti/`, `3d.json` (lista pe care o citește harta: linia, zonele periculoase, textele) și câte un `3d-<id>.bin` pe traseu, de descărcat. Niciunul nu intră în repo. Arborii, iarba și forma pietrelor vin din DVlad/builder, care e privat: de aceea motorul construit nu se pune aici.
+Cu `--aplicatie` scrie `../proba-offline/public/plimbare/` (pagina și motorul, care vin cu aplicația) și, în `../proba-offline/harti/`, `3d.json` (lista pe care o citește harta: linia, strânsă de `urma.mjs`, zonele periculoase, textele) și câte un `3d-<id>.bin` pe traseu, de descărcat. Niciunul nu intră în repo. Arborii, iarba și forma pietrelor vin din DVlad/builder, care e privat: de aceea motorul construit nu se pune aici.
 
 Traseul e lung, deci lumea se construiește pe măsură ce mergi. `src/felii.ts` face bucățile (blocuri de teren de 64 m, iarba și pietrele pe felii de 16 m), pe alt fir (`src/lucrator.ts`), iar `src/flux.ts` ține în scenă doar ce e la vreo 200 m. Lanțurile, stâncile, apa și arborii se pun o dată, la pornire, și se desenează doar de aproape.
 

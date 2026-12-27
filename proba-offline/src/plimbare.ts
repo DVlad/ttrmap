@@ -52,8 +52,9 @@ export const metriPericulosi = (p: Plimbare) => p.periculoase.reduce((s, [a, b])
 /** Plimbările de pe un traseu: cele care merg pe el aproape tot timpul, nu doar îl taie. */
 export function pePotecaAsta(l: readonly Punct[]): Plimbare[] {
   return plimbari().filter((p) => {
-    const probe = p.linie.filter((_, i) => i % 12 === 6);
-    return probe.filter(([lon, lat]) => l.some((a, i) => { const b = l[i + 1]; return !!b && peSegment(lon, lat, a, b).d < 35; })).length >= probe.length * 0.8;
+    // Cele mai multe plimbări sunt în altă parte: după a cincea parte de probe picate, restul nu se mai caută.
+    const probe = p.linie.filter((_, i) => i % 12 === 6); let pot = probe.length * 0.2;
+    return probe.every(([lon, lat]) => l.some((a, i) => { const b = l[i + 1]; return !!b && peSegment(lon, lat, a, b).d < 35; }) || --pot >= 0);
   });
 }
 

@@ -180,7 +180,7 @@ cd android && ./gradlew assembleRelease
 
 Sunt opționale: în aplicație e doar motorul (`public/plimbare/`, vreo 0,25 MB comprimat), iar traseele se descarcă la alegere, ca hărțile, de pe serverul de hărți:
 
-- `harti/3d.json`: lista, cu tot ce trebuie hărții (linia, zonele periculoase, textele, mărimea). Aplicația o cere la pornire și o ține minte. Fără ea (404) nu se vede nicio plimbare, iar restul merge.
+- `harti/3d.json`: lista, cu tot ce trebuie hărții (linia, zonele periculoase, textele, mărimea), cam 3 KB de traseu. Linia e scrisă scurt, doar cu colțurile (`../proba-3d/urma.mjs`), și o reface aplicația, la cel mult jumătate de metru de locul ei. Aplicația o cere la pornire și o ține minte. Fără ea (404) nu se vede nicio plimbare, iar restul merge.
 - `harti/3d-<id>.bin`: lumea unui traseu, JSON comprimat, cam 0,3 MB. Pe telefon se ia din fișa traseului sau din „Descărcate” și apoi merge fără internet; pe calculator vine singură când pornești plimbarea.
 
 Un traseu nou înseamnă deci două fișiere pe server, fără altă versiune de aplicație. Dacă are nevoie de un motor mai nou, cresc `MOTOR` din `src/plimbari.ts` și `motor` din rețetă: aplicațiile vechi nu îl arată. Pe server se copiază întâi fișierele `.bin`, apoi lista.
