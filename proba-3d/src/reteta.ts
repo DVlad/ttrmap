@@ -121,7 +121,7 @@ export interface Reteta {
   /** stâncă aplecată peste potecă dinspre munte: [de la, până la, cât de sus e buza, cât de înaltă e stânca] */
   surplombe?: [de: number, la: number, buza: number, h: number][];
   /** punți suspendate, de scânduri pe cabluri, pe sub care trece apa din `rau`: [de la, până la, lățime, cât se lasă la mijloc (m)] */
-  punti?: [de: number, la: number, lat: number, sag: number][];
+  punti?: [de: number, la: number, lat: number, sag: number, /** poduri și podețe drepte (`asezari.ts`), cu balustrade; „scandura” nu are; fără fel = puntea veche, de lemn */ fel?: "lemn" | "metal" | "piatra" | "scandura"][];
   /** bălți în pajiște, cu mal de noroi: [s, lateral, lungime de-a lungul potecii, lățime] */
   balti?: [s: number, lateral: number, lung: number, lat: number][];
   /** cercuri de pietre așezate în iarbă: [s, lateral, raza] */
@@ -154,12 +154,30 @@ export interface Reteta {
   iarbaNuPiatra?: [x: number, z: number, raza: number][];
   /** steagul cu tăbliță de pe vârf: [s, lateral, numele, altitudinea] */
   steag?: [s: number, lateral: number, nume: string, alt: string];
+  /** drumuri cu îmbrăcăminte: [de la, până la, lățime, felul, laterala mijlocului, + = spre munte] */
+  drumuri?: [de: number, la: number, lat: number, fel: "asfalt" | "pavaj" | "beton" | "scandura", lateral?: number][];
+  /** garduri și ziduri de-a lungul potecii: [de la, până la, lateral, înălțime, felul] */
+  imprejmuiri?: [de: number, la: number, lateral: number, h: number, fel: "lemn" | "sarma" | "zid" | "beton" | "metal" | "viu" | "glisiera"][];
+  /** loc pavat de lângă drum (trotuar, piață, parcare, curte): [de la, până la, din lateralul, până în lateralul, felul]; acolo nu crește iarbă */
+  curti?: [de: number, la: number, din: number, pana: number, fel: "asfalt" | "pavaj" | "beton" | "pietris"][];
+  /** linii albe pe asfalt: [de la, până la, lateral, întreruptă?] */
+  linii?: [de: number, la: number, lateral: number, intrerupta: boolean][];
+  /** cât din culoarea munților de departe vine din poza din satelit (0–1), cu pădurile închise la culoare; altfel se inventează după pantă */
+  zareDinPoza?: number;
+  /** ce case din OpenStreetMap arată altfel: [numărul din `case`, ce se schimbă]; `fel` −1 o scoate */
+  caseAltfel?: [nr: number, { etaje?: number; fel?: number; pereti?: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri"; acoperis?: "ardezie" | "maro" | "tabla" | "rosu" }][];
+  /** case care nu sunt pe hartă, date față de potecă: [s, lateral, lungime, lățime, etaje, pereți, rotire față de potecă în grade] */
+  casePuse?: [s: number, lateral: number, lung: number, lat: number, etaje: number, pereti: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri", rot?: number][];
+  /** stâlpi de iluminat: [de la, până la, din câți în câți metri, lateral] */
+  felinare?: [de: number, la: number, pas: number, lateral: number][];
+  /** ghețarii și zăpada veșnică din poza din satelit rămân albe pe munții de departe, de la cota asta a scenei în sus */
+  gheata?: number;
   /** rădăcini peste potecă: [de la, până la, câte] */
   radacini: [de: number, la: number, cate: number][];
 }
 export const { reteta } = traseu;
 export const MOLIDIS = !!reteta.molidis, SIST = !!reteta.sist;
-export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], punti: PUNTI = [], balti: BALTI = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], coasta: COASTA = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } as NonNullable<Reteta["lumina"]> } = reteta;
+export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], punti: PUNTI = [], curti: CURTI = [], balti: BALTI = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], coasta: COASTA = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } as NonNullable<Reteta["lumina"]> } = reteta;
 
 /** metrul din potecă → secunda din video */
 export function secunda(s: number): number {
