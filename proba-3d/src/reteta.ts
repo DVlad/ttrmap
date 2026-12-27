@@ -210,6 +210,8 @@ export interface Reteta {
   rauLat?: number;
   /** în `date.rau` sunt mai multe ape, una după alta, cu un salt de peste 30 m între ele: jumătatea lățimii fiecăreia, în metri (fără câmp = o singură apă) */
   rauRupt?: number[];
+  /** apă de ghețar: lăptoasă, verzui-cenușie, fără spumă multă, ca Arve prin Chamonix */
+  apaLaptoasa?: true;
   /** Un perete de granit cu ghețari, de departe: tot ce e dincolo de linia prin [x, z], spre direcția dată (grade, 0 = nord, 90 = est), e stâncă cenușie cu coaste și jgheaburi, cu zăpadă pe polițe de la cota scenei în sus; ce e verde în poza din satelit rămâne verde */
   granit?: [x: number, z: number, spre: number, zapada: number];
   /** Peste `granit`: unde poza din satelit e arsă de alb e zăpadă și ghețar curat, iar stânca se închide, ca să se vadă unul de alta: [de la ce cotă a scenei, de la cât alb din poză (0–0,5), de câte ori mai închisă e stânca] */

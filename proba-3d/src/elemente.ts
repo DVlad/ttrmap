@@ -6,7 +6,7 @@ import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometr
 import { apropiate } from "./decor";
 import { materialStanca, zgomotTex } from "./pamant";
 import { PRIMAVARA } from "./primavara";
-import { bucata, BUSTENI, CIOTURI, FETE, FIARE, LUMINA, PERICULOASE, RADACINI, SCARI } from "./reteta";
+import { bucata, BUSTENI, CIOTURI, FETE, FIARE, LUMINA, PERICULOASE, RADACINI, reteta, SCARI } from "./reteta";
 import { aproape, clamp, cota, firul, langa, latRau, loc, NEAR, punct, punte, RAU, S_MAX, zgomot } from "./teren";
 
 const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
@@ -22,7 +22,7 @@ export function rau(g: THREE.Group, timp: { value: number }) {
       .replace("#include <color_fragment>", `
         float v = 0.7 + 2.2 * vC.z; vec4 a = texture2D(uZ, vec2(vC.y * 0.42, vC.x * 0.13 - uT * 0.16 * v)), b = texture2D(uZ, vec2(vC.y * 0.21 + 0.4, vC.x * 0.055 - uT * 0.09 * v)); gA = a.b;
         float sp = smoothstep(0.7 - 0.46 * vC.z, 0.9 - 0.36 * vC.z, a.b * 0.55 + b.r * 0.5), mal = abs(vC.y);
-        diffuseColor.rgb = mix(mix(vec3(0.16, 0.18, 0.15), vec3(0.045, 0.085, 0.075), smoothstep(1.0, 0.2, mal)), vec3(0.80, 0.85, 0.86), sp); diffuseColor.a = mix(mix(0.5, 0.78, smoothstep(1.0, 0.3, mal)), 0.94, sp) * smoothstep(1.0, 0.86, mal);`)
+        diffuseColor.rgb = mix(mix(vec3(0.16, 0.18, 0.15), vec3(0.045, 0.085, 0.075), smoothstep(1.0, 0.2, mal)), vec3(0.80, 0.85, 0.86), sp); diffuseColor.a = mix(mix(0.5, 0.78, smoothstep(1.0, 0.3, mal)), 0.94, sp) * smoothstep(1.0, 0.86, mal);${reteta.apaLaptoasa ? "\n        diffuseColor.rgb = mix(mix(vec3(0.235, 0.26, 0.165), vec3(0.285, 0.31, 0.205), a.b), vec3(0.55, 0.57, 0.47), sp * 0.4); diffuseColor.a = mix(0.9, 0.98, sp) * smoothstep(1.0, 0.93, mal);" : ""}`)
       .replace("#include <normal_fragment_maps>", "normal = normalize(normal + 0.35 * vec3(texture2D(uZ, vec2(vC.y * 0.9, vC.x * 0.33 - uT * 0.3)).b - 0.5, 0.0, gA - 0.5));");
   };
   const mb = materialStanca(0), mn = materialStanca(0.25, "neted"), forme = [2, 9, 31].map((k) => rockGeometry(k, 3)), rnd = seeded(41), BU = 14;
@@ -39,7 +39,7 @@ export function rau(g: THREE.Group, timp: { value: number }) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pz, 3)); geo.setAttribute("aCur", new THREE.Float32BufferAttribute(cu, 3)); geo.setIndex(ix); geo.computeVertexNormals(); const nor = geo.getAttribute("normal"); if (nor.getY(0) < 0) { geo.setIndex(ix.map((_, i) => ix[i - (i % 3) + (2 - (i % 3))]!)); geo.computeVertexNormals(); }
     const apa = new THREE.Mesh(geo, mat); apa.receiveShadow = true; vede(g, apa, 200);
     const pus: [THREE.Matrix4, number][] = [];
-    for (const p of l) for (let n = 0; n < 7; n++) {
+    for (const p of l) for (let n = 0; n < (reteta.apaLaptoasa ? 2 : 7); n++) {
       if (p.y - (RAU[p.i + 1]?.y ?? p.y) > 2.2) break; // pe perete nu stau bolovani
       const w = latRau(p.i), t = rnd() * 4, b = RAU[p.i + 1] ?? p, dx = b.x - p.x, dz = b.z - p.z, L = Math.hypot(dx, dz) || 1, q = (rnd() < 0.7 ? (rnd() < 0.5 ? 1 : -1) * (w * 0.7 + rnd() * 1.8) : (rnd() - 0.5) * 2 * w), x = p.x + (dx / L) * t + (dz / L) * q, z = p.z + (dz / L) * t - (dx / L) * q, a = aproape(x, z), r = 0.18 + 1.05 * rnd() ** 2.4; if (a && a.d < bucata(a.s).lat / 2 + r * 0.9) continue;
       pus.push([new THREE.Matrix4().compose(P.set(x, Math.min(cota(x, z), p.y + 0.7) + r * 0.1, z), Q.setFromEuler(E.set(rnd() * 0.5, rnd() * 6.28, rnd() * 0.5)), S.set(r * (0.9 + 0.5 * rnd()), r * (0.6 + 0.3 * rnd()), r * (0.9 + 0.4 * rnd()))), 1.05 + 0.4 * rnd()]);
