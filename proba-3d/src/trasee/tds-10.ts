@@ -172,7 +172,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Fort de la Platte", verb: "Spre Fort de la Platte", bucata: "De la Bourg-Saint-Maurice la Fort de la Platte", capat: "Ai ajuns la Fort de la Platte", rest: "Aici se termină secțiunea 10." },
     { nume: "Spre Bourg-Saint-Maurice", verb: "Spre Bourg-Saint-Maurice", bucata: "De la Fort de la Platte la Bourg-Saint-Maurice", capat: "Ai ajuns la Bourg-Saint-Maurice", rest: "Aici începe secțiunea 10." },
   ],
-  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 5204, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 5204, privire: [0, 0, 0], motor: 3, faraArbori: [[155.8,723.7,0.4], [140.1,626.9,0.4], [180.7,589,0.4], [185.5,572.3,0.4], [147,569,0.4], [132.7,561.3,0.4], [173.4,470,0.4], [181.9,438.8,0.4], [222,355.4,0.4], [231.3,341.5,0.4], [242.8,292.2,0.4], [231.7,278.3,0.4], [228,273.6,0.4], [210.3,258.4,0.4], [154.7,104.2,0.4], [151.6,65.1,0.4], [150.8,70.5,0.4]], semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: 150, inierbat: 0.4, rauRupt: [0.6], pamantNegru: [-150, -1100],
   vreme: { toamna: 0, nori: 0, senin: 1 }, lumina: { piatra: 1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantTon: [0.82, 0.83, 0.8],
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, curti: CURTI, locuri: LOCURI, sus: SUS, imprejmuiri: IMPREJMUIRI, ziduriInLung: true, caseAltfel: CASE,

@@ -123,7 +123,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Lacul Verney", verb: "Spre Lacul Verney", bucata: "De la Arpettes la Lacul Verney", capat: "Ai ajuns la Lacul Verney", rest: "Aici se termină secțiunea 4." },
     { nume: "Spre Arpettes", verb: "Spre Arpettes", bucata: "De la Lacul Verney la Arpettes", capat: "Ai ajuns la Arpettes", rest: "Aici începe secțiunea 4." },
   ],
-  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3584, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3584, privire: [0, 0, 0], motor: 3, faraArbori: [[876.3,-365.2,0.4]], semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, larice: 0.6, sist: true, lespezi: 0.45, inierbat: 0.5, rauRupt: [3.4, 0.45, 0.6], ziduriInLung: true,
   vreme: { toamna: 0, nori: 0, senin: 1, limbi: [480, 0.28] },
   lumina: { piatra: 1.25, straturi: 0.6, pietris: 0.62, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantTon: [0.7, 0.66, 0.6],

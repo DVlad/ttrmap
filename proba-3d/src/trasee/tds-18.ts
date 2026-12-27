@@ -139,7 +139,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Beaufort", verb: "Spre Beaufort", bucata: "De la Plan du Mont la Beaufort", capat: "Ai ajuns la Beaufort", rest: "Aici se termină secțiunea 18." },
     { nume: "Spre Plan du Mont", verb: "Spre Plan du Mont", bucata: "De la Beaufort la Plan du Mont", capat: "Ai ajuns la Plan du Mont", rest: "Aici începe secțiunea 18." },
   ],
-  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 5546, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: -120, larice: 0.03, tufeVerzi: true, inierbat: 0.6, ziduriInLung: true,
+  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 5546, privire: [0, 0, 0], motor: 3, faraArbori: [[836.9,-524.1,0.4], [873.5,-327.7,0.4], [409.2,-127.4,0.4], [-373.5,614,0.4], [-377.9,620.7,0.4]], semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: -120, larice: 0.03, tufeVerzi: true, inierbat: 0.6, ziduriInLung: true,
   // Argentine, Doronul și Ruisseau de l'Enfer
   rauRupt: [3.4, 4.6, 0.7],
   vreme: { toamna: 0, nori: 0, senin: 1 }, pamantNegru: [0, -1040], pamantTon: [0.8, 0.72, 0.64],

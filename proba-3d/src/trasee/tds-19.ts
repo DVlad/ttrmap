@@ -150,7 +150,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Hauteluce", verb: "Spre Hauteluce", bucata: "De la Beaufort la Hauteluce", capat: "Ai ajuns la Hauteluce", rest: "Aici se termină secțiunea 19." },
     { nume: "Spre Beaufort", verb: "Spre Beaufort", bucata: "De la Hauteluce la Beaufort", capat: "Ai ajuns la Beaufort", rest: "Aici începe secțiunea 19." },
   ],
-  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6431, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130, ziduriInLung: true, inierbat: 0.5, pamantNegru: [-430, -1190], pamantTon: [0.9, 0.96, 1],
+  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6431, privire: [0, 0, 0], motor: 3, faraArbori: [[-608.3,1602.3,0.4], [-602,868.8,0.4], [-645,761.5,0.4], [-717.3,884.6,0.4], [-729.5,865.6,0.4], [-725.8,859.7,0.4], [-746.6,752.3,0.4], [-671.9,-47,0.4], [-648.2,-104.9,0.4], [-598.5,-194,0.4], [-324.7,-466.5,0.4], [-196.9,-619.5,0.4]], semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130, ziduriInLung: true, inierbat: 0.5, pamantNegru: [-430, -1190], pamantTon: [0.9, 0.96, 1],
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.25 }, vreme: { toamna: 0, nori: 0, senin: 0.2 },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, punti: PUNTI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, caseAltfel: CASE, casePuse: CASE_PUSE, ziduri: ZIDURI, aflorimente: AFLORIMENTE,
   felinare: [[84, 232, 37, 5], [5790, 6000, 52, 3.4]],

@@ -91,7 +91,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Lacul Girotte", verb: "Spre Lacul Girotte", bucata: "De la Hauteluce la Lacul Girotte", capat: "Ai ajuns la Lacul Girotte", rest: "Aici se termină secțiunea 20." },
     { nume: "Spre Hauteluce", verb: "Spre Hauteluce", bucata: "De la Lacul Girotte la Hauteluce", capat: "Ai ajuns la Hauteluce", rest: "Aici începe secțiunea 20." },
   ],
-  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6990, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6990, privire: [0, 0, 0], motor: 3, faraArbori: [[668.8,381.9,0.4], [691.6,381.9,0.4], [837.1,388.1,0.4], [866.4,371.8,0.4], [1010.2,359.3,0.4], [1081.6,304.4,0.4], [2053.7,-447.6,0.4]], semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.1, inierbat: 0.6, rauRupt: [0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 2.6],
   vreme: { toamna: 0, nori: 0, senin: 1 },
   lumina: { piatra: 1.2, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.2 }, pamantTon: [0.62, 0.57, 0.5],

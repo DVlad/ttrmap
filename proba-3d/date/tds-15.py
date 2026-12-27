@@ -35,4 +35,9 @@ def cota(s,y): # poteca chiar coboară în cele două fire de apă, nu trece pe 
     h=c.gaussian_filter1d(_brut[0],1.5)
     for m,l in((3348,26),(3558,26)):k=np.clip((l-np.abs(s-m))/10,0,1);y=y*(1-k)+h*k
     return y
+_scrie_vad=c.scrie
+def scrie_vad(nume,**k): # la vad apa curge cu o palmă sub potecă, nu într-un șanț de trei metri
+    X,Z,y=k['X'],k['Z'],k['y'];x,z,a=k['rau'];d,i=c.cKDTree(np.c_[X,Z]).query(np.c_[x,z]);j=int(np.argmin(np.abs(i*2-40-3558)+9*d));f=np.clip((34-6*np.abs(np.arange(len(x))-j))/22,0,1);vrea=y[i[j]]-.4-.12*6*(np.arange(len(x))-j)*(1 if a[0]>a[-1] else -1)
+    k['rau']=(x,z,c.iso(a*(1-f)+np.maximum(a,vrea)*f) if a[0]>a[-1] else (a*(1-f)+np.maximum(a,vrea)*f));_scrie_vad(nume,**k)
+c.scrie=scrie_vad
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-15",neted=6,cota=cota,rau=("",3560))

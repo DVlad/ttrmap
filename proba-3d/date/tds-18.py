@@ -64,7 +64,9 @@ def ape(X,Z):
     for n,(nume,sub,P) in enumerate(APE):
         w=xz(P);t=np.arange(0,c.dist(w)[-1],5.);x=np.interp(t,c.dist(w),w[:,0]);z=np.interp(t,c.dist(w),w[:,1]);q,i=kt.query(np.c_[x,z]);k=np.nonzero(q<330)[0];x,z=x[k[0]:k[-1]+1],z[k[0]:k[-1]+1]
         if c.H(x[:1],z[:1])<c.H(x[-1:],z[-1:]):x,z=x[::-1],z[::-1]
-        y=c.iso(c.gaussian_filter1d(c.H(x,z,1),1.5))-sub;q,i=kt.query(np.c_[x,z]);print('  apa',nume,len(x),'puncte; trece la metrul',sorted({int(v*2-40) for v,u in zip(i,q) if u<4}));o.append((x,z,y))
+        y=c.iso(c.gaussian_filter1d(c.H(x,z,1),1.5))-sub;q,i=kt.query(np.c_[x,z])
+        if nume=='Enfer':m=i*2-40;k=~((q<20)&(m>780)&(m<850));x,z,y,q,i=x[k],z[k],y[k],q[k],i[k] # pe sub drumul din pădure trece prin tub
+        print('  apa',nume,len(x),'puncte; trece la metrul',sorted({int(v*2-40) for v,u in zip(i,q) if u<4}));o.append((x,z,y))
     return tuple(np.concatenate(v) for v in zip(*o))
 _scrie,_sat=c.scrie,c.sat
 def verde(*a):

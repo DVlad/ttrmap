@@ -128,7 +128,7 @@ const PLANTE: Reteta["plante"] = ([
 ] as const).map(([a, b, fel, cat, d0, d1]) => { const m = (a + b) / 2, [u, v] = [pe(m, d0), pe(m, d1)]; return [a, b, fel, cat, Math.min(u, v), Math.max(u, v)]; });
 
 /** peretele în care e tăiat brâul: [metrul, cât de departe e piciorul, cât urcă peste potecă, cât iese buza] */
-const ZIDURI: Reteta["ziduri"] = [{ fel: "calcar", puncte: [[2995, 3.4, 0.6], [3001, 2.2, 4.5, 0.4], [3009, 1.7, 8, 0.9], [3028, 1.6, 10, 0.8], [3048, 1.5, 12, 1.3], [3062, 1.5, 13, 0.7], [3080, 1.6, 12, 0.5], [3096, 1.5, 13, 0.6], [3106, 1.7, 12, 0.4], [3118, 1.5, 13, 0.8], [3135, 1.4, 14, 1.1], [3152, 1.4, 14, 1.2], [3170, 1.4, 13, 0.9], [3186, 1.5, 11, 0.7], [3202, 1.7, 9, 0.4], [3213, 2.1, 5.5, 0.2], [3223, 3.4, 0.6]] }];
+const ZIDURI: Reteta["ziduri"] = [{ fel: "calcar", puncte: [[2995, 3.4, 0.6], [3001, 2.2, 4.5, 0.4], [3009, 2.2, 8, 0.9], [3028, 2.8, 10, 0.4], [3038, 3.3, 11, 0.3], [3048, 2.5, 12, 0.8], [3062, 2.3, 13, 0.6], [3080, 2.3, 12, 0.5], [3096, 2.1, 13, 0.6], [3106, 2, 12, 0.4], [3118, 2.1, 13, 0.8], [3135, 1.4, 14, 1.1], [3152, 1.4, 14, 1.2], [3170, 1.4, 13, 0.9], [3186, 1.5, 11, 0.7], [3202, 1.7, 9, 0.4], [3213, 2.1, 5.5, 0.2], [3223, 3.4, 0.6]] }];
 /** sub brâu, defileul: 25–35 m până la torent; relieful îl știe, aici se taie doar buza, ca în film */
 const HAURI: Reteta["hauri"] = [[3012, 3240, 0.55, 26, 2.6, 0.9, "brau"]];
 /** brâul din peretele defileului, cu hăul la dreapta */

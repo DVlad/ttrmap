@@ -109,7 +109,7 @@ const sectiunea: Reteta = {
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: [], pereti: [],
   stalpi: [[1308, pe(1308, -3), [["Chalets du Truc", "", 0], ["Les Contamines", "", 3.14]]], [2347, pe(2347, 2.6), [["Chalets du Truc", "", 0], ["La Frasse", "", 3.14]]], [2957, pe(2957, 3), [["Chalets du Truc", "", 0], ["Les Contamines", "", 3.14]]]],
   harti: [[1354, pe(1354, -4), 1342]],
-  faraArbori: [[337, -307, 2.8], [299, -233, 2.6], [220, -8, 2.6], [345, -272, 9], [359, -296, 11], [350, -316, 11], [342, -331, 11], [337, -332, 10], [361, -323, 10], [349, -342, 10]], // crengi peste potecă, apoi tăietura de pădure din dreapta
+  faraArbori: [[337, -307, 2.8], [299, -233, 2.6], [220, -8, 2.6], [345, -272, 9], [359, -296, 11], [350, -316, 11], [342, -331, 11], [337, -332, 10], [361, -323, 10], [349, -342, 10], [291.1,-199.8,0.4], [297,-222.8,0.4]], // crengi peste potecă, apoi tăietura de pădure din dreapta
   tufe: TUFE, tufeVerzi: true, arbori: [], codru: [[2384, 2600, 2], [2700, 2826, 2]], scari: [], fiare: [],
   cioturi: ([[2838, -3.4, 0.25, 0.5], [2846, -5, 0.3, 0.6], [2856, -4, 0.25, 0.4], [2866, -7, 0.3, 0.5], [2882, -2.7, 0.26, 0.5], [2888, -5, 0.3, 0.5]] as const).map(([s, d, r, h]) => [s, pe(s, d), r, h]),
   radacini: [[2384, 2470, 34], [2470, 2505, 60], [2736, 2760, 40], [2760, 2800, 10], [2840, 2890, 44]],

@@ -31,12 +31,15 @@ def dora():
     for w in B[1:]:
         k=np.hypot(*(w-W[-1]).T).argmin();W=np.vstack([W,w[k+1:]]);
     return W
-def apa(P,jos,cauta,X,Z):
+def apa(P,jos,cauta,X,Z,Y=None):
     """O apă din 6 în 6 m, trasă în firul văii: fiecare punct alunecă de-a curmezișul, cel mult `cauta` metri, până la locul cel mai de jos."""
     P=np.array(P,float);d=c.dist(P);t=np.arange(0,d[-1],6.);x=np.interp(t,d,P[:,0]);z=np.interp(t,d,P[:,1]);tx,tz=np.gradient(x),np.gradient(z);n=np.hypot(tx,tz);k=np.arange(-cauta,cauta+.1,1.)
     h=c.H(x[:,None]+k*(tz/n)[:,None],z[:,None]-k*(tx/n)[:,None],1)+.03*np.abs(k);o=c.gaussian_filter1d(k[h.argmin(1)],1.6);x=x+o*tz/n;z=z-o*tx/n
     q,i=c.cKDTree(np.c_[X,Z]).query(np.c_[x,z]);j=q.argmin();print('  apa trece la metrul',int(i[j]*2-40),'la',round(q[j],1),'m, locul',x[j].round(),z[j].round())
-    return x,z,c.iso(c.gaussian_filter1d(c.H(x,z,1),1.5))-jos
+    a=c.iso(c.gaussian_filter1d(c.H(x,z,1),1.5))-jos
+    if Y is None:return x,z,a
+    t2=np.arange(0,(len(x)-1)*6.,2.);x,z,a=(np.interp(t2,np.arange(len(x))*6.,v) for v in(x,z,a));q,i=c.cKDTree(np.c_[X,Z]).query(np.c_[x,z]);pr=q<2.6;a[pr]=Y[i[pr]]-jos # izvorul trece peste lespezi la nivelul potecii, nu deasupra ei
+    return x,z,c.iso(a)
 def verde(*a):
     """Poza e din august, cu pășunile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
@@ -46,7 +49,7 @@ PIATRA=[(-40,0,.3),(1708,0,.3),(1758,.2,.6),(2298,.1,.5),(2398,.5,.5),(2488,.15,
 def scrie(nume,**k):
     X,Z=k['X'],k['Z'];D=dora();D=D[c.cKDTree(np.c_[X,Z]).query(D)[0]<520]
     def izvor(s,sus,jos):j=(s+40)//2;tx,tz=X[j+1]-X[j-1],Z[j+1]-Z[j-1];m=math.hypot(tx,tz);return [(X[j]-a*tz/m,Z[j]+a*tx/m) for a in range(sus,-jos-1,-6)] # de sus (dreapta mersului) în jos
-    r=[apa(D,.9,6,X,Z),apa(izvor(2634,24,60),.12,2,X,Z),apa(izvor(2667,60,110),.15,6,X,Z)];k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3));print('  ape',[len(q[0]) for q in r])
+    r=[apa(D,.9,6,X,Z),apa(izvor(2634,24,60),.12,2,X,Z,k['y']),apa(izvor(2667,60,110),.15,6,X,Z,k['y'])];k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3));print('  ape',[len(q[0]) for q in r])
     pi=k['piatra'];kt=c.cKDTree(np.c_[X,Z]);t=np.array(PIATRA)
     def piatra(x,z):
         x,z=np.broadcast_arrays(x,z);d,i=kt.query(np.c_[x.ravel(),z.ravel()]);w=np.clip((d-35)/45,0,1);s=i*2.-40;return pi(x,z)*(np.interp(s,t[:,0],t[:,1])*(1-w)+np.interp(s,t[:,0],t[:,2])*w).reshape(x.shape)
