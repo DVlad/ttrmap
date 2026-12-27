@@ -314,6 +314,10 @@ export function loc(x: number, z: number): Loc {
     pam = b.mal * smooth(-0.1, 0.1, dincolo) * (1 - smooth(mal * 0.7, mal * 1.1, dincolo)) * (sus ? 1 : 0.5) * (1 - vad);
     sta = Math.max(sta * smooth(0.6, 4, dincolo), b.stanca * (1 - smooth(0.4, 2.6, dincolo)) * smooth(-0.25, 0.25, zgomot(x * 0.55, z * 0.55) + b.stanca - 0.55) * (1 - vad));
     pietris = b.pietris; frunze *= 1 - 0.55 * pot; if (SIST) { pietris = Math.max(pietris, 0.9 * albie); albie *= 1 - 0.8 * pot; }
+    for (const [de, la, l0, lat, adanc] of reteta.santuri ?? []) { // șanț spălat de ape de-a lungul drumului: șerpuiește și se adâncește pe alocuri
+      if (n.s < de || n.s > la) continue; const u = Math.abs(n.lat * punct(n.s).sus - l0 - 0.35 * zgomot(n.s * 0.13, l0) - 0.12 * zgomot(n.s * 0.7, l0 + 3)) / (lat / 2), t = (1 - smooth(0.55, 1.15, u)) * smooth(de, de + 5, n.s) * (1 - smooth(la - 5, la, n.s)) * (0.65 + 0.5 * zgomot(n.s * 0.09, l0 + 7)); if (t <= 0) continue;
+      y -= adanc * t; pot *= 1 - 0.8 * t; pam = Math.max(pam, Math.min(1, t * 1.6));
+    }
     for (const [de, la, l0, l1, fel, tare] of FETE) {
       if (n.s < de - 4 || n.s > la + 4 || n.lat < l0 - 2 || n.lat > l1 + 2) continue;
       const m = 0.9 * zgomot(x * 0.5, z * 0.5), k2 = tare * smooth(de - 4, de + 3, n.s + m * 2) * (1 - smooth(la - 3, la + 4, n.s + m * 2)) * smooth(l0 - 1, l0 + 0.6, n.lat + m) * (1 - smooth(l1 - 0.6, l1 + 1.4, n.lat + m));

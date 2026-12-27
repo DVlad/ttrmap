@@ -1,6 +1,7 @@
 // Bucățile din care se construiește lumea pe măsură ce mergi: petice de teren, iarbă, pietre. Doar numere, fără three,
 // ca să meargă și în lucrător (lucrator.ts), și pe firul principal, dacă lucrătorul nu pornește.
 import { seeded } from "@/three/seeded";
+import { PRIMAVARA } from "./primavara";
 import { bucata, FETE, IARBA, PLANTE, SIST, TURNURI, VREME, type FelPlanta } from "./reteta";
 import { albul, aproape, clamp, cota, CU_PIATRA, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, zgomot } from "./teren";
 import { traseu } from "./traseu";
@@ -92,7 +93,7 @@ export function pietre(k: number): Float32Array {
     const b = bucata(s), n = b.pietris * 10 * (0.5 + 0.8 * Math.max(0, zgomot(s * 0.3, 7) + 0.4));
     for (let i = 0; i < n; i++) { const m = (rnd() + rnd() - 1) * (b.lat * 0.75) + (rnd() < 0.35 ? -b.lat * 0.4 : 0), q = langa(s + rnd() * 0.25, m); una(q.x, q.z, 0.018 + 0.05 * rnd() ** 2); }
     if (rnd() < b.bolovani * 0.75) { const l = (rnd() < 0.7 ? (rnd() < 0.5 ? 1 : -1) * (b.lat * 0.5 + rnd() * 0.7) : (rnd() - 0.5) * b.lat), q = langa(s, l); una(q.x, q.z, 0.07 + 0.16 * rnd() ** 2.2); }
-    if (rnd() < 0.05) { const q = langa(s, (rnd() < 0.6 ? 1 : -1) * (2 + rnd() * 9)); if (loc(q.x, q.z).sta < 0.6) una(q.x, q.z, 0.15 + 0.4 * rnd() ** 2); }
+    if (rnd() < (PRIMAVARA ? 0.008 : 0.05)) { const q = langa(s, (rnd() < 0.6 ? 1 : -1) * (2 + rnd() * 9)); if (loc(q.x, q.z).sta < 0.6) una(q.x, q.z, 0.15 + 0.4 * rnd() ** 2); }
     // grohotișul și albia: bolovani de toate mărimile
     for (let i = 0; i < 3; i++) { const q = langa(s + rnd(), (rnd() - 0.5) * 24), l = loc(q.x, q.z); if (l.albie > 0.3 + 0.5 * rnd() && l.pot < 0.4) una(q.x, q.z, 0.09 + 0.5 * rnd() ** 3); }
     // pietrele albe risipite prin iarbă, unde satelitul vede calcar

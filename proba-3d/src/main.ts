@@ -7,6 +7,7 @@ import { colturi, crucea, jaloane, panouri, surplombe } from "./repere";
 import { F0, F1, FELIE } from "./felii";
 import { type Cerere, Flux } from "./flux";
 import { blocuri, zare } from "./pamant";
+import { fagi, PRIMAVARA } from "./primavara";
 import { JNEPENI, LANTURI, LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda, VREME } from "./reteta";
 import { semne, tufe } from "./sist";
 import { harti, stalpiAltfel, tabara } from "./sageti";
@@ -83,7 +84,7 @@ async function porneste() {
     const q = 1.5, sx = Math.round((p.x + p.tx * 14 * sens) / q) * q, sz = Math.round((p.z + p.tz * 14 * sens) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
     for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r;
     // în pădure soarele ajunge jos mai mult printre frunze
-    const des = smooth(0.25, 0.75, padure(p.x, p.z).des); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45 * (LUMINA.padure ?? 1), umbra) * (1 + 0.3 * NORI);
+    const des = smooth(0.25, 0.75, padure(p.x, p.z).des) * (PRIMAVARA ? 0.5 - 0.3 * fagi(p.y) : 1); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45 * (LUMINA.padure ?? 1), umbra) * (1 + 0.3 * NORI) * (PRIMAVARA ? 1.25 : 1);
   }
 
   // ---------- ce e pe ecran ----------

@@ -40,6 +40,12 @@ export interface Reteta {
   stalpiVopsiti?: { s: number; lateral: number; h: number; culori: "alb" | "galben" | "rosu"; momaie?: number; steag?: true; tablita?: [string, string]; sageti?: [string, string, number][] }[];
   /** momâi, grămezi de lespezi: [s, lateral, rază, înălțime] */
   momai?: [s: number, lateral: number, raza: number, h: number][];
+  /** între ce cote ale scenei poteca și malurile sunt de pământ galben-ocru, ca un drum forestier spălat de ape: [de sus, până jos] */
+  pamantGalben?: [sus: number, jos: number][];
+  /** șanțuri săpate de ape în drum: [de la, până la, lateral față de mijloc (+ = la stânga mersului), lățime, adâncime] */
+  santuri?: [de: number, la: number, lateral: number, lat: number, adanc: number][];
+  /** începutul primăverii: cât din pădure e de fagi fără frunze, cu covor de frunze ruginii pe jos, pe cote ale scenei, de sus în jos; iar între ce cote trece iarba de la uscată (`vreme.toamna`) la crudă */
+  primavara?: { fagi: [y: number, cat: number][]; crud?: [sus: number, jos: number] };
   /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
   vreme?: { toamna: number; nori: number; /** iarbă de vară uscată, ca paiul: cât de spălăcită e culoarea, 0–1 */ pal?: number; /** cer albastru, cu nori puțini și pufoși, 0–1 */ senin?: number; /** primăvara: iarba uscată de anul trecut trece în verde crud între cotele astea ale scenei: [de unde începe, de unde e verde de tot] */ verdeJos?: [sus: number, jos: number]; /** poieni de jos care au rămas pe jumătate uscate, deși sunt sub `verdeJos`: [x, z, raza, cât (0–1)] */ uscatLa?: [x: number, z: number, raza: number, cat: number][]; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
@@ -76,7 +82,7 @@ export interface Reteta {
   /** cu `inaltime`, semnul e pictat direct pe stânca de lângă potecă */
   marcaje: [s: number, lateral: number, inaltime?: number][];
   /** stâlpii cu săgeți și ce scrie pe ele, de sus în jos: [rândul mare, rândul mic, răsucirea față de potecă] */
-  stalpi: [s: number, lateral: number, sageti: [string, string, number, /** semnele de pe săgeata asta (doar la „lemn” și „tabla”) */ Semn[]?][], /** săgeți de scândură scrijelită sau de tablă albă cu două vârfuri, pe țeavă vopsită (`sageti.ts`) */ fel?: "lemn" | "tabla"][];
+  stalpi: [s: number, lateral: number, sageti: [string, string, number, /** semnele de pe săgeata asta, dacă nu e cel al stâlpilor (mai multe doar la „lemn” și „tabla”) */ Semn[]?][], /** săgeți de scândură scrijelită sau de tablă albă cu două vârfuri, pe țeavă vopsită (`sageti.ts`) */ fel?: "lemn" | "tabla"][];
   /** panouri cu harta zonei, pe două picioare: [s, lateral, spre ce metru din potecă se uită, titlul]; cu titlu e tabla înclinată din parcurile naționale (`sageti.ts`), fără titlu e panoul alb, drept (`sist.ts`) */
   harti?: [s: number, lateral: number, spre: number, titlu?: string][];
   /** ce e pe lângă un refugiu: vatra cu pietre albe și masa din trunchiuri: [felul, s, lateral, răsucirea față de potecă] */
