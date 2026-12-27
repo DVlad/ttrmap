@@ -58,8 +58,8 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
   // lespezile din șa și de sub ea (6760–6842)
   [-30, -6, 6, 3, 1.3], [-14, -4.6, 4, 2.4, 1.1], [8, -3.4, 2.4, 1.8, 1, "bloc"], [70, -4, 3, 2.2, 0.9, "bloc"], [44, -5, 2.6, 2, 0.8, "bloc"],
   // stâncile de deasupra primului cot (6859)
-  [112, 4, 2.6, 1.6, 0.8, "bloc"], [128, 4.4, 3, 1.8, 0.9, "bloc"], [222, -5, 4, 2.6, 1.1],
-  ...risipiti([[24, 90, -2, -13, 22, 0.7, 1.6, 0.42], [24, 90, 2.4, 9, 10, 0.6, 1.2, 0.4], [146, 252, -2, -13, 34, 0.7, 1.7, 0.42], [250, 340, 2, 15, 50, 0.7, 1.8, 0.45], [342, 366, -2, -12, 14, 0.7, 1.6, 0.55], [366, 392, 2, 13, 20, 0.7, 1.9, 0.55], [652, 684, -2, -14, 24, 0.7, 2, 0.6], [862, 892, 2.2, 11, 34, 0.7, 1.6, 0.5]]),
+  [222, -5, 4, 2.6, 1.1],
+  ...risipiti([[24, 90, -2, -13, 22, 0.7, 1.6, 0.42], [146, 252, -2, -13, 34, 0.7, 1.7, 0.42], [250, 340, 2, 15, 50, 0.7, 1.8, 0.45], [342, 366, -2, -12, 14, 0.7, 1.6, 0.55], [366, 392, 2, 13, 20, 0.7, 1.9, 0.55], [652, 684, -2, -14, 24, 0.7, 2, 0.6], [862, 892, 2.2, 11, 34, 0.7, 1.6, 0.5]]),
   // pietre în smirdar și în pajiște
   [800, 4, 2.6, 1.8, 0.8, "bloc"], [905, 5, 2, 1.4, 0.7, "bloc"], [1052, 3, 1.8, 1.2, 0.5, "bloc"], [1186, 7, 3, 2, 1.5, "bloc"], [1310, -4, 2.2, 1.4, 0.7, "bloc"], [3135, 6, 3, 2, 1.1, "bloc"],
 ] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
@@ -77,7 +77,7 @@ const TUFE: Reteta["tufe"] = ([
 ] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), d = intre(d0, d1); return [s, pe(s, Math.sign(d) * Math.max(Math.abs(d), r + 0.7)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
 
 const FETE: Reteta["fete"] = ([
-  [-20, 92, -26, 24, "grohotis", 0.6], [92, 138, -14, 3, "grohotis", 0.35], [146, 252, -20, 14, "grohotis", 0.65], [252, 392, -30, 30, "grohotis", 0.95], [560, 700, -60, -16, "grohotis", 0.9], [650, 688, -20, 5, "grohotis", 0.9], [852, 894, -4, 14, "grohotis", 0.9], [1176, 1204, -3, 6, "grohotis", 0.5], [1316, 1340, -2, 3, "grohotis", 0.4],
+  [-20, 92, -26, 24, "grohotis", 0.6], [92, 138, -14, -2, "grohotis", 0.35], [146, 252, -20, 14, "grohotis", 0.65], [252, 392, -30, 30, "grohotis", 0.95], [560, 700, -60, -16, "grohotis", 0.9], [650, 688, -20, 5, "grohotis", 0.9], [852, 894, -4, 14, "grohotis", 0.9], [1316, 1340, -2, 3, "grohotis", 0.4],
   [3000, 3095, 1, 9, "pamant", 0.4], [3098, 3135, 1, 8, "pamant", 0.8],
 ] as const).map(([a, b, d0, d1, fel, tare]) => { const m = (a + b) / 2, [u, v] = [pe(m, d0), pe(m, d1)]; return [a, b, Math.min(u, v), Math.max(u, v), fel, tare]; });
 const lat2 = (s: number, a: number, b: number): [number, number] => { const [u, v] = [pe(s, a), pe(s, b)]; return [Math.min(u, v), Math.max(u, v)]; };
