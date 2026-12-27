@@ -83,11 +83,6 @@ const ARBORI: Reteta["arbori"] = [
   ...Array.from({ length: 44 }, (_, i): [number, number, number] => [2162 + i * 1.5, (i % 2 ? 1 : -1) * (2.4 + ((i * 7) % 5) * 0.35), 7 + ((i * 11) % 8) * 0.9]),
 ];
 const CODRU: Reteta["codru"] = [[8, 28, 4], [84, 150, 3], [232, 430, 3], [562, 692, 3], [741, 916, 4], [992, 1120, 4], [1120, 1408, 3], [2226, 2402, 3], [2430, 2574, 1.5], [2574, 2758, 2.5], [2758, 3802, 2], [3802, 3922, 2]];
-/** petice de zăpadă: aproape neîntreruptă până la stânca mare, apoi rare */
-const FETE: Reteta["fete"] = [
-  [-60, 14, -5, 6, "zapada", 0.6], [14, 28, -4, 4, "zapada", 0.35], [28, 100, -6, 5, "zapada", 0.42], [100, 150, -7, 2, "zapada", 0.45], [150, 232, -3.5, 3.5, "zapada", 0.85], [232, 300, -6, 5, "zapada", 0.42], [300, 428, -5, 4, "zapada", 0.72], [428, 474, -3.4, 2.4, "zapada", 0.55],
-  [574, 588, -4, 3, "zapada", 0.6], [694, 717, -5, 5, "zapada", 0.3], [1642, 1764, -1.4, 1.6, "zapada", 0.45], [1772, 1796, -1.6, 2, "zapada", 0.6], [1852, 1882, -1.7, 1.8, "zapada", 0.6],
-];
 /** buștenii căzuți: [s, lateral, unghiul față de potecă (grade), lungime, rază] */
 const BUSTENI: Reteta["busteni"] = [
   [400, -1.4, 70, 7, 0.16],
@@ -124,14 +119,14 @@ const noaghiaSimon: Reteta = {
     { nume: "Spre Polițe", verb: "Spre Polițe", inapoi: "Mergi înapoi spre Polițe", bucata: "De la drumul de deasupra Șimonului la crucea roșie de sub Șaua Polițe", capat: "Ai ajuns la crucea roșie", rest: "Șaua Polițe e la 10 minute, pe crucea roșie." },
   ],
   video: "https://youtu.be/P5dWqiid6rU", autor: "magia muntelui", lungime: 3952, privire: [0.1, 0.1, 0], motor: 2, semn: { forma: "cruce", culoare: "#1c66b8" }, molidis: true,
-  // zăpada e doar în petice, pe potecă; „muntele nins” e pus într-un loc unde nu e nimic
-  vreme: { toamna: 1, nori: 0.6, zapada: [9000, 9000, 1] }, pamantGalben: [[-312, -482], [-881, -960]],
+  // în video mai sunt petice de zăpadă pe potecă, până la stânca mare; aici nu se pun (vlad, 27.12.2026)
+  vreme: { toamna: 1, nori: 0.6 }, pamantGalben: [[-312, -482], [-881, -960]],
   primavara: { fagi: [[-440, 0], [-480, 0.16], [-535, 0.14], [-575, 0.75], [-835, 0.75], [-862, 0.24]], crud: [-476, -484] },
   lumina: { piatra: 1.35, straturi: 0.6, pietris: 0.95, privireHau: 0.4, ceata: 0.00022, deJos: 0xa89a78 },
   ancore: ANCORE, bucati: BUCATI, lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: [[430, 476, 4.4, 8], [2398, 2428, 3.9, 5.5]], arbori: ARBORI, codru: CODRU, sus: SUS,
   // șanțul spălat de ape, mai mult pe partea dinspre vale (3000–3410)
   santuri: [[1768, 1850, 0.9, 1, 0.55], [1800, 1826, -0.4, 1.3, 0.8], [1846, 1894, -0.9, 0.9, 0.5], [1890, 1940, 0.3, 1.2, 0.5], [1936, 2100, 1.35, 0.9, 0.75]],
-  fete: FETE, plante: [], fiare: [], scari: [], busteni: [...BUSTENI, ...CAZUTI, ...CRENGI], cioturi: [...CIOTURI, ...USCATI], radacini: RADACINI,
+  fete: [], plante: [], fiare: [], scari: [], busteni: [...BUSTENI, ...CAZUTI, ...CRENGI], cioturi: [...CIOTURI, ...USCATI], radacini: RADACINI,
   peste: [[953, 70, 1.75, 11, 0.16, 0.8, "bustean"], [2784, 75, 1.8, 12, 0.17, 1.6, "bustean"]],
   coasta: [[1767, 1.8, 1.1, 3, 0], [1787, 1.8, 1.1, 2.5, 1], [1960, 1.8, 1, 1.9, 1], [2072, 1.8, 0.9, 1.4, 1], [2107, 2, 1, 2, 0]],
   iarba: [[-60, 480, 0.55, 0, 0], [480, 562, 0.9, 0, 0], [562, 690, 0.45, 0, 0], [690, 741, 0.9, 0, 0], [741, 916, 0.4, 0, 0], [916, 992, 0.85, 0, 0], [992, 1408, 0.4, 0, 0], [1408, 1529, 1.1, 0, 0], [1529, 1628, 0.95, 0, 0], [1628, 2112, 0.8, 0, 0], [2112, 2232, 0.5, 0, 0], [2232, 2574, 0.45, 0, 0], [2574, 3992, 0.35, 0, 0]],
