@@ -69,13 +69,13 @@ const BUCATI: Reteta["bucati"] = [
   { de: 6430, lat: 4, pietris: 0, bolovani: 0, stanca: 0, mal: 0 },
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [[-40, 268, 6.4, "asfalt"], [268, 478, 5.4, "asfalt"], [478, 506, 3, "asfalt"], [862, 1692, 4, "asfalt"], [2570, 2604, 3.6, "asfalt"], [2646, 2656, 4, "asfalt"], [2800, 2822, 3.6, "asfalt"], [4824, 5392, 4, "asfalt"], [5392, 5622, 6, "asfalt"], [5622, 5785, 3.6, "asfalt"], [5785, 6000, 5, "asfalt"], [6000, 6270, 4, "asfalt"], [6396, 6430, 2.4, "beton"], [6430, 6550, 4, "asfalt"]];
+const DRUMURI: Reteta["drumuri"] = [[-40, 268, 6.4, "asfalt"], [268, 478, 5.4, "asfalt"], [478, 506, 3, "asfalt"], [862, 1692, 4, "asfalt"], [2570, 2604, 3.6, "asfalt"], [2800, 2822, 3.6, "asfalt"], [4824, 5392, 4, "asfalt"], [5392, 5622, 6, "asfalt"], [5622, 5785, 3.6, "asfalt"], [5785, 6000, 5, "asfalt"], [6000, 6270, 4, "asfalt"], [6396, 6430, 2.4, "beton"], [6430, 6550, 4, "asfalt"]];
 const PUNTI: Reteta["punti"] = [[1674, 1692, 4.4, 0, "asfalt"], [4513, 4521, 1.3, 0, "lemn"]];
 /** trotuare, parcări, curți: [de la, până la, din, până în, felul] */
 const CURTI: Reteta["curti"] = ([
   [80, 236, -5.6, -3.2, "beton"], [290, 356, 2.7, 9, "asfalt"], [322, 368, -5.2, -2.7, "beton"], [424, 474, -5.5, -2.7, "beton"], [500, 540, 3.6, 20, "asfalt"], [506, 520, -6, -1, "pietris"],
   [644, 676, 1.8, 7, "asfalt"], [790, 812, 1.2, 6, "asfalt"], [1640, 1664, -9, -2, "pietris"], [2464, 2478, -9, 9, "pietris"],
-  [4866, 4892, -7, -2, "beton"], [4966, 4990, 2, 6, "pietris"], [5046, 5070, -8, -2, "asfalt"], [5092, 5116, 2, 4, "asfalt"], [5602, 5620, -9, 7, "asfalt"], [5772, 5792, -10, 2, "asfalt"], [5925, 5975, 2.5, 8, "asfalt"], [5985, 6000, 2.5, 7, "pietris"], [6256, 6268, 2, 9, "pietris"], [6440, 6466, -6, -2, "asfalt"],
+  [4866, 4892, -7, -2, "beton"], [5046, 5070, -8, -2, "asfalt"], [5092, 5116, 2, 4, "asfalt"], [5602, 5620, -9, 7, "asfalt"], [5772, 5792, -10, 2, "asfalt"], [5925, 5975, 2.5, 8, "asfalt"], [5985, 6000, 2.5, 7, "pietris"], [6256, 6268, 2, 9, "pietris"], [6440, 6466, -6, -2, "asfalt"],
 ] as const).flatMap(([a, b, u, v, fel]) => bucatele(a, b).map(([p, q]): [number, number, number, number, typeof fel] => [p, q, ...lat2((p + q) / 2, u, v), fel]));
 const LINII: Reteta["linii"] = ([[85, 232, 1.6, true], [330, 470, -1.2, true], [5398, 5600, -0.6, true]] as const).flatMap(([a, b, l, i]) => bucatele(a, b).map(([p, q]): [number, number, number, boolean] => [p, q, pe((p + q) / 2, l), i]));
 /** garduri, ziduri, garduri vii, parapeți: [de la, până la, lateral, înălțime, felul] */
@@ -102,19 +102,20 @@ const CASE: Reteta["caseAltfel"] = [
   [87, { etaje: 1, pereti: "gri", acoperis: "tabla" }], [104, { etaje: 1, pereti: "gri", acoperis: "tabla" }],
   // Domelin
   [64, { etaje: 2, pereti: "alb", acoperis: "tabla" }], [88, { etaje: 2, pereti: "lemn" }], [16, { etaje: 2, pereti: "lemn" }], [132, { etaje: 2, pereti: "alb", acoperis: "maro" }],
+  [13, { etaje: 1, pereti: "alb", acoperis: "tabla" }], // hala de peste pod
   // casa de la Les Fermes Brûlées
   [193, { etaje: 1, pereti: "lemn" }],
   // Les Côtes
   [207, { fel: 0, etaje: 1, pereti: "hambar" }], [76, { etaje: 2, pereti: "hambar", acoperis: "tabla" }], [93, { etaje: 2, pereti: "alb" }], [52, { etaje: 2, pereti: "lemn" }], [200, { etaje: 1, pereti: "hambar" }], [91, { etaje: 2, pereti: "lemn" }],
   // Les Maisons
-  [113, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], [57, { etaje: 2, pereti: "crem", acoperis: "ardezie" }], [166, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [85, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [177, { etaje: 1, pereti: "hambar" }], [66, { etaje: 2, pereti: "lemn" }], [99, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [98, { etaje: 1, pereti: "alb", acoperis: "ardezie" }],
+  [202, { etaje: 1, pereti: "lemn" }], [77, { etaje: 2, pereti: "lemn" }], [131, { etaje: 2, pereti: "lemn" }], [167, { etaje: 2, pereti: "lemn" }], [144, { etaje: 2, pereti: "lemn" }], [113, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], [57, { etaje: 2, pereti: "crem", acoperis: "ardezie" }], [166, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [85, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [177, { etaje: 1, pereti: "hambar" }], [66, { etaje: 2, pereti: "lemn" }], [99, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [98, { etaje: 1, pereti: "alb", acoperis: "ardezie" }],
   // Le Praz
   [60, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], [240, { fel: 0, etaje: 1, pereti: "hambar" }], [230, { fel: 0, etaje: 1, pereti: "hambar" }], [236, { fel: 0, etaje: 1, pereti: "hambar" }], [63, { etaje: 3, pereti: "crem", acoperis: "ardezie" }],
-  [149, { etaje: 1, pereti: "hambar" }], [188, { etaje: 2, pereti: "lemn" }], [212, { etaje: 2, pereti: "lemn" }], [220, { etaje: 1, pereti: "alb" }], [61, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [51, { etaje: 2, pereti: "hambar", acoperis: "ardezie" }], [171, { etaje: 2, pereti: "alb" }], [110, { etaje: 2, pereti: "lemn" }], [89, { etaje: 2, pereti: "roz", acoperis: "ardezie" }], [184, { etaje: 2, pereti: "lemn" }],
+  [149, { etaje: 1, pereti: "hambar" }], [188, { etaje: 2, pereti: "lemn" }], [212, { etaje: 2, pereti: "lemn" }], [220, { etaje: 2, pereti: "lemn" }], [61, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [51, { etaje: 2, pereti: "hambar", acoperis: "ardezie" }], [171, { etaje: 2, pereti: "alb" }], [110, { etaje: 2, pereti: "lemn" }], [89, { etaje: 2, pereti: "roz", acoperis: "ardezie" }], [184, { etaje: 2, pereti: "lemn" }],
   // Le Chozal
   [124, { etaje: 2, pereti: "lemn", acoperis: "maro" }], [101, { etaje: 2, pereti: "alb" }], [46, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [133, { etaje: 2, pereti: "lemn" }], [68, { etaje: 1, pereti: "hambar" }], [37, { etaje: 3, pereti: "lemn" }], [73, { etaje: 2, pereti: "lemn" }], [69, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [47, { etaje: 3, pereti: "lemn", acoperis: "maro" }],
   // Hauteluce: casele de sus, ulița, biserica cu turlă, primăria
-  [209, { fel: 0, etaje: 1, pereti: "lemn" }], [43, { etaje: 3, pereti: "crem", acoperis: "maro" }], [45, { etaje: 2, pereti: "hambar" }], [269, { etaje: 2, pereti: "lemn" }], [266, { etaje: 2, pereti: "lemn" }], [267, { etaje: 3, pereti: "crem", acoperis: "maro" }], [261, { etaje: 3, pereti: "lemn" }], [257, { fel: 4, pereti: "crem", acoperis: "ardezie" }], [259, { etaje: 2, pereti: "crem", acoperis: "ardezie" }],
+  [209, { fel: 0, etaje: 2, pereti: "lemn", acoperis: "maro" }], [90, { etaje: 2, pereti: "hambar", acoperis: "maro" }], [265, { etaje: 3, pereti: "crem", acoperis: "maro" }], [278, { etaje: 2, pereti: "alb" }], [288, { etaje: 2, pereti: "crem", acoperis: "maro" }], [163, { etaje: 2, pereti: "lemn" }], [291, { fel: 0, etaje: 1, pereti: "lemn" }], [84, { etaje: 3, pereti: "alb", acoperis: "maro" }], [43, { etaje: 3, pereti: "crem", acoperis: "maro" }], [45, { etaje: 2, pereti: "hambar", acoperis: "maro" }], [269, { etaje: 2, pereti: "lemn" }], [266, { etaje: 2, pereti: "lemn" }], [267, { etaje: 3, pereti: "crem", acoperis: "maro" }], [261, { etaje: 3, pereti: "lemn" }], [257, { fel: 4, pereti: "crem", acoperis: "ardezie" }], [259, { etaje: 2, pereti: "crem", acoperis: "ardezie" }],
 ];
 /** magazia cenușie de lângă stadion, care nu e pe hartă: [s, lateral, lungime, lățime, etaje, pereți, rotire] */
 const CASE_PUSE: Reteta["casePuse"] = [[664, pe(664, 13), 20, 9, 1, "gri"]];
@@ -138,7 +139,7 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
 /** parapet de lemn la marginea ruperii de sub stâncă; restul coastelor sunt păduri înclinate, fără hău */
 const PERICULOASE: Reteta["periculoase"] = [[3496, 3524]];
 const FETE: Reteta["fete"] = ([[1744, 1800, 0.6, 3, "pamant", 0.35], [2606, 2622, 0.6, 3.5, "pamant", 0.6], [2912, 2960, -3.5, -0.8, "pamant", 0.6], [3600, 3660, 0.6, 4, "pamant", 0.55]] as const).map(([a, b, u, v, fel, t]) => [a, b, ...lat2((a + b) / 2, u, v), fel, t]);
-const IARBA: Reteta["iarba"] = [[-40, 540, 0.35, 0, 0], [540, 690, 0.6, 0.1, 0.1], [860, 1130, 0.7, 0.2, 0.1], [1130, 1660, 0.6, 0.2, 0.1], [2436, 2516, 0.8, 0.3, 0.2], [2780, 2830, 1.1, 0.4, 0.2], [4020, 4400, 1.15, 0.6, 0.35], [4400, 4460, 0.5, 0.2, 0.1], [4460, 4660, 0.9, 0.4, 0.2], [4710, 4826, 0.9, 0.4, 0.2], [4826, 5390, 0.45, 0.2, 0.05], [5390, 5770, 0.6, 0.2, 0.1], [5770, 6270, 0.6, 0.3, 0.1], [6270, 6390, 0.7, 0.5, 0.2], [6390, 6550, 0.3, 0, 0]];
+const IARBA: Reteta["iarba"] = [[-40, 540, 0.35, 0, 0], [540, 690, 0.6, 0.1, 0.1], [860, 1130, 0.7, 0.2, 0.1], [1130, 1660, 0.6, 0.2, 0.1], [690, 785, 0.4, 0, 0], [815, 860, 0.5, 0, 0], [1695, 1800, 0.6, 0, 0.1], [1800, 2425, 0.3, 0, 0], [2436, 2516, 0.8, 0.3, 0.2], [2604, 2780, 0.35, 0, 0], [2840, 4012, 0.28, 0, 0], [2780, 2830, 1.1, 0.4, 0.2], [4020, 4400, 1.15, 0.6, 0.35], [4400, 4460, 0.5, 0.2, 0.1], [4460, 4660, 0.9, 0.4, 0.2], [4660, 4710, 0.4, 0, 0], [4710, 4826, 0.9, 0.4, 0.2], [4826, 5390, 0.45, 0.2, 0.05], [5390, 5770, 0.6, 0.2, 0.1], [5770, 6270, 0.6, 0.3, 0.1], [6270, 6390, 0.7, 0.5, 0.2], [6390, 6550, 0.3, 0, 0]];
 
 const sectiunea: Reteta = {
   id: "tds-19", nume: "TDS 19: Beaufort – Hauteluce", descriere: "Traseul cursei TDS, secțiunea 19",
@@ -146,7 +147,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Hauteluce", verb: "Spre Hauteluce", bucata: "De la Beaufort la Hauteluce", capat: "Ai ajuns la Hauteluce", rest: "Aici se termină secțiunea 19." },
     { nume: "Spre Beaufort", verb: "Spre Beaufort", bucata: "De la Hauteluce la Beaufort", capat: "Ai ajuns la Beaufort", rest: "Aici începe secțiunea 19." },
   ],
-  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6507, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130, ziduriInLung: true, inierbat: 0.5,
+  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6507, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130, ziduriInLung: true, inierbat: 0.5, pamantNegru: [-430, -1190], pamantTon: [0.9, 0.96, 1],
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.25 }, vreme: { toamna: 0, nori: 0, senin: 0.2 },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, punti: PUNTI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, caseAltfel: CASE, casePuse: CASE_PUSE, ziduri: ZIDURI, aflorimente: AFLORIMENTE,
   felinare: [[84, 232, 37, 5], [5790, 6000, 52, 3.4]],
