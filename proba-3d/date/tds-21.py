@@ -25,7 +25,9 @@ def verde(*a):
     """Poza e din august, cu pășunile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
     return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
-def scrie(nume,**k):c.sat=verde;_scrie(nume,**k);c.sat=_sat
+def scrie(nume,**k):
+    x,z,y=k['rau'];k['rau']=(x,z,y+.85) # vad puțin adânc, ca în film
+    c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
 # harta coroanelor ia drept arbori stâncile și povârnișul: de la spinare încolo filmul nu are niciun brad lângă potecă, iar pe culme nici bolovani
 _P=np.array([((p[0]-_mij[0])*c.KX,-(p[1]-_mij[1])*c.KY) for p,x in utmb.bucata_liniei('tds-21') if x>2260]);_kt=c.cKDTree(_P);_C=c.C
