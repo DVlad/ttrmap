@@ -8,7 +8,7 @@ const ANCORE: Reteta["ancore"] = [[10, 0], [80, 3], [90, 12], [225, 108], [315, 
 /** felul potecii pe bucăți */
 const BUCATI: Reteta["bucati"] = [
   // muchia de calcar, deasupra Văii Urzicii (10–85)
-  { de: -24, lat: 1.8, pietris: 0.5, bolovani: 0.7, stanca: 0.4, mal: 0, verde: 0.3 },
+  { de: -24, lat: 1.8, pietris: 0.5, bolovani: 0.7, stanca: 0.02, mal: 0, verde: 0.3 },
   { de: 8, lat: 1.1, pietris: 0.35, bolovani: 0.6, stanca: 0.05, mal: 0.2, verde: 0.45 },
   { de: 40, lat: 0.9, pietris: 0.1, bolovani: 0.25, stanca: 0, mal: 0.2, verde: 0.6 },
   { de: 74, lat: 0.9, pietris: 0.15, bolovani: 0.3, stanca: 0, mal: 0.3 },
@@ -65,13 +65,29 @@ const HAURI: Reteta["hauri"] = [[-24, 10, 1.7, 25, 2.2, 0.9, "brau"], [1660, 179
 /** stâncile pe lângă care se trece: [s, lateral, lat, înalt, lung, cât intră în pământ, felul] */
 const STANCI: Reteta["stanci"] = [
   // buza de calcar de deasupra Văii Urzicii (18–75)
-  [-20, -2.8, 1.8, 1.1, 2.6, 0.4], [-14, -2.9, 1.5, 0.8, 2.2, 0.42], [-8, -3.1, 2.0, 0.9, 2.8, 0.42], [-2, -3.2, 2.2, 1.0, 3.0, 0.42], [4, -3.3, 1.8, 0.8, 2.6, 0.42], [-11, 2.4, 1.1, 0.6, 1.6, 0.45], [1, 2.8, 1.2, 0.6, 1.8, 0.45], [9, 2.6, 1.3, 0.7, 1.8, 0.45], [13, 1.9, 0.9, 0.5, 1.3, 0.45], [11, 5, 1.6, 0.9, 2.2, 0.42],
+  [-20, 1.9, 0.5, 0.3, 0.7, 0.45], [-14, 2.2, 0.6, 0.35, 0.8, 0.45], [-8, 2.6, 0.5, 0.3, 0.6, 0.45], [-2, 3.2, 0.5, 0.3, 0.7, 0.45], [4, 3.4, 0.6, 0.35, 0.7, 0.45], [-11, 3.4, 0.7, 0.4, 0.9, 0.45], [1, 2.4, 0.5, 0.3, 0.6, 0.45], [9, 2.2, 0.6, 0.35, 0.8, 0.45], [13, 1.9, 0.6, 0.35, 0.8, 0.45], [11, 3.6, 0.7, 0.4, 0.9, 0.45],
   // pe malul din dreapta, în pădure (1325–1530)
   [1662, 2.2, 1.0, 0.5, 1.3, 0.45, "muschi"], [1672, 2.6, 1.1, 0.6, 1.3, 0.45, "muschi"], [1699.5, 2.9, 1.5, 1.2, 2.0, 0.42, "muschi"], [1702, 3.3, 2.0, 1.7, 2.6, 0.4, "muschi"], [1704.8, 3.1, 1.6, 1.2, 2.2, 0.42, "muschi"], [1707, 3.4, 1.8, 1.4, 2.0, 0.4, "muschi"], [1709.5, 2.7, 1.4, 0.8, 1.9, 0.42, "muschi"], [1713, 3.6, 1.7, 1.1, 2.4, 0.42, "muschi"],
   [1722, 3.2, 1.3, 0.7, 1.9, 0.42, "muschi"], [1730, 2.8, 1.5, 1.0, 2.0, 0.4, "muschi"], [1732.5, 3.6, 1.6, 1.1, 2.2, 0.4, "muschi"], [1738, 2.4, 1.6, 0.8, 2.6, 0.45, "muschi"], [1748, 2.6, 1.8, 0.9, 2.8, 0.45, "muschi"], [1772.5, 2.5, 2.0, 1.2, 2.6, 0.42, "muschi"], [1776, 2.6, 1.6, 0.8, 2.4, 0.42, "muschi"], [1784, 2.8, 1.2, 0.6, 1.8, 0.45, "muschi"],
   [2022, 2.4, 1.3, 0.7, 1.6, 0.42, "muschi"], [2026, -2.2, 1.5, 0.8, 1.8, 0.42, "muschi"], [2030, 1.9, 1.0, 0.6, 1.3, 0.42, "muschi"], [1998, 1.5, 0.8, 0.5, 1.0, 0.4], [2124, 1.7, 0.9, 0.5, 1.4, 0.42],
   // pietrele de pe marginea drumului (1810–1840)
   [2262, -3.4, 1.5, 1.1, 2.2, 0.4], [2266, -3.8, 1.8, 1.4, 2.4, 0.4], [2270, -3.4, 1.3, 0.9, 1.9, 0.4, "muschi"], [2278, 2.9, 1.3, 0.8, 1.8, 0.42, "muschi"], [2282, 3.4, 1.5, 1.0, 2.0, 0.42, "muschi"], [2286, 2.7, 1.1, 0.7, 1.5, 0.42, "muschi"],
+];
+/** creasta de calcar de la ramificație, după video (18–85), în metrii scenei; ramificația e la (−930, −13), nordul la z mai mic */
+const CRESTE: Reteta["creste"] = [
+  // vârful ascuțit de la nord, la 300 m (40–58, 75)
+  { linie: [[-867, -311, 119, 1], [-862, -345, 112, 2], [-850, -380, 104, 3]], fete: [[178, 1.05, 5], [218, 1.3, 5], [262, 1.3, 5], [300, 1.4, 5], [138, 0.95], [85, 0.8], [30, 0.7]], margine: 118, pas: 1.7, colti: 2.3, praguri: 0.85, inaltPrag: 19, aplecat: 0.8, iarba: 0.3, jnepeni: 0.42, scara: 2.6, bolovani: 0.85, tufis: [[-958, -66, 22, 110], [-985, -110, 26, 90], [-950, -150, 24, 90], [-946, -36, 9, 60]] },
+  // umărul de lângă potecă și peretele lui (40–58)
+  { linie: [[-933.4, -16.5, 25.3, 0.3], [-931, -21, 25.9, 0.3], [-927.7, -26.6, 26.7, 0.3], [-925.4, -31, 27.9, 0.4], [-926, -35, 29.2, 0.7], [-922, -42, 30.2, 0.9]], fete: [[250, 2.1], [205, 1.7], [300, 2], [20, 1.2], [75, 0.75], [125, 0.8]], margine: 11, pas: 0.25, colti: 0.75, praguri: 0.7, inaltPrag: 2.6, aplecat: 0.8, iarba: 0.8, jnepeni: 0, bolovani: 3, goale: [[-930, 1, 9], [-937, -36, 9]], pietre: [[-931, -11, 6.5, 1700, 0.04, 0.24], [-925, -25, 6, 500, 0.04, 0.26]] },
+  { linie: [[-924, -39, 29.6, 0.6], [-916, -52, 31.2, 1.2], [-910, -61, 31.8, 1.5], [-905, -72, 31.4, 2]], fete: [[250, 2.1], [205, 1.7], [300, 2], [20, 1.2], [75, 0.75], [125, 0.8]], margine: 24, pas: 0.5, colti: 1, scara: 1.3, bolovani: 1.5, praguri: 0.8, inaltPrag: 4.5, aplecat: 0.8, iarba: 0.5, jnepeni: 0.12, molizi: [[-913.5, -47, 2.6], [-909, -40, 4.4], [-906, -34, 3.8], [-903, -27, 5], [-899, -33, 5.5], [-901, -20, 4.6]] },
+  // pragul de la ramificație, cu buza spre Valea Urzicii (25, 57–68)
+  { linie: [[-934, -13, 24.7, 1.6], [-937, -8.5, 23, 1.8], [-936, -3, 22, 1.6], [-932, 1.5, 21.6, 1.2]], fete: [[265, 2.2], [215, 2], [310, 2.2], [165, 1.3], [90, 0.6], [30, 1]], margine: 11, pas: 0.25, colti: 0.6, praguri: 0.45, inaltPrag: 2.2, aplecat: 0.3, iarba: 0.9, jnepeni: 0, bolovani: 3 },
+  // colții de dincolo, spre sud (30, 67)
+  { linie: [[-936, 12, 18.6, 0.5], [-944, 15, 17, 0.5]], fete: [[200, 2.6], [265, 3], [330, 2], [80, 1], [130, 1.3]], margine: 16, pas: 0.36, colti: 1, praguri: 0.6, inaltPrag: 5, aplecat: 0.5, iarba: 0.5, jnepeni: 0.1 },
+  { linie: [[-940, 25, 16, 0.5], [-950, 29, 12, 0.5]], fete: [[200, 2.4], [265, 3], [330, 2.2], [80, 1], [130, 1.2]], margine: 20, pas: 0.45, colti: 1.1, praguri: 0.7, inaltPrag: 5, aplecat: 0.5, iarba: 0.5, jnepeni: 0.25 },
+  { linie: [[-942, 42, 12.5, 0.6], [-954, 48, 7, 0.6]], fete: [[200, 2.2], [265, 2.6], [330, 2], [80, 1], [130, 1.2]], margine: 22, pas: 0.55, colti: 1.2, praguri: 0.7, inaltPrag: 5, aplecat: 0.5, iarba: 0.5, jnepeni: 0.3 },
+  // creasta care coboară spre sud, la 130–280 m: perete spre apus, pădure spre răsărit (18, 32, 67)
+  { linie: [[-950, 112, -6, 2], [-956, 140, -7, 2], [-960, 165, -5, 2], [-964, 190, 2, 1], [-967, 212, 9, 0.6], [-966, 232, -2, 1], [-960, 262, -22, 2], [-954, 292, -30, 2]], fete: [[262, 1.15, 5], [300, 1.2, 5], [225, 1.3, 5], [350, 1.2], [180, 1.2], [85, 0.9], [130, 0.9]], margine: 80, pas: 1.6, colti: 2.2, praguri: 0.85, inaltPrag: 14, aplecat: 0.7, iarba: 0.3, jnepeni: 0.36, scara: 2.2, bolovani: 0.55, doar: [-24, 52], padure: [[-932, 150, 20, 60, 5, 9], [-935, 200, 22, 80, 5, 9], [-926, 95, 22, 50, 5, 9], [-934, 240, 20, 50, 5, 9]] },
 ];
 /** triunghiul albastru și punctul roșu (fiecare al treilea): lateral peste 50 = pe trunchi */
 const MARCAJE: Reteta["marcaje"] = [
@@ -115,7 +131,7 @@ const ARBORI: Reteta["arbori"] = [
   ...palc(2486, 2510, 6, -2, -7, 3.6, 6), ...palc(2540, 2572, 6, -2, -7, 4, 8), ...palc(2540, 2566, 4, 5, 10, 3.6, 6), ...palc(2650, 2690, 8, 2.4, 9, 4, 8), ...palc(2672, 2720, 8, -2.6, -9, 5, 10), ...palc(2720, 2800, 7, 9, 20, 6, 12), ...palc(2720, 2800, 7, -9, -20, 6, 12), ...palc(2684, 2712, 6, 2.2, 8, 3.6, 8), ...palc(2716, 2744, 6, -2.4, -8, 3.6, 7), ...palc(2734, 2776, 9, 2.4, 9, 3.6, 9), ...palc(2752, 2806, 11, -2.2, -9, 3.6, 10), ...palc(2786, 2826, 7, 2.6, 9, 3.6, 8), ...palc(2806, 2836, 5, 5, 12, 3.6, 7), ...palc(2800, 2850, 6, -6, -14, 4, 8),
 ];
 const CODRU: Reteta["codru"] = [[80, 106, 3], [146, 172, 4], [240, 384, 6], [1644, 1792, 6], [1866, 1984, 5], [2014, 2092, 5], [2192, 2218, 7], [2250, 2326, 5], [2364, 2484, 5], [2576, 2664, 5]];
-const FETE: Reteta["fete"] = [[663, 681, -26, 26, "grohotis", 1], [-24, 30, -4, 6, "grohotis", 0.3], [1264, 1282, -2, 5, "pamant", 0.5], [1296, 1312, -5, 0, "pamant", 0.6], [1700, 1716, 0.6, 3, "pamant", 0.6],
+const FETE: Reteta["fete"] = [[663, 681, -26, 26, "grohotis", 1], [-24, 30, -4, 6, "grohotis", 0.3], [-9, 9, -7, 2.6, "grohotis", 0.42], [1264, 1282, -2, 5, "pamant", 0.5], [1296, 1312, -5, 0, "pamant", 0.6], [1700, 1716, 0.6, 3, "pamant", 0.6],
   // iarba de lângă refugiu, apoi verdeața din pădurea de jos (1562–1610, 1720–1760, 1890–2060)
   [98, 150, -14, 14, "iarba", 0.9], [172, 226, -8, 12, "iarba", 0.8], [386, 446, -14, 14, "iarba", 0.9], [1797, 1884, -14, 10, "iarba", 0.85], [1884, 1984, -9, -1, "iarba", 0.5], [1984, 2012, -8, 10, "iarba", 0.7], [2094, 2192, -20, 16, "iarba", 0.85], [2226, 2246, -20, 8, "iarba", 0.8], [2326, 2362, -24, 24, "iarba", 1], [2362, 2486, -9, -1.2, "iarba", 0.7], [2486, 2574, -14, 14, "iarba", 0.85], [2574, 2666, 1.4, 9, "iarba", 0.45], [2666, 2882, -24, 24, "iarba", 1]];
 const PLANTE: Reteta["plante"] = [[1800, 1884, "brusture", 0.35, -6, -1], [2360, 2440, "brusture", 0.3, -5, -1.6]];
@@ -139,9 +155,9 @@ const funduriPoiana: Reteta = {
   ],
   video: "https://youtu.be/W46_kQWTCXE", autor: "magia muntelui", lungime: 2858, privire: [-0.75, -0.6, 0], semn: { forma: "triunghi", culoare: "#1f57a6", aDoua: "#c3352b", aDouaForma: "punct" }, molidis: true, ienuperi: 0.5, coroane: 0.22, motor: 2,
   refugii: [["cupolaRosie", -872.5, 79.5, -884, 86]], tabara: [["vatra", 134, 3.4, 0], ["masa", 143, 3.6, 20]], harti: [[2847, 3.8, 2838, "Parcul Național Piatra Craiului"]],
-  vreme: { toamna: 0.74, nori: 0.8, verdeJos: [-400, -480], uscatLa: [[885, -115, 125, 0.42], [730, -5, 42, 0.3], [545, 88, 46, 0.3]] }, zareNinsa: [180, 480],
+  vreme: { toamna: 0.74, nori: 0.8, verdeJos: [-400, -480], uscatLa: [[885, -115, 125, 0.42], [730, -5, 42, 0.3], [545, 88, 46, 0.3]] }, zareNinsa: [180, 480], zarePadure: [-1360, 1200, 780],
   lumina: { piatra: 1.7, straturi: 0.6, pietris: 1, privireHau: 0.5, ceata: 0.00011, deJos: 0xa89f7a, padure: 3.2 },
-  ancore: ANCORE, bucati: BUCATI, lanturi: [], periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: [], arbori: ARBORI, codru: CODRU,
+  ancore: ANCORE, bucati: BUCATI, lanturi: [], periculoase: PERICULOASE, hauri: HAURI, creste: CRESTE, iarbaNuPiatra: [[-918, -12, 21]], stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: [], arbori: ARBORI, codru: CODRU,
   sus: [[-24, 16, 1], [16.01, 229, -1], [229.01, 386, 1], [386.01, 439, -1], [439.01, 1118, 1], [1118.01, 1131, -1], [1131.01, 1643, 1], [1643.01, 1656, -1], [1656.01, 1661, 1], [1661.01, 1799, -1], [1799.01, 2900, 1]],
   fete: FETE, plante: PLANTE, fiare: [], scari: [], busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, jaloane: JALOANE,
   peste: [[1803, 62, 2.0, 11, 0.15, 1.4, "bustean"]],

@@ -3,7 +3,7 @@
 import { seeded } from "@/three/seeded";
 import { PRIMAVARA } from "./primavara";
 import { bucata, FETE, IARBA, PLANTE, SIST, TURNURI, VREME, type FelPlanta } from "./reteta";
-import { albul, aproape, clamp, cota, CU_PIATRA, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, toamnaLa, zgomot } from "./teren";
+import { albul, aproape, clamp, cota, CU_PIATRA, cuPiatra, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, toamnaLa, VERDE, zgomot } from "./teren";
 import { traseu } from "./traseu";
 
 /** aSp = (potecă, stâncă, pământ, pietriș); aSq = (frunze moarte, albie, lespede netedă, pământ galben) */
@@ -87,7 +87,7 @@ export function verdeata(k: number): Verdeata {
 /** Pietrele de pe potecă și de lângă ea: câte 11 numere (loc, răsuciri, mărimi, forma, luminozitatea). */
 export function pietre(k: number): Float32Array {
   const rnd = seeded(5 + k * 97), o: number[] = [], de = k * FELIE;
-  const una = (x: number, z: number, r: number) => (TURNURI.length && Math.hypot(cota(x + 0.5, z) - cota(x - 0.5, z), cota(x, z + 0.5) - cota(x, z - 0.5)) > 1.3) || o.push( // pe perete nu stau pietre
+  const una = (x: number, z: number, r: number) => (TURNURI.length && Math.hypot(cota(x + 0.5, z) - cota(x - 0.5, z), cota(x, z + 0.5) - cota(x, z - 0.5)) > 1.3) || (VERDE.length > 0 && r > 0.2 && cuPiatra(x, z) < 0.5) || o.push( // pe perete nu stau pietre
     x, cota(x, z) + r * 0.12, z, rnd() * 0.6, rnd() * 6.28, rnd() * 0.6, r * (0.8 + rnd() * 0.5), r * (0.55 + rnd() * 0.35), r * (0.8 + rnd() * 0.5), Math.floor(rnd() * 3), 0.86 + rnd() * 0.42);
   for (let s = de; s < de + FELIE; s += 0.25) {
     const b = bucata(s), n = b.pietris * 10 * (0.5 + 0.8 * Math.max(0, zgomot(s * 0.3, 7) + 0.4));

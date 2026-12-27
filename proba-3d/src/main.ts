@@ -14,6 +14,7 @@ import { fagi, PRIMAVARA } from "./primavara";
 import { JNEPENI, LANTURI, LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda, VREME } from "./reteta";
 import { semne, tufe } from "./sist";
 import { harti, stalpiAltfel, tabara } from "./sageti";
+import { creste } from "./creste";
 import { steag, turnuri } from "./turnuri";
 import { calca, clamp, E0, expus, FAR, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
 
@@ -64,7 +65,7 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); turnuri(lume); pereti(lume); colturi(lume); surplombe(lume); colti(lume); aflorimente(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); stalpiAltfel(lume); harti(lume); tabara(lume); drumLung(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
+  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); apropiate(lume).push(...creste(lume)); turnuri(lume); pereti(lume); colturi(lume); surplombe(lume); colti(lume); aflorimente(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); stalpiAltfel(lume); harti(lume); tabara(lume); drumLung(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
   await pas(0.46, JNEPENI < Infinity ? "Plantez jnepenii" : "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
@@ -85,7 +86,7 @@ async function porneste() {
     cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch - 0.24 * LUMINA.privireHau * spreHau, -1.45, 1.45), directie + yaw - (cam.aspect < 1 ? 0.42 : 0.6) * LUMINA.privireHau * p.sus * sens * spreHau, 0)); prima = false;
     if (Math.hypot(p.x - uita.x, p.z - uita.z) > 9 || ultimLoc < 0) { uita.set(p.x, 0, p.z); ultimLoc = s < 0 ? 0 : s; cod.place(uita); inJur(p.x, p.z); }
     const q = 1.5, sx = Math.round((p.x + p.tx * 14 * sens) / q) * q, sz = Math.round((p.z + p.tz * 14 * sens) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
-    for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r;
+    for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r && (!m.userData.doar || (s >= m.userData.doar[0] && s <= m.userData.doar[1]));
     // în pădure soarele ajunge jos mai mult printre frunze
     const des = smooth(0.25, 0.75, padure(p.x, p.z).des) * (PRIMAVARA ? 0.5 - 0.3 * fagi(p.y) : 1); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45 * (LUMINA.padure ?? 1), umbra) * (1 + 0.3 * NORI) * (PRIMAVARA ? 1.25 : 1);
   }

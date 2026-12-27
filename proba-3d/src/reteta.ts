@@ -81,6 +81,8 @@ export interface Reteta {
   peste?: [s: number, unghi: number, h: number, lung: number, raza: number, ridicat: number, fel: "bustean" | "teava"][];
   /** munții din jurul punctului [x, z], până la atâția metri, au pereții de stâncă goală: poza din satelit îi arată verzi */
   zareStanca?: [x: number, z: number, raza: number];
+  /** munții din jurul punctului [x, z], până la atâția metri, sunt acoperiți de molidiș des */
+  zarePadure?: [x: number, z: number, raza: number];
   /** canal acoperit cu dale de beton, pe lângă potecă: [de la, până la, lateral] */
   dale?: [de: number, la: number, lateral: number][];
   /** unde relieful de 30 m încurcă versanții: +1 = muntele e la stânga mersului, −1 = la dreapta */
@@ -146,6 +148,10 @@ export interface Reteta {
   ziduri?: { fel: "calcar" | "conglomerat"; puncte: [s: number, lateral: number, sus: number, buza?: number][] }[];
   /** Pe munții de departe, brâurile de iarbă de pe pantele abrupte se așază după fața muntelui și au culoarea ierbii de la cota lor; fără câmp, versanții care merg pieziș față de axe ies cu dungi drepte, ca un grătar. */
   brauriZare?: true;
+  /** Creste și vârfuri de calcar, colțuroase, pe care relieful de 30 m le face dealuri rotunde (`creste.ts`); toate în metrii scenei. `linie` = muchia de sus: [x, z, cota, cât e de lată de o parte și de alta]; `fete` = [încotro cade fața (grade, 0 = nord, 90 = est), câți metri coboară la metru, cu câți metri de stâncă îmbracă relieful unde e mai sus decât ea (fără câmp = 0)]; `margine` = până la câți metri de muchie se întinde; `pas` = ochiul plasei (0,25 lângă potecă, 0,6 departe); `colti` = cât ies muchiile (1 = vreo 2 m); `praguri` = cât se văd polițele (0–1), din `inaltPrag` în `inaltPrag` metri (6), ridicate spre est cu `aplecat` la metru; `iarba` = câtă iarbă uscată e între pietre (0–1); `jnepeni` = câți jnepeni (0–1); `tufis` = jnepeni deși pe terenul de lângă: [x, z, raza, câți]; `molizi` = [x, z, înălțime]; `scara` = de câte ori sunt mai mari văiugile, blocurile și tufele (la vârfurile de departe); `padure` = molizi pe lângă ea: [x, z, raza, câți, înălțimea de la, până la]; `bolovani` = cât de dese sunt blocurile ieșite din stâncă (1); `pietre` = pietre albe risipite pe jos: [x, z, raza, câte, cea mai mică, cea mai mare (m)]; `goale` = locuri fără arbori: [x, z, raza]; `liber` = cât rămâne liber de la marginea potecii (0,4 m); `raza` = de la ce distanță nu se mai vede (1400 m); `doar` = se vede numai cât ești între metrii ăștia de potecă (o față pe care de altundeva o ascunde muntele) */
+  creste?: { linie: [x: number, z: number, y: number, lat: number][]; fete: [spre: number, panta: number, acopera?: number][]; margine: number; pas: number; colti: number; praguri: number; inaltPrag?: number; aplecat: number; iarba: number; jnepeni: number; tufis?: [x: number, z: number, raza: number, cati: number][]; molizi?: [x: number, z: number, h: number][]; bolovani?: number; pietre?: [x: number, z: number, raza: number, cate: number, r0: number, r1: number][]; goale?: [x: number, z: number, raza: number][]; scara?: number; padure?: [x: number, z: number, raza: number, cati: number, h0: number, h1: number][]; liber?: number; raza?: number; doar?: [de: number, la: number] }[];
+  /** unde poza din satelit e albă, dar în video e iarbă: [x, z, raza] */
+  iarbaNuPiatra?: [x: number, z: number, raza: number][];
   /** steagul cu tăbliță de pe vârf: [s, lateral, numele, altitudinea] */
   steag?: [s: number, lateral: number, nume: string, alt: string];
   /** rădăcini peste potecă: [de la, până la, câte] */

@@ -51,7 +51,11 @@ export function padure(x: number, z: number): { des: number; h: number } {
 /** Câtă stâncă albă e la zi într-un loc (0–1), din satelit; la traseele fără hartă a stâncilor, 0. */
 const ALB = date.piatra ? octeti(date.piatra) : null;
 export const CU_PIATRA = !!ALB;
-export function albul(x: number, z: number): number {
+export const VERDE = reteta.iarbaNuPiatra ?? [],
+  /** 0 în locurile din `iarbaNuPiatra`, 1 în rest */
+  cuPiatra = (x: number, z: number) => VERDE.reduce((k, [a, b, r]) => k * smooth(r * 0.7, r, Math.hypot(x - a, z - b)), 1);
+export const albul = (x: number, z: number) => (VERDE.length ? albulDinPoza(x, z) * cuPiatra(x, z) : albulDinPoza(x, z));
+export function albulDinPoza(x: number, z: number): number {
   if (!ALB) return 0; const p = (x - COR.x0) / COR.pas - 0.5, q = (z - COR.z0) / COR.pas - 0.5; if (p < 0 || q < 0 || p >= COR.nx - 1 || q >= COR.nz - 1) return 0;
   const i = p | 0, j = q | 0, o = j * COR.nx + i; return lerp(lerp(ALB[o]!, ALB[o + 1]!, p - i), lerp(ALB[o + COR.nx]!, ALB[o + COR.nx + 1]!, p - i), q - j) / 255;
 }
