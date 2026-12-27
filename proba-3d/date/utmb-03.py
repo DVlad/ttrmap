@@ -1,10 +1,13 @@
 """UTMB, secțiunea 03: Col de Voza – Saint-Gervais. Ce e la fel la toate e în utmb.py.
-Linia comună greșea drumul în patru locuri, văzute în film; aici se înlocuiesc doar bucățile acelea (linie-1.json a rămas cum era):
+Linia comună greșea drumul în cinci locuri, văzute în film; aici se înlocuiesc doar bucățile acelea (linie-1.json a rămas cum era):
+- INCEPUT: s = 0 e capătul secțiunii 02 (răscrucea unde filmul face dreapta), nu gara; primii metri sunt luați din utmb-02.json, ca cele două linii să se suprapună;
 - DREPT: după pajiștea de la metrul 660 drumul o ia la stânga, pe sub deal, nu urcă spre stația de sus;
 - OCOL: linia cobora prin pădurea de sub La Charme. În film, drumul ocolește grajdul spre nord, apoi coboară pe pârtie, pe sub două telescaune, trece pe la stația de jos, taie calea ferată cu cremalieră și intră în cătunul Montivon de sus.
 - MOLLAZ: prin cartierul de deasupra orașului linia tăia pe scări; în film, drumul asfaltat face bucla mare spre nord.
 - ORAS: în Saint-Gervais filmul face ocolul centrului (strada de sus, piața, strada principală, biserica, primăria); linia o lua de-a dreptul. Capătul e începutul liniei din utmb-04.py (în fața primăriei), iar DUPA sunt primii ei metri.
 Toate sunt trase după relieful de 5 m (se văd drumurile săpate în pantă), poza din satelit, harta coroanelor și altitudinile scrise pe film."""
+import base64,json,math,os
+import numpy as np
 import utmb
 # [longitudine, latitudine]
 DREPT=[[6.756167,45.879256],[6.756025,45.879238],[6.755805,45.879121],[6.755612,45.878995],[6.755289,45.878807],[6.755018,45.878663],[6.754734,45.878474],[6.754463,45.878321],[6.75405,45.878205],[6.753676,45.87816],[6.753431,45.878142]]
@@ -14,17 +17,18 @@ ORAS=[[6.713259,45.891994],[6.713052,45.892021],[6.71282,45.892057],[6.712536,45
 DUPA=[([6.711907,45.892145],8015),([6.712216,45.892190],8039),([6.712577,45.892127],8068)]
 # [de la, până la (metri în linia comună), ce se pune în loc]
 BUCATI=[(660,1125,DREPT),(1950,4500,OCOL),(6911,7088,MOLLAZ),(7843,7995,ORAS)]
+CAPAT02=5330 # lungimea secțiunii 02
+def inceput():
+    """Ultimii 60 m din linia secțiunii 02 și cei 36 de după capătul ei: [lon, lat], metrul față de capăt."""
+    j=json.load(open(os.path.join(utmb.AICI,'utmb-02.json')));a=np.frombuffer(base64.b64decode(j['poteca']),'<i2').reshape(-1,3)/10;lon,lat=j['origine'];K=111320*math.cos(math.radians(lat))
+    return [([lon+x/K,lat-z/111320],float(m)) for (x,z,_),m in zip(a,np.arange(len(a))*2.-j['s0']-CAPAT02) if -60<=m<=36]
+utmb.mijlocul=lambda nr:(6.7363,45.8846) # originea scenei rămâne pe loc: telescaunele și calea ferată sunt în metrii scenei
 veche=utmb.bucata_liniei
 def bucata_liniei(nr,*a,**k):
     q=veche(nr,*a,**k)
     for de,la,p in BUCATI:q=[v for v in q if v[1]<de]+[(v,de+(la-de)*(i+.5)/len(p)) for i,v in enumerate(p)]+[v for v in q if v[1]>la]
-    q=[v for v in q if v[1]<7995]+DUPA;q[-4]=(q[-4][0],7995.);return q
+    q=[v for v in q if v[1]<7995]+DUPA;q[-4]=(q[-4][0],7995.);return inceput()+[v for v in q if v[1]>150]
 utmb.bucata_liniei=bucata_liniei
 utmb.sectiune("03")
-# În poza din satelit e un nor alb peste pajiștile de la Col de Voza: peste el se pune culoarea pajiștii, cu trecere lină
-import base64,io,json,comun,numpy as np
-from PIL import Image,ImageFilter
-f=__file__[:-3]+'.json';j=json.load(open(f));a=np.array(Image.open(io.BytesIO(base64.b64decode(j['satN']))));h,w=a.shape[:2];loc=np.s_[int(.5*h):,int(.68*w):int(.92*w)];b=a[loc]
-k=np.asarray(Image.fromarray(((b.min(-1)>88)*255).astype('u1')).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(5)))[...,None]/255
-n=np.asarray(Image.fromarray((np.random.default_rng(3).random((b.shape[0]//6+1,b.shape[1]//6+1))*255).astype('u1')).resize((b.shape[1],b.shape[0]),3))[...,None]/255
-a[loc]=(b*(1-k)+np.array([84,88,50])*(.85+.3*n)*k).clip(0,255);j['satN']=comun.jpg(a,85);json.dump(j,open(f,'w'))
+# Cu începutul mutat, două case ies din raza liniei și una intră. Se pun la loc în aceeași ordine: rețeta (`caseAltfel`) și culorile caselor țin de numărul lor
+f=os.path.join(utmb.AICI,'utmb-03.json');j=json.load(open(f));C=j['case'];C.insert(1,C.pop(4));C.insert(5,[1950.4,889.1,8.5,10.0,57,0,0]);C.insert(47,[-1873.2,-829.9,13.0,32.5,84,3,0]);json.dump(j,open(f,'w'))
