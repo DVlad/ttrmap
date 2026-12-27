@@ -103,7 +103,7 @@ const sectiunea: Reteta = {
   imprejmuiri: [[466, 700, -1.9, 0.8, "sarma"], [712, 737, 4.4, 1.9, "zid"], [752, 766, 2.6, 0.7, "beton"], [3846, 3862, 2.8, 0.9, "zid"], [5221, 5231, 2.4, 1.1, "lemn"], [5222, 5233, -2.4, 1.1, "lemn"]],
   // refugiul, casele de la Malatra, șirul lung de la Arnouvaz și Arnouva di mezzo: toate de piatră, cu lespezi pe acoperiș
   caseAltfel: Array.from({ length: 16 }, (_, i) => i === 8 ? [i, { fel: -1 }] : [i, { etaje: i === 0 ? 2 : 1, pereti: "piatra", acoperis: "ardezie" }]),
-  casePuse: [[3872, 7.4, 6.4, 4.4, 1, "piatra", 0]],
+  casePuse: [[-13, -15.5, 24, 13, 2, "lemn", 0], [3872, 7.4, 6.4, 4.4, 1, "piatra", 0]],
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE,
   marcaje: [], stalpi: [[449, -2.6, [["Rifugio Bonatti", "", 180], ["Arnouvaz", "", 0]]], [5233, 2.6, [["Rifugio Bonatti", "", 180], ["Grand Col Ferret", "", 0]]]],
   pereti: [],

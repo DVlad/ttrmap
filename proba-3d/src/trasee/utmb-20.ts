@@ -13,7 +13,8 @@ let samanta = 31; const sort = () => { samanta = (samanta * 48271) % 2147483647;
 const camp = (l: [number, number, number, number, number, number, number, number?][]) => l.flatMap(([a, b, d0, d1, n, m0, m1, h = 0.45]) => Array.from({ length: n }, (_, i): Stanca => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.7, d = intre(d0, d1); return [+s.toFixed(1), pe(s, Math.sign(d) * Math.max(Math.abs(d), 1.3 + w * 0.65)), +w.toFixed(2), +(w * h * intre(0.75, 1.25)).toFixed(2), +(w * intre(1, 1.8)).toFixed(2), 0.42]; }));
 
 const BUCATI: Reteta["bucati"] = [
-  { de: -40, lat: 2.4, pietris: 0.56, bolovani: 0.09, stanca: 0, mal: 0.14 }, // șaua, șist cenușiu bătătorit
+  { de: -40, lat: 4, pietris: 0.8, bolovani: 0.1, stanca: 0, mal: 0 }, // platoul șeii, larg și bătătorit, ca la capătul secțiunii 19
+  { de: 14, lat: 2.4, pietris: 0.56, bolovani: 0.09, stanca: 0, mal: 0.14 }, // șaua, șist cenușiu bătătorit
   { de: 45, lat: 1.7, pietris: 0.49, bolovani: 0.09, stanca: 0, mal: 0.21 },
   { de: 130, lat: 2.6, pietris: 0.52, bolovani: 0.12, stanca: 0, mal: 0.28 }, // cărări care se împletesc prin pășune
   { de: 420, lat: 1.8, pietris: 0.45, bolovani: 0.09, stanca: 0, mal: 0.28 },
@@ -39,7 +40,7 @@ const LOCURI: Reteta["locuri"] = [
 ];
 
 const FETE: Reteta["fete"] = ([
-  [-40, 12, -26, 22, "grohotis", 0.9], [12, 48, -13, 18, "grohotis", 0.9], [120, 160, -7, 2, "grohotis", 0.6], [272, 306, -9, 6, "grohotis", 0.8], [480, 545, -7, 9, "grohotis", 0.8], [560, 612, 1, 7, "grohotis", 0.55], [612, 668, -5, 3, "grohotis", 0.85],
+  [16, 20, -26, 22, "grohotis", 0.9], [12, 48, -13, 18, "grohotis", 0.9], [120, 160, -7, 2, "grohotis", 0.6], [272, 306, -9, 6, "grohotis", 0.8], [480, 545, -7, 9, "grohotis", 0.8], [560, 612, 1, 7, "grohotis", 0.55], [612, 668, -5, 3, "grohotis", 0.85],
   [785, 822, -7, -1, "grohotis", 0.9], [868, 950, -60, 34, "grohotis", 1], [975, 1000, 9, 24, "grohotis", 0.8], [1128, 1160, -5, -1, "pamant", 0.6], [1325, 1350, -2, 6, "pamant", 0.7], [1560, 1660, -4, 4, "grohotis", 0.55], [1690, 1720, 5, 14, "pamant", 0.7],
   [1974, 1996, -9, 3, "grohotis", 0.9], [1996, 2024, -30, 9, "grohotis", 1], [2024, 2060, -34, 13, "grohotis", 1], [2060, 2084, -26, 20, "grohotis", 1], [2084, 2116, -8, 5, "grohotis", 0.95],
   [2312, 2350, -5, -0.7, "grohotis", 0.8], [2390, 2440, -11, -0.7, "grohotis", 0.6], [2390, 2440, -11, -0.7, "pamant", 0.7], [2655, 2675, 1, 4, "grohotis", 0.6], [2850, 2880, -3, -0.7, "pamant", 0.6], [3072, 3092, 0.7, 4, "grohotis", 0.6], [3160, 3182, 1, 9, "grohotis", 0.6], [3250, 3268, 3, 9, "grohotis", 0.6],
@@ -47,7 +48,7 @@ const FETE: Reteta["fete"] = ([
 ] as const).map(([a, b, d0, d1, fel, tare]) => { const [u, v] = [pe((a + b) / 2, d0), pe((a + b) / 2, d1)]; return [a, b, Math.min(u, v), Math.max(u, v), fel, tare]; });
 
 const STANCI: Reteta["stanci"] = camp([
-  [-30, 45, 3, 16, 40, 0.15, 0.35], [-30, 45, -12, -3, 16, 0.15, 0.4], [60, 300, -14, -2, 40, 0.2, 0.7], [272, 310, -8, 6, 26, 0.2, 0.4], [310, 480, -14, 10, 30, 0.2, 0.7], [480, 545, -7, 9, 34, 0.2, 0.4], [612, 668, -6, 5, 24, 0.2, 0.6], [785, 822, -5, -1.5, 14, 0.2, 0.6],
+  [14, 45, 3, 16, 30, 0.15, 0.35], [14, 45, -12, -3, 12, 0.15, 0.4], [-34, 14, 9, 18, 14, 0.12, 0.3], [60, 300, -14, -2, 40, 0.2, 0.7], [272, 310, -8, 6, 26, 0.2, 0.4], [310, 480, -14, 10, 30, 0.2, 0.7], [480, 545, -7, 9, 34, 0.2, 0.4], [612, 668, -6, 5, 24, 0.2, 0.6], [785, 822, -5, -1.5, 14, 0.2, 0.6],
   [868, 950, -40, 24, 120, 0.15, 0.4], [960, 1010, 6, 24, 26, 0.2, 0.6], [1000, 1180, -10, 8, 26, 0.2, 0.6], [1560, 1660, -4, 4, 14, 0.2, 0.5],
   [1974, 2116, -18, -1.4, 110, 0.15, 0.45], [1980, 2100, 1.4, 14, 60, 0.15, 0.32], [2310, 2440, -9, -1.5, 34, 0.15, 0.5], [2500, 2900, -10, 6, 20, 0.15, 0.4], [3478, 3545, 1.4, 10, 30, 0.15, 0.6],
 ]);
@@ -83,6 +84,7 @@ const sectiunea: Reteta = {
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.7, privireHau: 0.6, ceata: 0.00005, deJos: 0x8a9658 }, pamantGalben: [[430, 400], [387, 160]], galbenTon: [1.12, 1.3, 1.6], pamantTon: [0.8, 0.78, 0.74],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS, fete: FETE, stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, periculoase: PERICULOASE,
   // piramida și borna din șa, apoi firul păstorilor, pe marginea dinspre vale
+  curti: [[-41, 14, -8, 8, "pietris"]],
   imprejmuiri: [...PIRAMIDA, [BORNA[0] - 0.13, BORNA[0] + 0.13, pe(-6, BORNA[1]), 2.25, "beton"], [2540, 2700, pe(2600, 3), 0.9, "sarma"], [3290, 3420, pe(3300, 2.4), 0.9, "sarma"]],
   cruci: [[-4, pe(-4, 42), 4]], jaloane: [[1146, pe(1146, -4.5), 1.6], [3578, pe(3578, 14), 6]],
   stalpi: [[-6, pe(-6, -3.35), [["La Peule", "", 1.4], ["Arnouvaz", "", -1.7]]]],

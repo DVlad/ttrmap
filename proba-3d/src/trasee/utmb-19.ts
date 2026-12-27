@@ -117,6 +117,10 @@ const CRESTE: Reteta["creste"] = COASTE.map((linie) => ({ linie, fete: [[90, 1.3
 /** marginea ruptă a malului de deasupra torentului, cu râpa la dreapta; coasta foarte înclinată de deasupra canionului de șist, cu firul de potecă pe ea */
 const PERICULOASE: Reteta["periculoase"] = [[1664, 1748], [2975, 3090], [3205, 3330]];
 
+// piramida din șa, cu borna de granit deasupra: aceeași ca la începutul secțiunii 20
+const BORNA: [number, number] = [4274, 3.6];
+const PIRAMIDA: Reteta["imprejmuiri"] = ([[0.76, 0.25], [0.71, 0.45], [0.66, 0.65], [0.61, 0.85], [0.56, 1.05], [0.51, 1.25], [0.46, 1.42], [0.41, 1.58]] as const).flatMap(([r, h]) => [-(r - 0.22), 0, r - 0.22].map((l): [number, number, number, number, "zid"] => [BORNA[0] - r, BORNA[0] + r, +(pe(BORNA[0], BORNA[1]) + l).toFixed(2), h, "zid"]));
+
 const sectiunea: Reteta = {
   id: "utmb-19", nume: "UTMB 19: Arnouvaz – Grand Col Ferret", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 19",
   sensuri: [
@@ -132,12 +136,12 @@ const sectiunea: Reteta = {
   // parcarea de la Arnouvaz, capătul drumului de pietriș, șaua de șist mărunt
   curti: [[-40, 20, -12, 16, "pietris"], [174, 196, -24, -1, "pietris"], [4258, 4321, -7, 9, "pietris"]],
   // jgheabul de beton de lângă potecă și zidurile stânei părăsite
-  imprejmuiri: [[2948, 2960, pe(2950, 5), 0.8, "beton"], [2948, 2960, pe(2950, 6.6), 0.8, "beton"], [848, 866, pe(855, 15), 1.1, "zid"]],
+  imprejmuiri: [...PIRAMIDA, [BORNA[0] - 0.13, BORNA[0] + 0.13, pe(4274, BORNA[1]), 2.25, "beton"], [2948, 2960, pe(2950, 5), 0.8, "beton"], [2948, 2960, pe(2950, 6.6), 0.8, "beton"], [848, 866, pe(855, 15), 1.1, "zid"]],
   caseAltfel: [[0, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [1, { fel: -1 }], [2, { fel: -1 }], [3, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [4, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [5, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [6, { fel: -1 }], [7, { fel: -1 }]],
   lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, tufeVerzi: true, marcaje: [],
   stalpi: [[1636, pe(1636, -1.8), [["Rifugio Elena", "", 0], ["Arnouvaz", "", 3.14]]], [2140, pe(2140, 2.4), [["Grand Col Ferret", "", 0], ["Rifugio Elena", "", 2.6]]], [4275, pe(4275, 4.6), [["La Peule", "", 0], ["Rifugio Elena", "", 3.14]]]],
   // piramida de piatră din șa, cu săgețile pe ea, și crucea de pe creasta din dreapta
-  momai: [[4275, pe(4275, 5), 0.8, 2.3], [4275, pe(4275, 5), 0.6, 2.7], [4279, pe(4279, 6), 0.4, 0.6]], cruci: [[4262, pe(4262, -44), 4]],
+  momai: [], cruci: [[4276, pe(4276, -42), 4]],
   fiare: [], pereti: [], arbori: ARBORI, codru: [], scari: [], cioturi: [], radacini: [],
   plante: [[24, 64, "brusture", 1.6, -8, -0.8], [24, 60, "stevie", 1, 0.8, 4], [226, 372, "stevie", 1.4, -6, 6], [530, 580, "stevie", 1.2, -5, 5], [826, 912, "stevie", 1.8, -10, 10], [826, 912, "brusture", 6, -10, 10], [1200, 1420, "stevie", 0.5, -5, 4], [1798, 1920, "stevie", 1.4, -7, 7], [1920, 2045, "stevie", 2.2, -12, 12], [1920, 2045, "brusture", 9, -11, 11]],
   busteni: [[52, 6, 30, 5, 0.16], [60, 7, 100, 6, 0.14], [132, 4, 60, 4, 0.1], [160, -2.4, 20, 3, 0.08], [476, 0.2, 30, 2, 0.09], [757, 0, 70, 2.4, 0.09], [1668, 0.3, 20, 2.4, 0.1], [2216, 0, 75, 2, 0.1], [2414, 0, 62, 2, 0.09], [2562, -0.6, 70, 1.8, 0.07], [2582, -0.7, 60, 1.8, 0.07], [3496, 0, 80, 1.6, 0.08], [3514, 0, 80, 1.6, 0.08], [3680, 0, 70, 2.8, 0.09], [3752, 0.8, 40, 3, 0.09], [3804, 0.9, 75, 3.6, 0.12], [3818, -1.4, 40, 3, 0.1], [3846, 0.4, 25, 5, 0.12], [3902, 0, 60, 2, 0.1], [3932, 0, 70, 2, 0.1], [3946, 0, 80, 1.8, 0.1], [4150, 0, 60, 2.6, 0.09], [4212, 0, 65, 2.6, 0.09]],
