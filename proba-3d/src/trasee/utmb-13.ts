@@ -84,7 +84,7 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
   [5148, -3.4, 2.4, 1.8, 1.9, "bloc"], [5160, -3, 1.8, 1.3, 0.8, "bloc"], [5215, -3.4, 4, 1.8, 0.8], [5335, -3, 5, 2, 1], [5452, -3, 7, 2.6, 1.3],
   // muchia și versantul de deasupra ei
   [5738, -8, 10, 4, 1.6], [5752, -12, 12, 5, 2.4], [5776, -7, 9, 3.4, 1.8], [5790, -12, 12, 5, 2.4], ...risipiti([[5500, 5620, -40, -85, 26, 2, 5, 0.3], [5725, 5830, -10, -40, 16, 3, 9, 0.28]]),
-] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
+] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, s === 4187 ? d * 0.55 : d), lung, lat, h, fel, cade]); // blocul de la 4187 cădea pe potecă, după cot
 
 const STANCI: Reteta["stanci"] = camp([
   [40, 200, -6, 6, 30, 0.2, 0.8], [140, 175, 4, 12, 26, 0.3, 1], [216, 244, 3.6, 8, 34, 0.25, 0.9], [220, 244, -4, -9, 30, 0.25, 0.9], [420, 470, -8, 8, 50, 0.3, 1.2], [470, 640, -8, 7, 34, 0.3, 1.1], [640, 790, -9, 7, 90, 0.2, 0.9],
@@ -117,12 +117,12 @@ const sectiunea: Reteta = {
   lumina: { piatra: 1.4, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantGalben: [[543, 300], [262, 130]], galbenTon: [1.05, 1.2, 1.4], pamantTon: [0.78, 0.74, 0.68],
   // zăpada din iulie: sub potecă la metrul 640, în jgheabul de deasupra, urma avalanșei, versantul de sub muchie și peticul de lângă potecă, după muchie
   peticeZapada: [[-1637, 567, 15, 7, -45], [-1541, 609, 28, 4, 65], [748, -497, 8, 4, 90], [1957, 41, 9, 3, 30], [2036, -203, 9, 5, 20]],
-  rauRupt: [1.9, 2.8, 5.5], punti: [[437, 449, 1.4, 0, "scandura"], [4173, 4184, 1.2, 0, "scandura"]],
+  rauRupt: [1.9, 2.8, 5.5], punti: [[436, 449, 1.4, 0, "scandura"], [4157, 4184, 1.2, 0, "scandura"]],
   // lacul din dreapta digului și ochiurile de apă din stânga lui
   lacuri: [[90, -364, 24, 20, 54.85], [130, -378, 48, 19, 54.85], [20, -322, 28, 14, 54.4], [40, -374, 20, 28, 54.4], [112, -430, 32, 10, 54.35], [204, -452, 28, 9, 54.35], [264, -494, 24, 8, 54.35]],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
   // pietriș mărunt, fără iarbă: terasa refugiului, malul torentului, conul de pietre, digul, pârâul, muchia
-  curti: ([[-40, -3, -2.6, 9], [-1, 24, -1.6, 9], [426, 436, -7, 6], [450, 466, -8, 3], [738, 772, -2, 1.6], [1163, 1213, -3, 3], [2636, 2828, -2.6, 2.6], [4186, 4204, -2.4, 2], [5714, 5760, -3.5, 7], [5760, 5840, -1.4, 4]] as const).map(([a, b, u, v]) => { const m = (a + b) / 2, p = pe(m, u), q = pe(m, v); return [a, b, Math.min(p, q), Math.max(p, q), "pietris"]; }),
+  curti: ([[-40, -3, -2.6, 9], [-1, 24, -1.6, 9], [426, 436, -7, 6], [450, 458, -4, 2], [738, 772, -2, 1.6], [1163, 1213, -3, 3], [2636, 2828, -2.6, 2.6], [4186, 4204, -2.4, 2], [5714, 5760, -3.5, 7], [5760, 5840, -1.4, 4]] as const).map(([a, b, u, v]) => { const m = (a + b) / 2, p = pe(m, u), q = pe(m, v); return [a, b, Math.min(p, q), Math.max(p, q), "pietris"]; }),
   imprejmuiri: [[1590, 1990, pe(1700, -2.7), 0.1, "beton"], [1590, 1760, pe(1700, 2.7), 0.1, "beton"], [2440, 2560, pe(2500, 2.5), 0.1, "beton"],
     [132, 172, pe(138, 5.5), 1.2, "zid"], [222, 231, pe(225, 3.8), 1.9, "zid"], [225, 238, pe(230, -4.4), 2, "zid"], [3666, 3680, pe(3670, 4.2), 0.9, "zid"], [3688, 3699, pe(3690, -2.9), 1.6, "zid"], [3737, 3764, pe(3750, 2.2), 1, "lemn"]],
   colibe: [[4854, pe(4854, 6.8), 8.5, 4.4, 1.85, -90]],

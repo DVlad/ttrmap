@@ -151,7 +151,14 @@ const PERICULOASE: Reteta["periculoase"] = [
   [2360, 2394],
 ];
 
+/** tufe care ar cădea pe celălalt braț al potecii, la cotituri: [metrul, laterala], scoase */
+const PE_POTECA: [number, number][] = [[3303, 8.9], [3304, 6.52], [3306, 4.14], [3307, 5.32], [3285, 8.95], [3338, 9.56], [3331, 9.71], [3288, 8.95], [5236, 7.44], [5230, 6.24], [5232, 5.8], [5228, 7.8], [5239, 6.23], [5244, 5.42], [5244, 7.19], [5244, 7.18]];
+
+/** arbori scoși: crengile lor atârnau drept în ochi pe potecă: [x, z, raza], în metrii scenei */
+const GOALE: [number, number, number][] = [[1621.6, -37.9, 0.6], [1135.5, 45.7, 0.6], [1127.4, 74.6, 0.6], [673.2, 486.5, 0.6], [661.4, 502, 0.6], [630.4, 513.7, 0.6], [491, 600.9, 0.6], [139.9, 381.7, 0.6], [158.4, 286.4, 0.6], [161.2, 268.9, 0.6], [216.5, 161.3, 0.6], [97.4, 163.3, 0.6], [20.3, 22.1, 0.6], [22.8, -20.3, 0.6], [23.1, -53.9, 0.6], [-1183.4, -745.2, 0.6], [-1354.8, -744.7, 0.6], [-1510.7, -747.7, 0.6], [-1547, -690.4, 0.6], [-1605.3, -566.1, 0.6]];
+
 const sectiunea: Reteta = {
+  faraArbori: GOALE,
   id: "utmb-25", nume: "UTMB 25: Plan de l'Au – La Giète", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 25",
   sensuri: [
     { nume: "Spre La Giète", verb: "Spre La Giète", bucata: "De la Plan de l'Au la La Giète", capat: "Ai ajuns la La Giète", rest: "Aici se termină secțiunea 25." },
@@ -167,7 +174,7 @@ const sectiunea: Reteta = {
   // gardul lung din dreapta curții, gardul terasei de la Bovine, poarta și gardul din șa
   imprejmuiri: [[4633, 4654, pe(4640, 3.2), 1, "lemn"], [4623, 4626, pe(4624, 1.4), 1.2, "metal"], [5283, 5287, pe(5285, 2.6), 1.2, "metal"], [5287, 5297, pe(5290, 3.4), 1.1, "lemn"]],
   caseAltfel: [[0, { etaje: 1, pereti: "gri", acoperis: "ardezie" }], [1, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [2, { etaje: 1, pereti: "piatra", acoperis: "rosu" }], [3, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [4, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [5, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [6, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }]],
-  lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, marcaje: [], stalpi: [], pereti: [],
+  lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE.filter(([s, l]) => !PE_POTECA.some(([a, b]) => a === s && b === l)), marcaje: [], stalpi: [], pereti: [],
   jaloane: [[4613, pe(4613, -4), 2.6]],
   arbori: ([[1938, 3, 9], [2238, -4, 8], [3560, -5, 14], [3600, -4, 13], [3696, -6, 17], [3730, 4, 13], [3764, 6, 15], [3786, 3.4, 16], [3796, 4, 17], [3792, -3.6, 15], [3838, 5, 13], [3846, 7, 16], [3850, -9, 11], [3866, 9, 14], [3880, -5, 13], [3900, 9, 9], [3916, -10, 13], [3930, 8, 13], [3946, 5, 13], [3952, 7, 11], [3982, 8, 14], [4010, 7, 13], [4018, 10, 10], [4036, 5, 11], [4070, 10, 9], [4086, 8, 12], [4118, 5, 13], [4122, 7, 10], [4128, 4.6, 7], [4150, 6, 14], [4170, 9, 9], [4182, 12, 9], [4204, 10, 9], [4240, 14, 10], [4262, 13, 9], [4300, 13, 9], [4376, 16, 8], [4950, 22, 8], [4990, 16, 8], [5152, 3.2, 5], [5190, 7, 8], [5204, 4, 8], [5212, -5, 9], [5222, 4, 11],
     [5300, 3, 11], [5304, -4, 9], [5316, 4, 12], [5322, 3.4, 10], [5376, -4, 13], [5380, 3.6, 11], [5412, 6, 9], [5498, -5, 10], [5506, 4, 12], [5544, 4, 13], [5680, -2.4, 11], [6236, 3.4, 18], [6242, -9, 13], [6262, 8, 13], [6268, -6, 13], [6286, 14, 13], [6322, 18, 10], [6326, 15, 12], [6394, -5, 13], [6398, -3.4, 10], [6346, -9, 9], [6384, 7, 10], [6400, 9, 11]] as const).map(([s, d, h]) => [s, pe(s, d), h]),

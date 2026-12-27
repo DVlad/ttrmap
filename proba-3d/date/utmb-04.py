@@ -2,6 +2,7 @@
 Prin Saint-Gervais linia comună o ia pe străduțele de sub bulevard (Rue de la Comtesse); în film se merge pe strada mare: Val d'Este și primăria pe dreapta, podul,
 bulevardul pe lângă Le Régina și biblioteca, apoi drept în Impasse de la Cascade. Bucata aceea e trasă aici după casele de pe hartă și după film, până la metrul 549;
 de acolo încolo e linia comună, cu metrii neschimbați."""
+import numpy as np
 import utmb
 from utmb import sectiune, KX0, KY0
 # puncte în metrii hărții din osm-1.json (x spre est de la 6,6°, y spre nord de la 45,68°)
@@ -13,10 +14,18 @@ def noua(nr, inainte=60, dupa=60):
     for x, y in reversed(STRADA):
         p = [6.6 + x / KX0, 45.68 + y / KY0]; s -= ((p[0] - q[0]) ** 2 * KX0 ** 2 + (p[1] - q[1]) ** 2 * KY0 ** 2) ** .5; q = p; cap.append((p, s))
     return [v for v in cap[::-1] if v[1] > -inainte - 40] + rest
-utmb.bucata_liniei = noua
+def desfacuta(nr, inainte=60, dupa=60):
+    """la serpentina de la metrul 2842, cele două brațe de pe hartă stau la un metru unul de altul, iar între ele ieșea un perete: le depărtez cu câțiva metri, din ochi"""
+    l = noua(nr, inainte, dupa); s = np.array([v[1] for v in l], float); o = np.argsort(s, kind="stable"); s = s[o]; q = np.array([l[i][0] for i in o], float)
+    t = np.arange(2796, 2885, 3.0); x, y = np.interp(t, s, q[:, 0]) * KX0, np.interp(t, s, q[:, 1]) * KY0
+    # într-o parte brațul de jos, în cealaltă cel de sus; la vârf, bucla se rotunjește
+    k = lambda m, l1, l2: np.where(t < m, np.clip(1 - (m - t) / l1, 0, 1), np.clip(1 - (t - m) / l2, 0, 1)) ** 2 * (3 - 2 * np.where(t < m, np.clip(1 - (m - t) / l1, 0, 1), np.clip(1 - (t - m) / l2, 0, 1)))
+    jos, sus = k(2832, 34, 14), k(2854, 13, 28); x = x + 3.4 * jos - 2.2 * sus; y = y + 2.4 * jos - 3.4 * sus  # spre nord-est, spre sud-vest
+    nou = [([a / KX0, b / KY0], m) for a, b, m in zip(x, y, t)]
+    return [v for v in l if v[1] < 2795] + nou + [v for v in l if v[1] > 2885]
+utmb.bucata_liniei = desfacuta
 ORIGINE, SATELIT = utmb.mijlocul("04"), utmb.SATELIT
 import comun as c
-np = c.np
 # albia lui Tarchey, pe care relieful de 5 m o umple: 4 m adâncime sub punte, cu maluri de vreo 6 m
 AP = [np.array(w[4], float).reshape(-1, 2) for w in utmb.citeste("osm-1")["w"] if "Tarchey" in w[1]]
 AP = [np.c_[(6.6 + a[:, 0] / KX0 - c.LON0) * c.KX, -(45.68 + a[:, 1] / KY0 - c.LAT0) * c.KY] for a in AP]

@@ -90,7 +90,11 @@ const CASE: Reteta["caseAltfel"] = ([
   [108, 1, "lemn"], [109, 2, "piatra"], [110, 1, "gri"], [101, 1, "lemn"],
 ] as [number, number, "lemn" | "crem" | "alb" | "piatra" | "gri" | "roz", ("ardezie" | "maro")?][]).map(([k, etaje, pereti, ac]) => [k, { etaje, pereti, acoperis: ac ?? "ardezie", ...([18, 45, 102, 71, 108].includes(k) ? { fel: 5 } : {}) }]); // 5 = șură de scânduri, fără ferestre
 
+/** arbori scoși: crengile lor atârnau drept în ochi pe potecă: [x, z, raza], în metrii scenei */
+const GOALE: [number, number, number][] = [[194, -1135.3, 0.6], [168.1, -1099.7, 0.6], [-372.1, 61, 0.6]];
+
 const sectiunea: Reteta = {
+  faraArbori: GOALE,
   id: "utmb-29", nume: "UTMB 29: Vallorcine – Col des Montets", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 29",
   sensuri: [
     { nume: "Spre Col des Montets", verb: "Spre Col des Montets", bucata: "De la Vallorcine la Col des Montets", capat: "Ai ajuns la Col des Montets", rest: "Aici se termină secțiunea 29." },

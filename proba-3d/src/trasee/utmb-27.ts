@@ -66,7 +66,7 @@ const BUCATI: Reteta["bucati"] = [
   { de: 5400, lat: 1.2, pietris: 0.25, bolovani: 0.03, stanca: 0, mal: 0.05 }, // curtea stânelor
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [[-40, 45, 5, "asfalt"], [91, 664, 5, "asfalt"], [1268, 1328, 6, "asfalt"], [1328, 1431, 2.5, "asfalt"]];
+const DRUMURI: Reteta["drumuri"] = [[-40, 45, 5, "asfalt"], [91, 664, 5, "asfalt"], [1268, 1328, 6, "asfalt"], [1328, 1431, 2.5, "asfalt"], [1436, 1441, 1.3, "scandura"]];
 const LOCURI: Reteta["locuri"] = [
   { s: 0, nume: "Trient" }, { s: 40, nume: "Biserica roz" }, { s: 66, nume: "Poteca prin fânaț" }, { s: 132, nume: "Drumul de lângă râu" }, { s: 345, nume: "Hambarul de la drum" }, { s: 611, nume: "Podul peste Trient" }, { s: 690, nume: "Drumul de pe mal" }, { s: 1003, nume: "Molidul singuratic" }, { s: 1185, nume: "Șopronul și molizii" },
   { s: 1300, nume: "Le Peuty" }, { s: 1354, nume: "Pajiștea cu corturi" }, { s: 1444, nume: "Poteca printre buruieni" }, { s: 1554, nume: "Pietrișul torentului" }, { s: 1654, nume: "Pâlcul de copaci" }, { s: 1754, nume: "Pajiștea cu pietre" }, { s: 1859, nume: "Drumul forestier" }, { s: 1912, nume: "Încep cotiturile" },
@@ -127,7 +127,14 @@ const PERICULOASE: Reteta["periculoase"] = [
   [4300, 4406],
 ];
 
+/** tufe care ar cădea pe celălalt braț al potecii, la cotituri: [metrul, laterala], scoase */
+const PE_POTECA: [number, number][] = [[1823, -6.77], [1818, -5.86], [1819, -6.26], [2170, -5.29], [2120, 5.08], [2162, 4.28], [2043, 6.13], [2199, 6.77], [2900, 7.32], [3171, 6.15], [3455, -7.68]];
+
+/** arbori scoși: crengile lor atârnau drept în ochi pe potecă: [x, z, raza], în metrii scenei */
+const GOALE: [number, number, number][] = [[578, 371.1, 0.6], [540.2, 321, 0.6], [421.1, 293.8, 0.6], [392.9, 295.3, 0.6], [381.9, 282.2, 0.6], [378.9, 274.3, 0.6], [378.3, 256.4, 0.6], [357.6, 219.1, 0.6], [285.4, 274.2, 0.6], [284, 267.2, 0.6], [247.7, 242.5, 0.6], [224.2, 272.4, 0.6], [145.4, 256, 0.6], [46.4, 279.5, 0.6], [9, 281.2, 0.6], [1.2, 277.1, 0.6], [-15.5, 292.7, 0.6], [-487.5, -68.5, 0.6]];
+
 const sectiunea: Reteta = {
+  faraArbori: GOALE,
   id: "utmb-27", nume: "UTMB 27: Trient – Catogne", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 27",
   sensuri: [
     { nume: "Spre Catogne", verb: "Spre Catogne", bucata: "De la Trient la Catogne", capat: "Ai ajuns la Catogne", rest: "Aici se termină secțiunea 27." },
@@ -140,8 +147,8 @@ const sectiunea: Reteta = {
   // piațeta bisericii, intersecția de lângă râu, parcările de la drum, Le Peuty
   curti: ([[-40, 43, 2, 4, "asfalt"], [2, 40, -9, -2, "asfalt"], [30, 42, -13, -2, "asfalt"], [86, 128, 2, 10, "asfalt"], [226, 305, -16, -2.4, "asfalt"], [348, 402, -9, -2.4, "asfalt"], [560, 602, -9, -2, "asfalt"], [622, 664, 1, 10, "asfalt"], [1284, 1328, -9, -2, "asfalt"], [1262, 1284, -3, 8, "asfalt"], [1326, 1329, 2, 9, "asfalt"]] as const).map(([a, b, d0, d1, f]) => { const u = pe((a + b) / 2, d0), v = pe((a + b) / 2, d1); return [a, b, Math.min(u, v), Math.max(u, v), f]; }),
   linii: [[-10, 34, pe(10, 2.3), false], [-10, 34, pe(10, -2.2), true]],
-  punti: [[602, 620, 5.4, 0, "asfalt"], [1436, 1441, 1.3, 0, "scandura"]],
-  imprejmuiri: ([[-4, 34, 2.9, 1, "metal"], [84, 98, -2.2, 0.9, "sarma"], [99, 214, -3.1, 1.6, "zid"], [102, 180, -3.8, 2.4, "sarma"], [322, 340, 3.3, 1, "lemn"], [530, 601, 3.1, 0.75, "glisiera"], [590, 601, 3.4, 0.9, "metal"], [686, 910, 5.4, 0.8, "sarma"], [1040, 1170, 5, 0.9, "sarma"], [1328, 1394, -3.4, 0.35, "lemn"], [1448, 1484, -1.5, 0.6, "zid"]] as const).map(([a, b, d, h, f]) => [a, b, pe((a + b) / 2, d), h, f]),
+  punti: [[602, 620, 5.4, 0, "asfalt"]],
+  imprejmuiri: ([[-4, 34, 2.9, 1, "metal"], [84, 98, -2.9, 0.9, "sarma"], [99, 214, -3.1, 1.6, "zid"], [102, 180, -3.8, 2.4, "sarma"], [322, 340, 3.3, 1, "lemn"], [530, 601, 3.1, 0.75, "glisiera"], [590, 601, 3.4, 0.9, "metal"], [686, 910, 5.4, 0.8, "sarma"], [1040, 1170, 5, 0.9, "sarma"], [1328, 1394, -3.4, 0.35, "lemn"], [1448, 1484, -1.5, 0.6, "zid"]] as const).map(([a, b, d, h, f]) => [a, b, pe((a + b) / 2, d), h, f]),
   caseAltfel: [
     [0, { pereti: "roz", acoperis: "ardezie" }], [38, { etaje: 4, pereti: "piatra", acoperis: "ardezie" }], [60, { etaje: 3, pereti: "crem", acoperis: "ardezie" }], [54, { etaje: 3, pereti: "crem", acoperis: "maro" }], [26, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [25, { etaje: 1, pereti: "lemn", acoperis: "ardezie" }], [28, { fel: -1 }],
     [49, { etaje: 4, pereti: "alb", acoperis: "ardezie" }], [50, { etaje: 2, pereti: "alb", acoperis: "ardezie" }], [44, { etaje: 1, pereti: "gri", acoperis: "tabla" }], [53, { etaje: 2, pereti: "alb", acoperis: "tabla" }], [34, { etaje: 2, pereti: "alb", acoperis: "ardezie" }], [35, { etaje: 3, pereti: "alb", acoperis: "maro" }], [36, { etaje: 2, pereti: "lemn", acoperis: "maro" }], [21, { etaje: 1, pereti: "hambar", acoperis: "maro" }],
@@ -152,7 +159,7 @@ const sectiunea: Reteta = {
   // hotelul cu schele de la intrarea în sat (două aripi) și hambarul mare de lângă drum
   casePuse: [[-4, pe(-4, 33), 26, 13, 4, "crem", 75], [388, pe(388, -15), 26, 12, 2, "lemn", 4], [143, pe(143, 6.4), 16, 5.4, 1, "gri", 0]],
   felinare: [[24, 26, 20, pe(25, 3.4)], [1272, 1274, 20, pe(1272, 4)]],
-  lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, marcaje: [], pereti: [],
+  lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE.filter(([s, l]) => !PE_POTECA.some(([a, b]) => a === s && b === l)), marcaje: [], pereti: [],
   stalpi: [
     [600, pe(600, 3.6), [["Le Peuty", "", 0]]], [1430, pe(1430, 2.4), [["Les Tseppes", "", 0.3]]], [1847, pe(1847, 1.5), [["Les Tseppes", "", 0], ["Le Peuty", "", 3.1]]], [1911, pe(1911, 1.6), [["Les Tseppes", "", 0.2]]],
     [3722, pe(3722, -2), [["Catogne", "", 0], ["Trient", "", 3.1], ["Col de Balme", "", 0.3]]], [5172, pe(5172, -1.6), [["Catogne", "", 0], ["Les Tseppes", "", 3.1], ["Col de Balme", "", -0.9]]],
@@ -171,7 +178,7 @@ const sectiunea: Reteta = {
   plante: [[60, 90, "stevie", 1.5, -4, 3], [150, 600, "brusture", 0.8, 2.8, 5], [1328, 1434, "zburatoare", 3.5, 2, 9], [1328, 1434, "brusture", 1.5, 1.8, 7], [1438, 1514, "zburatoare", 5, -8, 8], [1438, 1514, "brusture", 4, 0.9, 6], [1438, 1514, "brusture", 2, -6, -1],
     [1644, 1704, "feriga", 0.8, -6, 6], [1844, 1910, "brusture", 2.5, -7, 7], [1910, 2214, "brusture", 2.5, -5, 5], [1910, 2654, "feriga", 1.6, -5, 5], [2214, 3014, "brusture", 2.6, -5, 5], [2654, 3014, "zburatoare", 0.8, -5, 5], [3014, 3179, "brusture", 1.5, -5, 5], [3179, 3354, "brusture", 3.5, -5, 5], [3434, 3454, "brusture", 3, -6, 5], [3454, 3520, "feriga", 1.6, -6, -1.4], [3579, 3619, "brusture", 2, -6, 5], [3654, 3694, "stevie", 1.6, -6, -1.6], [3644, 3794, "brusture", 0.6, 1.4, 6], [4084, 4150, "brusture", 3.5, -7, -1], [5254, 5394, "stevie", 0.2, -7, 7]],
   fiare: [], scari: [], radacini: [[2000, 2018, 7], [2054, 2072, 8], [2100, 2114, 7], [2254, 2266, 5], [2434, 2454, 7], [2594, 2614, 6], [2790, 2806, 5], [2944, 2954, 4], [2972, 2984, 6], [3014, 3054, 10], [3134, 3159, 6], [3264, 3284, 6], [3320, 3334, 5]],
-  busteni: ([[1630, -5, 30, 5, 0.12], [1718, -6, 60, 4, 0.12], [2070, 3.4, 20, 7, 0.16], [2158, 3, 16, 8, 0.12], [2182, -3, 40, 4, 0.2], [2450, -2.2, 10, 8, 0.12], [2654, -1.7, 6, 7, 0.13], [2866, 3, 24, 5, 0.22], [2880, 3.4, 40, 6, 0.16], [2952, 3, 60, 3, 0.18], [3088, 3.6, 40, 5, 0.18], [3020, -2.4, 20, 5, 0.13]] as const).map(([s, d, u, l, r]): [number, number, number, number, number] => [s, pe(s, d), u, l, r]).filter(([s, l]) => liber(s, l, 1)),
+  busteni: ([[1630, -5, 30, 5, 0.12], [1718, -6, 60, 4, 0.12], [2070, 3.4, 20, 7, 0.16], [2158, 3, 16, 8, 0.12], [2182, -3, 40, 4, 0.2], [2450, -2.2, 10, 8, 0.12], [2654, -1.7, 6, 7, 0.13], [2866, 3, 24, 5, 0.22], [2952, 3, 60, 3, 0.18], [3088, 3.6, 40, 5, 0.18], [3020, -2.4, 20, 5, 0.13]] as const).map(([s, d, u, l, r]): [number, number, number, number, number] => [s, pe(s, d), u, l, r]).filter(([s, l]) => liber(s, l, 1)),
   cioturi: ([[1940, 3.4, 0.24, 1.1], [1966, 2.6, 0.22, 0.9], [2020, -2.2, 0.36, 1], [2094, 2.4, 0.26, 1], [2198, 2, 0.2, 0.8], [2316, -2.2, 0.24, 1], [2470, -2.2, 0.4, 1.4], [2590, 2, 0.3, 0.9], [2780, 2.4, 0.3, 1.1], [2854, 2.2, 0.28, 2.6], [2966, 2.6, 0.4, 0.9]] as const).map(([s, d, r, h]): [number, number, number, number] => [s, pe(s, d), r, h]).filter(([s, l]) => liber(s, l, 0.4)),
   fete: FETE,
   iarba: [[-40, 45, 0.2, 0, 0], [45, 62, 0.6, 0.3, 0.1], [62, 92, 0.5, 0.3, 0.2], [92, 600, 0.4, 0.3, 0.2], [600, 664, 0.3, 0.1, 0], [664, 1265, 0.35, 0.3, 0.5], [1265, 1328, 0.2, 0.1, 0], [1328, 1434, 0.5, 0.6, 0.4], [1434, 1514, 1, 0.9, 0.5], [1514, 1594, 0.4, 0.3, 0.1], [1594, 1814, 0.3, 0.3, 0.1], [1814, 1910, 0.7, 0.4, 0.6], [1910, 3014, 0.65, 0.3, 0.35], [3014, 3176, 0.45, 0.2, 0.15], [3176, 3244, 0.7, 0.8, 0.3], [3244, 3344, 0.6, 0.4, 0.4], [3344, 3454, 0.55, 0.9, 0.3], [3454, 3794, 0.5, 0.6, 0.2], [3794, 3904, 0.45, 0.4, 0.2], [3904, 4082, 0.4, 0.5, 0.1], [4082, 4154, 0.5, 0.4, 0.2], [4154, 4300, 0.45, 0.5, 0.1], [4300, 4410, 0.3, 0.2, 0], [4410, 4654, 0.5, 0.5, 0.25], [4654, 5144, 0.45, 0.4, 0.05], [5144, 5294, 0.6, 0.5, 0.1], [5294, 5394, 0.75, 0.6, 0.15], [5394, 5554, 0.35, 0.2, 0]],

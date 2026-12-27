@@ -39,6 +39,10 @@ Bucla întreagă, 172 km, în 31 de secțiuni de 3,6–8,3 km (`utmb-01` … `ut
 - Rețetele cer motorul 3 (`motor: 3`): aplicațiile cu motorul 2 nu le arată.
 - Surse de trecut lângă hartă: relief Mapterhorn (IGN, swisstopo, regiunile italiene), © contribuitorii OpenStreetMap, Copernicus Sentinel-2, harta coroanelor Meta/WRI; la 30, coroanele din LiDAR HD, IGN.
 
+## Verificarea
+
+`verifica/` caută singur defectele de desen, pe paginile de probă ale traseelor (`pag.sh <id>`): `sonda.cjs` găsește suprafețele văzute pe dos (stânci goale), pietrele care stau în aer, treptele din potecă și stâncile care ies din pământ mai mult decât cere rețeta; `crengi.js` spune unde crengile acoperă ecranul. Copacul vinovat se scoate cu `faraArbori` din rețetă. `foi.cjs <id>` face foi cu capturi din 200 în 200 m, în amândouă sensurile.
+
 ## Pagina și harta
 
 Harta deschide pagina într-un cadru, cu `?harta&traseu=<id>&la=<metru>`, și vorbesc prin `postMessage`, doar între ele și doar de pe aceeași adresă:

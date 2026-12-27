@@ -28,7 +28,7 @@ const BUCATI: Reteta["bucati"] = [
   { de: 3796, lat: 5.4, pietris: 0, bolovani: 0, stanca: 0, mal: 0.05 }, // drumul drept spre biserică
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [[-60, 676.5, 7.2, "asfalt"], [711, 748, 7.2, "asfalt"], [742, 1010, 4.6, "asfalt"], [1184, 1594, 4.4, "asfalt"], [1588, 1833, 7.2, "asfalt"], [1846, 1980, 4, "asfalt"], [1974, 2090, 9, "asfalt"], [2086, 2246, 5, "asfalt"], [2698, 2727, 5.4, "scandura"], [2826, 2857.5, 4.4, "asfalt"], [2879.5, 2886, 4.4, "asfalt"], [3604, 3756, 5.6, "asfalt"], [3796, 4090, 5.6, "asfalt"]];
+const DRUMURI: Reteta["drumuri"] = [[-60, 688.5, 7.2, "asfalt"], [704.5, 748, 7.2, "asfalt"], [742, 1010, 4.6, "asfalt"], [1184, 1594, 4.4, "asfalt"], [1588, 1833, 7.2, "asfalt"], [1846, 1980, 4, "asfalt"], [1974, 2090, 9, "asfalt"], [2086, 2246, 5, "asfalt"], [2698, 2727, 5.4, "scandura"], [2826, 2857.5, 4.4, "asfalt"], [2879.5, 2886, 4.4, "asfalt"], [3604, 3756, 5.6, "asfalt"], [3796, 4090, 5.6, "asfalt"]];
 const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "Les Contamines" }, { s: 694, nume: "Podul peste Nant d'Armancette" }, { s: 1100, nume: "Cătunele de sub pădure" }, { s: 1200, nume: "Marginea pădurii" }, { s: 1600, nume: "Parcarea de la capătul satului" }, { s: 2000, nume: "Parcul de schi fond" }, { s: 2715, nume: "Lacul de agrement" }, { s: 2866, nume: "Podul peste Bon Nant" }, { s: 3680, nume: "Parcarea de sus" }, { s: 4084, nume: "Notre-Dame de la Gorge" }];
 
 /** aleile prin pădure: [de la, până la, câți arbori la 10 m] */
@@ -52,14 +52,14 @@ const sectiunea: Reteta = {
     { nume: "Spre Les Contamines", verb: "Spre Les Contamines", bucata: "De la Notre-Dame de la Gorge la Les Contamines", capat: "Ai ajuns la Les Contamines", rest: "Aici începe secțiunea 6." },
   ],
   video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 4085, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130, rauLat: 2,
-  inierbat: 0.4, lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.35 }, pamantTon: [0.86, 0.9, 0.95], foioase: -260,
+  inierbat: 0.4, ziduriInLung: true, lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.35 }, pamantTon: [0.86, 0.9, 0.95], foioase: -260,
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   sus: [[-60, 4170, 1]], // peste tot: + = la stânga mersului
-  punti: [[677, 712, 9.5, 0, "asfalt"], [2857, 2880, 4.6, 0, "asfalt"]],
+  punti: [[688, 705, 8.4, 0, "asfalt"], [2857, 2880, 4.6, 0, "asfalt"]],
   linii: [[-60, 660, 0, true], [719, 744, 0, true], [1600, 1828, 0, true], [-60, 676, -3.4, false], [1600, 1828, -3.3, false], [1980, 2084, -0.6, false]],
   curti: [
     [-60, 676, -6.3, -3.6, "asfalt"], [-60, 40, 3.6, 5, "asfalt"], [55, 130, 3.6, 7, "asfalt"], [270, 345, 3.6, 7, "asfalt"], [262, 300, -9.5, -6.3, "asfalt"], [325, 385, -8, -6.3, "asfalt"], [420, 452, 3.6, 9, "asfalt"], [500, 676, -8.5, -6.3, "asfalt"], [596, 676, 3.6, 8, "pietris"],
-    [1030, 1045, 2.3, 6, "pietris"], [1108, 1130, -8, -2.2, "pavaj"], [1168, 1182, -8, -2.2, "pietris"], [1192, 1206, 2.2, 4.2, "asfalt"], [1535, 1560, -13, -2.2, "pietris"],
+    [1030, 1045, 2.3, 6, "pietris"], [1108, 1130, -8, -2.2, "pavaj"], [1168, 1182, -8, -2.2, "pietris"], [1535, 1560, -13, -2.2, "pietris"],
     [1562, 1612, 3.6, 17, "pietris"], [1562, 1650, -19, -3.6, "asfalt"], [2168, 2204, -11, -2.4, "pietris"], [2204, 2236, -18, -8, "pietris"], [2622, 2640, -9, -2, "pietris"], [2700, 2727, -11, -2.8, "pavaj"], [2728, 2776, 2, 9, "pietris"], [2786, 2812, -26, -5, "pavaj"],
     [3250, 3335, -9, -2.4, "pietris"], [3604, 3756, 2.8, 5.6, "beton"], [3604, 3730, -7, -2.8, "beton"], [3690, 3796, -34, -3, "pietris"], [3736, 3790, 3, 13, "pietris"], [3800, 4040, -4.7, -2.95, "pietris"], [4036, 4086, 2.8, 15, "asfalt"], [4040, 4082, -7, -2.8, "asfalt"],
   ],

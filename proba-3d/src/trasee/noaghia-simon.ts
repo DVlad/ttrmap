@@ -113,6 +113,7 @@ const CIOTURI: Reteta["cioturi"] = [
 const RADACINI: Reteta["radacini"] = [[232, 300, 8], [562, 598, 8], [992, 1062, 10], [1274, 1408, 16], [1494, 1513, 6], [2922, 3122, 12]];
 
 const noaghiaSimon: Reteta = {
+  faraArbori: [[661.9, 1043.9, 0.6]], // crengile lor acopereau tot ecranul
   id: "noaghia-simon", nume: "La Polițe – Muchia Noaghia – Șimon", descriere: "Pe crucea albastră, primăvara devreme, până la drumul de deasupra Șimonului; prima jumătate a liniei e aproximativă",
   sensuri: [
     { nume: "Spre Șimon", verb: "Spre Șimon", inapoi: "Mergi înapoi spre Șimon", bucata: "De sub Șaua Polițe la drumul de deasupra Șimonului", capat: "Ai ajuns la drum", rest: "De aici marcajul coboară mai departe în Șimon, pe Culmea Bălăban; bucata aceea nu e făcută." },
@@ -125,7 +126,7 @@ const noaghiaSimon: Reteta = {
   lumina: { piatra: 1.35, straturi: 0.6, pietris: 0.95, privireHau: 0.4, ceata: 0.00022, deJos: 0xa89a78 },
   ancore: ANCORE, bucati: BUCATI, lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: [[430, 476, 4.4, 8], [2398, 2428, 3.9, 5.5]], arbori: ARBORI, codru: CODRU, sus: SUS,
   // șanțul spălat de ape, mai mult pe partea dinspre vale (3000–3410)
-  santuri: [[1768, 1850, 0.9, 1, 0.55], [1800, 1826, -0.4, 1.3, 0.8], [1846, 1894, -0.9, 0.9, 0.5], [1890, 1940, 0.3, 1.2, 0.5], [1936, 2100, 1.35, 0.9, 0.75]],
+  santuri: [[1768, 1850, 0.9, 1, 0.55], [1800, 1826, -0.4, 1.3, 0.8], [1846, 1894, -0.9, 0.9, 0.5], [1890, 1940, 0.3, 1.2, 0.5], [1936, 2100, 1.0, 1.5, 0.4]],
   fete: [], plante: [], fiare: [], scari: [], busteni: [...BUSTENI, ...CAZUTI, ...CRENGI], cioturi: [...CIOTURI, ...USCATI], radacini: RADACINI,
   peste: [[953, 70, 1.75, 11, 0.16, 0.8, "bustean"], [2784, 75, 1.8, 12, 0.17, 1.6, "bustean"]],
   coasta: [[1767, 1.8, 1.1, 3, 0], [1787, 1.8, 1.1, 2.5, 1], [1960, 1.8, 1, 1.9, 1], [2072, 1.8, 0.9, 1.4, 1], [2107, 2, 1, 2, 0]],

@@ -32,7 +32,8 @@ const BUCATI: Reteta["bucati"] = [
   { de: 2540, lat: 2.8, pietris: 0.35, bolovani: 0.05, stanca: 0, mal: 0.15, verde: 0.35 },
   { de: 2660, lat: 2.8, pietris: 0.6, bolovani: 0.14, stanca: 0, mal: 0.2 },
   // peste Route de Tague
-  { de: 2844, lat: 4.4, pietris: 0, bolovani: 0, stanca: 0, mal: 0.1 },
+  { de: 2808, lat: 1.6, pietris: 0.35, bolovani: 0.05, stanca: 0, mal: 0.15 }, // drumul se întoarce pe deasupra lui însuși: îngust, ca să rămână loc de taluz
+  { de: 2844, lat: 2.4, pietris: 0, bolovani: 0, stanca: 0, mal: 0.1 },
   // poteca din pădure
   { de: 2863, lat: 1.3, pietris: 0.3, bolovani: 0.12, stanca: 0, mal: 0.5 },
   { de: 3185, lat: 1, pietris: 0.15, bolovani: 0.03, stanca: 0, mal: 0.2, verde: 0.35 },
@@ -42,13 +43,13 @@ const BUCATI: Reteta["bucati"] = [
   { de: 3638, lat: 0.55, pietris: 0.1, bolovani: 0, stanca: 0, mal: 0.2 },
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [[-40, 170, 6, "asfalt"], [170, 549, 7, "asfalt"], [549, 731, 4.4, "asfalt"], [887, 1031, 4.6, "asfalt"], [1387, 1577, 3.4, "asfalt"], [1598, 1788, 3, "asfalt"], [2844, 2863, 4.6, "asfalt", -0.6]];
+const DRUMURI: Reteta["drumuri"] = [[-40, 170, 6, "asfalt"], [170, 549, 7, "asfalt"], [549, 731, 4.4, "asfalt"], [887, 1031, 4.6, "asfalt"], [1387, 1577, 3.4, "asfalt"], [1598, 1788, 3, "asfalt"], [2844, 2863, 2.4, "asfalt"]];
 /** podul de grinzi de peste Bon Nant și puntea de peste Torrent du Tarchey; la 2325–2332 pârâul trece pe sub drum și în film nu se vede niciun pod */
 const PUNTI: Reteta["punti"] = [[1577, 1598, 3.4, 0, "lemn"], [1803, 1817, 1.7, 0, "lemn"]];
 const CURTI: Reteta["curti"] = [
   [-40, 34, -9, -3, "pavaj"], [34, 136, -5, -3, "pavaj"], [-40, 136, 3, 5, "pavaj"], [136, 175, -5.4, -3, "pavaj"], [136, 175, 3, 4.6, "pavaj"],
-  [170, 470, -5.8, -3.5, "pavaj"], [170, 470, 3.5, 4.6, "asfalt"], [470, 545, -7, -3.5, "asfalt"], [470, 545, 3.5, 6, "asfalt"],
-  [560, 625, -13, -3.4, "asfalt"], [655, 728, -9, -2.2, "asfalt"], [1184, 1213, -15, -0.6, "pietris"], [2862, 2871, -5.2, -0.9, "asfalt"],
+  [170, 470, -5.8, -3.5, "pavaj"], [470, 545, -7, -3.5, "asfalt"], [470, 545, 3.5, 6, "asfalt"],
+  [560, 625, -13, -3.4, "asfalt"], [655, 728, -9, -2.2, "asfalt"], [1184, 1213, -15, -0.6, "pietris"],
 ];
 const LINII: Reteta["linii"] = [[175, 545, 0, true], [560, 625, -4, false], [890, 1028, 0, true]];
 const IMPREJMUIRI: Reteta["imprejmuiri"] = [
@@ -57,7 +58,7 @@ const IMPREJMUIRI: Reteta["imprejmuiri"] = [
   [742, 806, 1.5, 0.95, "lemn"], [812, 850, -1.3, 1.05, "lemn"], [825, 850, 1.3, 0.9, "lemn"], [851, 884, -1.5, 1.15, "viu"],
   [893, 915, 4, 1.7, "viu"], [952, 1012, 4.2, 1.9, "viu"], [965, 1005, -5, 1.4, "viu"], [1012, 1030, -8, 1, "viu"],
   [1192, 1213, -16, 3.6, "viu"], [1338, 1358, 1.9, 2.6, "viu"],
-  [1405, 1440, -2.4, 0.9, "lemn"], [1452, 1535, -2.4, 0.9, "lemn"], [1706, 1728, 2.6, 1.3, "zid"], [2850, 2870, -5.4, 0.75, "lemn"],
+  [1405, 1440, -2.4, 0.9, "lemn"], [1452, 1535, -2.4, 0.9, "lemn"], [1706, 1728, 2.6, 1.3, "zid"],
 ];
 const STALPI: Reteta["stalpi"] = [
   [733, 2.2, [["Les Contamines", "", 0.1], ["Saint-Gervais", "", 3.1]]], [1798, 2.6, [["Bionnay", "", 0.1], ["Saint-Gervais", "", 3.1]]],
