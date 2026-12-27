@@ -7,9 +7,9 @@ import { cota, langa } from "./teren";
 
 export function agrement(g: THREE.Group) {
   const pune = (o: THREE.Mesh, d: number) => { o.castShadow = o.receiveShadow = true; o.geometry.computeBoundingSphere(); g.add(o); apropiate(g).push([o, d]); };
-  for (const [x, z, rx, rz] of reteta.lacuri ?? []) {
+  for (const [x, z, rx, rz, apa] of reteta.lacuri ?? []) {
     const f = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2).scale(rx, 1, rz), y = Math.min(...Array.from({ length: 12 }, (_, i) => cota(x + rx * 0.7 * Math.cos(i * 0.524), z + rz * 0.7 * Math.sin(i * 0.524))));
-    f.translate(x, y + 0.3, z); pune(new THREE.Mesh(f, new THREE.MeshStandardMaterial({ color: 0x2f5a4c, roughness: 0.12, metalness: 0.35 })), 900);
+    f.translate(x, apa ?? y + 0.3, z); pune(new THREE.Mesh(f, new THREE.MeshStandardMaterial({ color: 0x2f5a4c, roughness: 0.12, metalness: 0.35 })), 900);
   }
   const zid: THREE.BufferGeometry[] = [], sus: THREE.BufferGeometry[] = [], usa: THREE.BufferGeometry[] = [];
   for (const [s, l] of reteta.oratorii ?? []) {

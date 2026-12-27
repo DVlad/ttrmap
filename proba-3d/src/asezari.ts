@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { seeded } from "@/three/seeded";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { agrement } from "./agrement";
+import { colibe } from "./coliba";
 import { apropiate } from "./decor";
 import { bucata, CURTI, PUNTI, reteta } from "./reteta";
 import { pasaje } from "./pasaje";
@@ -161,5 +162,5 @@ export function felinare(g: THREE.Group) {
   for (const [de, la, pas, lat] of reteta.felinare ?? []) for (let s = de; s <= la; s += pas) { const q = langa(s, lat), y = cota(q.x, q.z), l: THREE.BufferGeometry[] = [], m = langa(s, lat - Math.sign(lat) * 1.1); bara(l, V(q.x, y - 0.3, q.z), V(q.x + 0.001, y + 5.4, q.z), 0.1); bara(l, V(q.x, y + 5.35, q.z), V(m.x, y + 5.55, m.z), 0.07); bara(l, V(lerp(q.x, m.x, 0.7), y + 5.48, lerp(q.z, m.z, 0.7)), V(lerp(q.x, m.x, 1.3), y + 5.6, lerp(q.z, m.z, 1.3)), 0.2, 0.08); gata(g, l, FIER, 300); }
 }
 
-export function asezari(g: THREE.Group) { case_(g); drumuri(g); linii(g); imprejmuiri(g); punti(g); felinare(g); pasaje(g, material("piatra"), BETON, FIER); agrement(g); }
-export const ARE_ASEZARI = !!(traseu.case?.length || reteta.drumuri?.length || reteta.imprejmuiri?.length || PUNTI.some((q) => q[4]) || CURTI.length || reteta.linii?.length || reteta.casePuse?.length || reteta.felinare?.length || reteta.pasaje?.length);
+export function asezari(g: THREE.Group) { case_(g); drumuri(g); linii(g); imprejmuiri(g); punti(g); felinare(g); colibe(g, material("piatra")); pasaje(g, material("piatra"), BETON, FIER); agrement(g); }
+export const ARE_ASEZARI = !!(traseu.case?.length || reteta.drumuri?.length || reteta.imprejmuiri?.length || PUNTI.some((q) => q[4]) || CURTI.length || reteta.linii?.length || reteta.casePuse?.length || reteta.felinare?.length || reteta.colibe?.length || reteta.pasaje?.length);
