@@ -92,7 +92,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Tête de Roselette", verb: "Spre Tête de Roselette", bucata: "De la Notre-Dame de la Gorge la Tête de Roselette", capat: "Ai ajuns la Tête de Roselette", rest: "Aici începe secțiunea 22." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 5870, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.15, inierbat: 0.6, foioase: -190, rauRupt: [1.3, 3.4],
+  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.15, jnepenis: { inalt: 1, liber: 1.5 }, inierbat: 0.6, foioase: -190, rauRupt: [1.3, 3.4],
   vreme: { toamna: 0, nori: 0, senin: 1 },
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.3 }, pamantTon: [0.74, 0.76, 0.78], pamantNegru: [-215, -640], larice: 0.03,
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, sus: SUS,
