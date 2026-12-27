@@ -23,7 +23,7 @@ def linia(parte):
     return N,e
 b0=utmb.SECTIUNI['05'][2];b1=linia(1)[1][-1] # capătul rămâne în același loc
 utmb.linia=linia;utmb.mijlocul=lambda nr:_mijloc;utmb.SECTIUNI['05']=(1,24600,b1,'Bionnay','Les Contamines')
-SATELIT=utmb.SATELIT.replace('S2C_32TLR_20250826','S2B_32TLR_20250811') # poza comună are nori și pâclă chiar peste valea asta; asta e curată
+SATELIT=utmb.SATELIT.replace('S2A_32TLR_20250808_1','S2B_32TLR_20250811_0') # poza comună are un nor chiar peste valea asta
 PODURI=[(3018,3030),(3605,3619),(4115,4133),(4297,4321)] # [de la, până la]: între capete drumul merge drept, nu coboară în albie
 def cota(s,y):
     import numpy as np

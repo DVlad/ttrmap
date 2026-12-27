@@ -14,7 +14,7 @@ SECTIUNI={
 '10':(1,49841,56375,'Les Chapieux','Les Mottets'),'11':(1,56375,60775,'Les Mottets','Col de la Seigne'),'12':(1,60775,66140,'Col de la Seigne','Rifugio Elisabetta'),
 '13':(1,66140,71935,'Rifugio Elisabetta','Arête du Mont Favre'),'14':(1,71935,76474,'Arête du Mont Favre','Maison Vieille'),'15':(1,76474,81077,'Maison Vieille','Courmayeur')}
 FILME={1:('https://youtu.be/Je8HgdFJs-k','Trail With Ben')}
-SATELIT='/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/32/T/LR/2025/8/S2C_32TLR_20250826_0_L2A/TCI.tif'
+SATELIT='/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/32/T/LR/2025/8/S2A_32TLR_20250808_1_L2A/TCI.tif'
 citeste=lambda n:json.load(open(f'{AICI}/utmb/{n}.json'))
 def linia(parte):
     L=citeste(f'linie-{parte}');d=[0.]
