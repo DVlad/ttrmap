@@ -32,8 +32,8 @@ def verde(*a):
     """Poza e din august, cu pășunile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
     return np.stack([r*(1-.12*k)+4*k,g*(1+.2*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
-# Lacurile, din elipse după poza aeriană [x, z, raza est–vest, raza nord–sud], în metrii scenei: Lac Noir și ochiul de lângă el, băltoacele roșietice de sus, Lac du Bout de Crêt, balta lungă de lângă potecă. Aceleași elipse sunt în rețetă, la `lacuri`, cu nivelul scris de aici.
-LACURI=[[(980,-781,33,25),(971,-753,35,28),(965,-726,31,31)],[(921,-809,9,15)],[(1163,-837,8,17)],[(1271,-677,8,18)],[(1576,-763,5,6)],[(1582,-737,4,9)],[(-482,-262,25,23)],[(-665,-188,6,5),(-653,-196,8,7),(-642,-203,8,7),(-630,-211,8,7),(-619,-218,6,5)]]
+# Lacurile, din elipse după poza aeriană [x, z, raza est–vest, raza nord–sud], în metrii scenei: Lac Noir (groapa adâncă de lângă el, dintre lac și potecă, e adevărată: se vede și în film), băltoacele roșietice de sus, Lac du Bout de Crêt, balta lungă de lângă potecă. Aceleași elipse sunt în rețetă, la `lacuri`, cu nivelul scris de aici.
+LACURI=[[(980,-781,33,25),(971,-753,35,28),(965,-726,31,31)],[(1163,-837,8,17)],[(1271,-677,8,18)],[(1576,-763,5,6)],[(1582,-737,4,9)],[(-482,-262,25,23)],[(-665,-188,6,5),(-653,-196,8,7),(-642,-203,8,7),(-630,-211,8,7),(-619,-218,6,5)]]
 _a=np.arange(0,6.3,.3);NIVEL=[min(float(np.percentile(c.H(x+rx*np.cos(_a),z+rz*np.sin(_a),1),20)) for x,z,rx,rz in l) for l in LACURI]
 def fund(x,z,h):
     """Relieful, cu fundul lacurilor sub apă, ca malul să iasă din ea."""
@@ -48,7 +48,7 @@ PIATRA=[(-40,.3),(380,.3),(420,.6),(700,.5),(760,.15),(1180,.15),(1230,1),(1480,
 def scrie(nume,**k):
     X,Z=k['X'],k['Z'];kt=c.cKDTree(np.c_[X,Z]);t=np.array(PIATRA);pi=k['piatra']
     def piatra(x,z):
-        x,z=np.broadcast_arrays(x,z);d,i=kt.query(np.c_[x.ravel(),z.ravel()]);w=np.clip((d-40)/60,0,1);return pi(x,z)*(np.interp(i*2.-40,t[:,0],t[:,1])*(1-w)+.7*w).reshape(x.shape)
+        x,z=np.broadcast_arrays(x,z);d,i=kt.query(np.c_[x.ravel(),z.ravel()]);w=np.clip((d-40)/60,0,1);return pi(x,z)*(np.interp(i*2.-40,t[:,0],t[:,1])*(1-w)+.95*w).reshape(x.shape)
     k['piatra']=piatra;k['taie']=lambda x,z,y:fund(x,z,y+c.E0)-c.E0;print('  lacuri:',[[*q,round(n-c.E0,2)] for l,n in zip(LACURI,NIVEL) for q in l]);c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-16",neted=6)
