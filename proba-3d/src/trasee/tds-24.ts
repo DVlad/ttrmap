@@ -65,9 +65,9 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
   // în pășunea de la Truc (29434–29450) și la capătul satului (30122–30170)
   [246, 5, 2, 1.6, 1.1, "bloc"], [196, 6, 1.6, 1.2, 0.6, "bloc"], [1652, -5.4, 2.6, 1.8, 1, "bloc"], [1662, -8, 2, 1.5, 0.8, "bloc"], [1655, 7, 3, 2, 0.8, "bloc"], [1706, -9, 2.6, 2, 1.2, "bloc"], [1726, -9, 3.2, 2.2, 1.6, "bloc"], [1734, -13, 4.4, 2.6, 1.8, "bloc"],
   // pe urcușul prin pajiște (30506–30856)
-  [2172, -2, 1.3, 1, 0.9, "bloc"], [2198, -4.4, 3.4, 1.4, 0.6, "bloc"], [2316, 1.9, 1.8, 1.4, 0.7, "bloc"], [2319, -2.2, 2.4, 1.5, 0.8, "bloc"], [2421, 2.4, 3.2, 2.2, 0.95, "bloc"], [2424, 2.2, 1.8, 1.4, 0.4, "bloc"],
+  [2172, -2.4, 1, 0.8, 0.6, "bloc"], [2198, -4.4, 3.4, 1.4, 0.6, "bloc"], [2316, 1.9, 1.8, 1.4, 0.7, "bloc"], [2319, -2.2, 2.4, 1.5, 0.8, "bloc"], [2421, 2.4, 3.2, 2.2, 0.95, "bloc"], [2424, 2.2, 1.8, 1.4, 0.4, "bloc"],
   // serpentinele de jos (31076–31318)
-  [2598, 2, 1.4, 1.1, 0.6, "bloc"], [2672, 2.4, 1.6, 1.2, 0.8, "bloc"], [2690, -1.6, 1.4, 1.1, 0.8, "bloc"], [2778, -3.4, 2.6, 2, 1.5, "bloc"], [2799, 2, 1.8, 1.3, 0.9, "bloc"], [3029, 2.2, 1.9, 1.4, 1, "bloc"],
+  [2598, 2, 1.4, 1.1, 0.6, "bloc"], [2672, 2.4, 1.3, 1, 0.5, "bloc"], [2690, -1.8, 1.2, 0.9, 0.5, "bloc"], [2778, -3.4, 2.2, 1.7, 1.1, "bloc"], [2799, 2, 1.8, 1.3, 0.9, "bloc"], [3029, 2.2, 1.9, 1.4, 1, "bloc"],
   // pe lângă grohotiș (32066–32154)
   [3421, 2, 1.1, 0.9, 0.9, "bloc"], [3471, -1.8, 2, 1.5, 0.9, "bloc"], [3500, 2.2, 3, 1.8, 1, "bloc"],
 ] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
@@ -101,7 +101,7 @@ const sectiunea: Reteta = {
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 3724, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: 170, sist: true, lespezi: 0.5, inierbat: 1.1, rauRupt: [2.2, 3, 1.8], prundis: -300,
   vreme: { toamna: 0, nori: 0, senin: 1 },
-  lumina: { piatra: 1.05, straturi: 0.6, pietris: 1.05, privireHau: 0.6, ceata: 0.00005, deJos: 0x6c844a }, pamantTon: [0.86, 0.78, 0.68], pamantGalben: [[225, 213], [125, -20], [-157, -205], [-252, -298]], galbenTon: [0.8, 0.82, 0.86],
+  lumina: { piatra: 1.05, straturi: 0.6, pietris: 1.05, privireHau: 0.6, ceata: 0.00005, deJos: 0x6c844a }, pamantTon: [0.86, 0.78, 0.68], pamantGalben: [[225, 213], [125, -20], [-157, -165], [-176, -205], [-252, -298]], galbenTon: [0.74, 0.79, 0.86],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
   punti: [[1249, 1262, 4.2, 0, "piatra"], [1423, 1437, 3.6, 0, "lemn"], [1537, 1549, 4, 0, "piatra"]],
   curti: [[-12, 22, ...lat2(8, 0, 7), "pietris"], [1268, 1316, ...lat2(1300, -8, -1.4), "pietris"], [1556, 1584, ...lat2(1570, 0, 6), "pietris"]],
@@ -111,7 +111,7 @@ const sectiunea: Reteta = {
   ], ziduriInLung: true,
   oratorii: [[1658, pe(1658, -4.4)]],
   caseAltfel: [
-    [2, { etaje: 1, pereti: "lemn", acoperis: "tabla" }], [3, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [4, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [5, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [6, { etaje: 1, pereti: "lemn", acoperis: "maro" }],
+    [2, { etaje: 1, pereti: "lemn", acoperis: "tabla" }], [3, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [4, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [5, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [6, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }],
     [9, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [10, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [11, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [14, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [15, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [16, { etaje: 1, pereti: "piatra", acoperis: "maro" }],
     [17, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [18, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [21, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [13, { etaje: 1, pereti: "lemn", acoperis: "ardezie" }],
   ],
