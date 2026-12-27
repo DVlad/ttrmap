@@ -132,7 +132,7 @@ function depanat(x: number, z: number) {
 // ---------- râul ----------
 export const RAU = (() => { const a = locuri(date.rau); return Array.from({ length: a.length / 3 }, (_, i) => ({ x: a[i * 3]! / 10, z: a[i * 3 + 1]! / 10, y: a[i * 3 + 2]! / 10 })).map((p, i) => ({ ...p, x: p.x + 1.1 * zgomot(i * 0.43, 2.5), z: p.z + 1.1 * zgomot(i * 0.43, 6.5) })); })();
 /** jumătate din lățimea albiei: crește spre vale */
-export const latRau = (i: number) => { const a = RAU[Math.floor(i)]!, b = RAU[Math.floor(i) + 1] ?? a, cade = smooth(1.6, 3.2, a.y - b.y); return (1.1 + (1.9 * i) / RAU.length) * (1 + 0.35 * zgomot(i * 0.31, 8.5)) * (1 - 0.55 * cade); }; // unde cade pe perete, firul se strânge
+export const latRau = (i: number) => { const a = RAU[Math.floor(i)]!, b = RAU[Math.floor(i) + 1] ?? a, cade = smooth(1.6, 3.2, a.y - b.y); return (reteta.rauLat ?? 1) * (1.1 + (1.9 * i) / RAU.length) * (1 + 0.35 * zgomot(i * 0.31, 8.5)) * (1 - 0.55 * cade); }; // unde cade pe perete, firul se strânge
 const CA = 40, grilaA = new Map<number, number[]>();
 RAU.slice(0, -1).forEach((p, i) => { const k = cheie(Math.floor(p.x / CA), Math.floor(p.z / CA)); grilaA.get(k)?.push(i) ?? grilaA.set(k, [i]); });
 /** Râul de lângă un loc, până la 40 m: cât de departe, cota apei, segmentul și pe care mal e locul. */

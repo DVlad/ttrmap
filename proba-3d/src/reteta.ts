@@ -40,6 +40,8 @@ export interface Reteta {
   pajisti?: [x: number, z: number, raza: number, cat: number][];
   /** tufe scunde de ienupăr și afin: [s, lateral, rază, înălțime] */
   tufe?: [s: number, lateral: number, raza: number, h: number][];
+  /** `tufe` sunt tufișuri de foioase, verde crud, nu ienuperi */
+  tufeVerzi?: true;
   /** stâlpii vopsiți de pe vârfuri și din șei: dungi negre cu alb, cu galben sau roșii cu alb; `momaie` = raza grămezii de lespezi de la bază */
   stalpiVopsiti?: { s: number; lateral: number; h: number; culori: "alb" | "galben" | "rosu"; momaie?: number; steag?: true; tablita?: [string, string]; sageti?: [string, string, number][] }[];
   /** momâi, grămezi de lespezi: [s, lateral, rază, înălțime] */
@@ -170,6 +172,8 @@ export interface Reteta {
   casePuse?: [s: number, lateral: number, lung: number, lat: number, etaje: number, pereti: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri", rot?: number][];
   /** stâlpi de iluminat: [de la, până la, din câți în câți metri, lateral] */
   felinare?: [de: number, la: number, pas: number, lateral: number][];
+  /** de câte ori e mai lat râul decât un pârâu de munte (1,1 m jumătatea albiei la început, 3 m la sfârșit); implicit 1 */
+  rauLat?: number;
   /** ghețarii și zăpada veșnică din poza din satelit rămân albe pe munții de departe, de la cota asta a scenei în sus */
   gheata?: number;
   /** rădăcini peste potecă: [de la, până la, câte] */

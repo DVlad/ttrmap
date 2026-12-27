@@ -147,8 +147,9 @@ export function imprejmuiri(g: THREE.Group) {
 export function punti(g: THREE.Group) {
   for (const pod of PUNTI) {
     const [de, la, lat, , fel] = pod; if (!fel) continue;
+    const sub = fel === "piatra" && (reteta.drumuri ?? []).some(([a, b]) => a < la && b > de) ? 0.14 : 0; // peste pod trece asfaltul: lespezile stau sub el
     const n = Math.max(2, Math.round((la - de) / 0.22)), tabla: THREE.BufferGeometry[] = [], rest: THREE.BufferGeometry[] = [], loc = (s: number, l: number, y: number) => { const q = stanga(s, l); return V(q.x, cotaPuntii(pod, s) - 0.05 + y, q.z); };
-    if (fel === "piatra") for (let s = de; s < la; s += 1) bara(tabla, loc(s, 0, -0.35), loc(Math.min(la, s + 1.02), 0, -0.35), lat + 0.5, 0.7); else for (let i = 0; i < n; i++) { const s = de + ((la - de) * (i + 0.5)) / n; bara(tabla, loc(s, -lat / 2, 0), loc(s, lat / 2, 0), 0.2, 0.06); }
+    if (fel === "piatra") for (let s = de; s < la; s += 1) bara(tabla, loc(s, 0, -0.35 - sub), loc(Math.min(la, s + 1.02), 0, -0.35 - sub), lat + 0.5, 0.7); else for (let i = 0; i < n; i++) { const s = de + ((la - de) * (i + 0.5)) / n; bara(tabla, loc(s, -lat / 2, 0), loc(s, lat / 2, 0), 0.2, 0.06); }
     for (const e of [-1, 1]) { const l = (e * lat) / 2; for (let s = de; s < la - 0.01; s += 2) { const t = Math.min(la, s + 2); if (fel !== "piatra") bara(rest, loc(s, l * 0.8, -0.18), loc(t, l * 0.8, -0.18), 0.18, 0.28); else { bara(tabla, loc(s, l + e * 0.12, 0.42), loc(t, l + e * 0.12, 0.42), 0.32, 0.85); continue; } if (fel === "scandura") continue; bara(rest, loc(s, l, 0), loc(s, l, 1.05).add(V(0.001, 0, 0)), 0.09); for (const k of [0.55, 1.03]) bara(rest, loc(s, l, k), loc(t, l, k), 0.07, 0.09); } if (fel === "lemn" || fel === "metal") bara(rest, loc(la, l, 0), loc(la, l, 1.05).add(V(0.001, 0, 0)), 0.09); }
     gata(g, tabla, fel === "piatra" ? material("piatra") : LEMN, 260); gata(g, rest, fel === "metal" ? FIER : LEMN, 260);
   }

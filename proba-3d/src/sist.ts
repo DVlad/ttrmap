@@ -71,7 +71,7 @@ export function tufe(g: THREE.Group) {
     const q = langa(s, Math.sign(lat) * Math.max(Math.abs(lat), 1.8 + raza)), y = (a: number, b: number) => cota(q.x + a, q.z + b), e = raza * 0.6, n = P.set((y(-e, 0) - y(e, 0)) / (2 * e), 1, (y(0, -e) - y(0, e)) / (2 * e)).normalize(), k = Math.floor(s / 60) * 3 + Math.floor(rnd() * 3); // culcate după pantă
     const m = new THREE.Matrix4().compose(new THREE.Vector3(q.x, y(0, 0) - 0.04, q.z), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n).multiply(Q.setFromEuler(E.set(0, rnd() * 6.28, 0))), S.set(raza, h, raza * (0.6 + 0.4 * rnd()))); bucati.get(k)?.push(m) ?? bucati.set(k, [m]);
   }
-  for (const [k, ms] of bucati) { const im = new THREE.InstancedMesh(forme[k % 3]!, mat, ms.length); ms.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, C.setRGB(1 + 0.3 * rnd(), 0.95 + 0.2 * rnd(), 1)); }); im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); apropiate(g).push([im, 150]); }
+  for (const [k, ms] of bucati) { const im = new THREE.InstancedMesh(forme[k % 3]!, mat, ms.length); ms.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, reteta.tufeVerzi ? C.setRGB(0.8 + 0.35 * rnd(), 1.2 + 0.35 * rnd(), 0.7) : C.setRGB(1 + 0.3 * rnd(), 0.95 + 0.2 * rnd(), 1)); }); im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); apropiate(g).push([im, 150]); }
 }
 /** Momâile și stâlpii vopsiți, cu tricolor, tăbliță și săgeți, după caz. */
 export function semne(g: THREE.Group) {
