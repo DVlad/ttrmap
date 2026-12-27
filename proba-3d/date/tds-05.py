@@ -67,9 +67,14 @@ def scrie(nume,**k):
     i=(600+40)//2;iz=[(X[i]+(X[i+6]-X[i-6])/math.hypot(X[i+6]-X[i-6],Z[i+6]-Z[i-6])*0+u*(Z[i+6]-Z[i-6])/math.hypot(X[i+6]-X[i-6],Z[i+6]-Z[i-6]),Z[i]-u*(X[i+6]-X[i-6])/math.hypot(X[i+6]-X[i-6],Z[i+6]-Z[i-6])) for u in(-38,0,38)]
     r=[apa(din_harta(-26,-1166,330),.6,4,X,Z,(-2,30)),apa([(81,-150)]+[tuple(v) for v in din_harta(150,-430,560) if v[1]<-185],.5,4,X,Z,(9e3,9e4)),apa(din_harta(-155,540,230),.35,5,X,Z,(2250,2310)),apa(iz,.12,0,X,Z,(590,615))]
     lx,lz=VERNEY[:2];r=[tuple(v[c.map_coordinates(lac(),[(q[1]-lz)/4-.5,(q[0]-lx)/4-.5],order=1,mode='constant')<.6] for v in q) for q in r] # în lac nu mai curge
+    kt=c.cKDTree(np.c_[k['X'],k['Z']]) # apa nu trece niciodată deasupra potecii pe care o taie
+    def jos(x,z,y):q,i=kt.query(np.c_[x,z]);p=(q<4.6)&(np.abs(y-k['y'][i])<2.5);y=np.where(p,np.minimum(y,k['y'][i]-.2),y);return x,z,c.iso(y)
+    r=[jos(*q) for q in r]
     k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3))
     def piatra(x,z):
         x,z=np.broadcast_arrays(x,z);d,i=kt.query(np.c_[x.ravel(),z.ravel()]);w=np.clip((d-40)/60,0,1);return pi(x,z)*(np.interp(i*2.-40,t[:,0],t[:,1])*(1-w)+.6*w).reshape(x.shape)
     k['piatra']=piatra;k['taie']=lambda x,z,y:fund(x,z,y+c.E0)-c.E0;c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie;c.H=H
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-05",neted=6,cota=cota)
+if globals().get('HARTA') or __name__=='__main__':
+    utmb.sectiune("tds-05",neted=6,cota=cota)
+    if not globals().get('HARTA'):utmb.fara_sfarsit('tds-05',3496) # secțiunea 6 pleacă de aici; mai departe linia se întorcea

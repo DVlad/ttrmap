@@ -102,6 +102,10 @@ def fara_inceput(nr,d):
     """Scoate primii `d` metri din linia scrisă deja (d par); rețeta se mută la fel, cu `mutat` din src/mutat.ts."""
     import base64;f=f'{AICI}/{numele(nr)}.json';o=json.load(open(f));n=(4 if o.get('lung') else 2)*3*(d//2);o['poteca']=base64.b64encode(base64.b64decode(o['poteca'])[n:]).decode();json.dump(o,open(f,'w'),separators=(',',':'))
 
+def fara_sfarsit(nr,L):
+    """Taie linia scrisă deja la metrul `L` (par), cu cei 40 m de dincolo de capăt; în rețetă se schimbă doar `lungime`."""
+    import base64;f=f'{AICI}/{numele(nr)}.json';o=json.load(open(f));n=(4 if o.get('lung') else 2)*3*((L+2*o['s0'])//2);o['poteca']=base64.b64encode(base64.b64decode(o['poteca'])[:n]).decode();json.dump(o,open(f,'w'),separators=(',',':'))
+
 def schita(nr):
     """Prima rețetă: felul drumului din OpenStreetMap și potrivirea cu filmul. Ce se vede în film se pune apoi de mână."""
     parte,a,b,de,la=SECTIUNI[nr];L=b-a;A=[(t,m-a) for t,m in citeste(f'film-{parte}') if a-600<m<b+600];R=[(m-a,*q.split('|')) for m,q in citeste(f'osm-{LINII.get(parte,parte)}')['r'] if q!='?'];buc=[];dr=[];pun=[]

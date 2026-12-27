@@ -39,9 +39,14 @@ def ascutit(g):
     x,z=np.meshgrid(*g);h=c.H(x,z)
     if len(g[0])<300:return h-c.E0
     m=np.max([c.H(x+a,z+b,1) for a in(-28,0,28) for b in(-28,0,28)],0);k=np.clip((h-2700)/500,0,1)*.8;return h+(m-h)*k-c.E0
+def la_podet(x,z,y):
+    """În film torentul trece pe sub un podeț scurt, drept de-a curmezișul potecii: deasupra lui vine din dreapta, dedesubt curge la câțiva metri în stânga ei."""
+    for a,b,u,v in((1213.1,-286.2,1215.7,-287.6),(1208.7,-289.7,1213,-294.2),(1206,-295.6,1209.4,-299.6),(1204.4,-301.8,1206.4,-304.6)):
+        i=np.hypot(x-a,z-b).argmin();x[i],z[i]=u,v
+    return x,z,y
 _scrie=c.scrie
 def scrie(nume,**k):
-    X,Z=k['X'],k['Z'];r=[apa(PARAU,.7,5,X,Z),apa(TORENT,.9,5,X,Z),apa(DORA,.5,6,X,Z)];k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3));print('ape',[len(q[0]) for q in r])
+    X,Z=k['X'],k['Z'];r=[apa(PARAU,.7,5,X,Z),apa(TORENT,.9,5,X,Z),apa(DORA,.5,6,X,Z)];r[1]=la_podet(*r[1]);k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3));print('ape',[len(q[0]) for q in r])
     # poza din august ia drept stâncă pietrișul terasei, al digului și al muchiei: acolo sunt doar pietre mici, puse din rețetă
     pi=k['piatra'];k['piatra']=lambda x,z:pi(x,z)*np.prod([np.clip((np.hypot(x-a,z-b)-r*.7)/(r*.3),q,1) for a,b,r,q in CURAT],0)
     kt=c.cKDTree(np.c_[X,Z])

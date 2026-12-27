@@ -77,7 +77,8 @@ export function coliba(c: THREE.Group) {
 
 /** Stâlpul liniei electrice: patru picioare care se strâng, zăbrele în X, două console sus și firele care pleacă peste vale. */
 export function piloni(g: THREE.Group) {
-  for (const [s, l, h, fire] of reteta.piloni ?? []) {
+  const legati = new Set((reteta.firePiloni ?? []).flat()), capete: THREE.Vector3[][] = [], linie = (poz: number[]) => { const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(poz, 3)); return new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3b3f46, transparent: true, opacity: 0.7 })); };
+  for (const [nr, [s, l, h, fire]] of (reteta.piloni ?? []).entries()) {
     const q = langa(s, l), c = new THREE.Group(), y0 = cota(q.x, q.z), bare: THREE.BufferGeometry[] = [], R = h * 0.1, dir = Math.atan2(q.p.tx, q.p.tz) - (fire * Math.PI) / 180; c.position.set(q.x, y0, q.z); c.rotation.y = dir; // +z = încotro merg firele
     const raza = (t: number) => (t < 0.78 ? lerp(R, R * 0.3, t / 0.78) : R * 0.3), colt = (t: number, k: number) => { const r = raza(t), [i, j] = [[1, 1], [1, -1], [-1, -1], [-1, 1]][k % 4]!; return V(i! * r, t * h, j! * r); };
     const T = [0, 0.13, 0.25, 0.36, 0.46, 0.55, 0.63, 0.71, 0.78, 0.86, 0.93, 1];
@@ -86,9 +87,15 @@ export function piloni(g: THREE.Group) {
     const m = new THREE.Mesh(mergeGeometries(bare), mat(0x6a3d30, 0.8)); m.castShadow = true; c.add(m);
     // tălpile de beton merg până în pământ, oricât de înclinat ar fi
     c.updateMatrixWorld(); for (let k = 0; k < 4; k++) { const v = colt(0, k), w = v.clone().applyMatrix4(c.matrixWorld), jos = cota(w.x, w.z) - y0, b = new THREE.Mesh(new THREE.BoxGeometry(0.62, Math.abs(jos) + 0.7, 0.62), mat(0x8f8a80)); b.position.set(v.x, jos / 2 - 0.15, v.z); b.castShadow = b.receiveShadow = true; c.add(b); }
+    capete[nr] = prinderi.map((p) => p.clone().applyMatrix4(c.matrixWorld)); if (legati.has(nr)) { g.add(c); continue; }
     const poz: number[] = []; for (const p of prinderi) for (const [e, cade] of [[1, 95], [-1, -70]] as const) for (let i = 0; i < 24; i++) for (const t of [i / 24, (i + 1) / 24]) poz.push(p.x, p.y - cade * t - 26 * 4 * t * (1 - t) * 0.5, e * 260 * t);
-    const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(poz, 3)); c.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x3b3f46, transparent: true, opacity: 0.7 })));
-    g.add(c);
+    c.add(linie(poz)); g.add(c);
+  }
+  // firele dintre stâlpii legați: fiecare de cel mai apropiat capăt de pe aceeași treaptă, cu săgeată după cât de lung e golul
+  for (const [a, b] of reteta.firePiloni ?? []) {
+    const poz: number[] = [], A = capete[a]!, B = capete[b]!, drept = A[0]!.distanceTo(B[0]!) + A[1]!.distanceTo(B[1]!) <= A[0]!.distanceTo(B[1]!) + A[1]!.distanceTo(B[0]!);
+    A.forEach((u, i) => { const v = B[drept ? i : i ^ 1]!, sag = Math.min(u.distanceTo(v) * 0.03, 9); for (let k = 0; k < 32; k++) for (const t of [k / 32, (k + 1) / 32]) poz.push(lerp(u.x, v.x, t), lerp(u.y, v.y, t) - sag * 4 * t * (1 - t), lerp(u.z, v.z, t)); });
+    g.add(linie(poz));
   }
 }
 
