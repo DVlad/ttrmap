@@ -16,8 +16,12 @@ SECTIUNI={
 # al doilea film; metrii pleacă iar de la 0, din piața bisericii din Courmayeur
 '16':(2,0,4319,'Courmayeur','Rifugio Bertone'),'17':(2,4319,11747,'Rifugio Bertone','Rifugio Bonatti'),'18':(2,11747,17022,'Rifugio Bonatti','Arnouvaz'),
 '19':(2,17022,21440,'Arnouvaz','Grand Col Ferret'),'20':(2,21440,25029,'Grand Col Ferret','La Peule'),'21':(2,25029,31045,'La Peule','La Fouly'),
-'22':(2,31045,38844,'La Fouly','Praz-de-Fort'),'23':(2,38844,44476,'Praz-de-Fort','Champex-Lac')}
-FILME={1:('https://youtu.be/Je8HgdFJs-k','Trail With Ben'),2:('https://youtu.be/P8sFOSV_bqQ','Trail With Ben')}
+'22':(2,31045,38844,'La Fouly','Praz-de-Fort'),'23':(2,38844,44476,'Praz-de-Fort','Champex-Lac'),
+# al treilea film, din parcarea de la Champex-Lac până la linia de sosire, unde începe secțiunea 01
+'24':(3,0,4908,'Champex-Lac',"Plan de l'Au"),'25':(3,4908,11452,"Plan de l'Au",'La Giète'),'26':(3,11452,16281,'La Giète','Trient'),
+'27':(3,16281,22136,'Trient','Catogne'),'28':(3,22136,27604,'Catogne','Vallorcine'),'29':(3,27604,32273,'Vallorcine','Col des Montets'),
+'30':(3,32273,39310,'Col des Montets','La Flégère'),'31':(3,39310,45868,'La Flégère','Chamonix')}
+FILME={1:('https://youtu.be/Je8HgdFJs-k','Trail With Ben'),2:('https://youtu.be/P8sFOSV_bqQ','Trail With Ben'),3:('https://youtu.be/9klxOKLcuQw','Trail With Ben')}
 SATELIT='/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/32/T/LR/2025/8/S2A_32TLR_20250808_1_L2A/TCI.tif'
 # de la secțiunea 16, bucata de sus a pozei e în dala vecină (aceeași zi): satelit-nord.vrt le lipește
 citeste=lambda n:json.load(open(f'{AICI}/utmb/{n}.json'))
