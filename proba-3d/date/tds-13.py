@@ -20,6 +20,10 @@ def verde(*a):
     """Poza e din august, cu pajiștile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
     return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
-def scrie(nume,**k):c.sat=verde;_scrie(nume,**k);c.sat=_sat
+def scrie(nume,**k):
+    """Parcarea, șoseaua și drumul de pietriș sunt albe în poză: acolo nu e stâncă la zi."""
+    veche=k['piatra'];drum=c.cKDTree(np.c_[k['X'],k['Z']][:560])
+    k['piatra']=lambda x,z:veche(x,z)*np.clip((drum.query(np.stack([x,z],-1))[0]-22)/14,0,1)*np.clip((np.hypot(x+215,z-1040)-150)/40,0,1)
+    c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-13",neted=6,rau=("Ruisseau du Dou",1650))
