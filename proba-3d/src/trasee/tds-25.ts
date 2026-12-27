@@ -123,7 +123,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Col de Tricot", verb: "Spre Col de Tricot", bucata: "De la Bellevue la Col de Tricot", capat: "Ai ajuns la Col de Tricot", rest: "Aici începe secțiunea 25." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 4576, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  pamantTon: [1.04, 0.96, 0.84], gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 150, foioase: 265, larice: 0.1, inierbat: 0.5, rauRupt: [3.4], vreme: { toamna: 0, nori: 0, senin: 1 },
+  pamantTon: [1.04, 0.96, 0.84], gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 150, jnepenis: { inalt: 0.75, liber: 2 }, foioase: 265, larice: 0.1, inierbat: 0.5, rauRupt: [3.4], vreme: { toamna: 0, nori: 0, senin: 1 },
   lumina: { piatra: 1, straturi: 0.6, pietris: 0.85, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   // lacul de sub limba ghețarului, deasupra punții
   lacuri: [[512, 60, 48, 52], [540, 125, 36, 48]],
