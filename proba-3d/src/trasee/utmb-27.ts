@@ -17,7 +17,7 @@ const liber = (s: number, lat: number, raza: number) => {
   if (s < 1700 || s > 3644) return true;
   const u = (s - 1694) / 6, i = Math.min(COTITURI.length - 1, Math.floor(u) + 1), [a, b] = [COTITURI[i - 1]!, COTITURI[i]!], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = u - i + 1, d = SUS.some(([p, q, e]) => e > 0 && s >= p && s < q) ? -lat : lat; // d: + la dreapta
   const x = a[0] + (b[0] - a[0]) * k - ((b[1] - a[1]) / n) * d, z = a[1] + (b[1] - a[1]) * k + ((b[0] - a[0]) / n) * d;
-  return COTITURI.every(([p, q]) => Math.hypot(p - x, q - z) > raza * 1.2 + 1.3);
+  return COTITURI.every(([p, q]) => Math.hypot(p - x, q - z) > raza * 1.7 + 1.4);
 };
 /** stânci împrăștiate: [de la, până la, laterala de la, până la, câte, de cât de late, până la cât, cât de înalte față de lățime] */
 const camp = (l: [number, number, number, number, number, number, number, number?][]) => l.flatMap(([a, b, d0, d1, n, m0, m1, h = 0.45]) => Array.from({ length: n }, (_, i): Stanca => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.7, d = intre(d0, d1); return [+s.toFixed(1), pe(s, Math.sign(d) * Math.max(Math.abs(d), 1.1 + w * 0.65)), +w.toFixed(2), +(w * h * intre(0.75, 1.25)).toFixed(2), +(w * intre(1, 1.8)).toFixed(2), 0.42]; }).filter((q) => liber(q[0], q[1], q[2] * 0.7)));
@@ -85,10 +85,10 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
   [1940, 2.4, 1.3, 1, 1.7, "bloc"], [1996, -2, 1.2, 0.9, 0.9, "bloc"], [2140, -2.4, 2.2, 1.7, 1.3, "bloc"], [2294, 2.2, 1.6, 1, 0.8, "bloc"], [2388, 2.4, 1.8, 1.3, 1, "bloc"], [2482, 2.5, 2.8, 1.8, 2.7, "bloc"], [2506, 2.3, 1.7, 1.1, 0.8, "bloc"], [2563, 1.9, 1.4, 1, 1, "bloc"], [2579, 2.4, 1.8, 1.4, 1.4, "bloc"], [2626, 2.7, 2.8, 2, 1.9, "bloc"], [2604, -1.8, 2.6, 1.4, 0.7],
   [3052, 1.8, 1.8, 1.3, 0.6, "bloc"], [3064, -1.8, 2.2, 1.2, 0.6, "bloc"], [3112, 2, 3, 1.6, 1.2], [3260, 1.8, 1, 0.7, 0.9, "bloc"],
   // pășunea de sub Les Tseppes
-  [3402, 1.5, 3, 1.2, 0.6], [3432, 1.6, 2.6, 1.4, 0.7, "bloc"], [3450, -1.5, 1.8, 1, 0.5, "bloc"], [3444, 2.2, 5, 2, 1], [3490, 3.4, 5, 2.4, 0.9], [3530, 6, 9, 4, 1.6], [3682, 1.8, 1.6, 1, 0.5, "bloc"], [3810, -2.2, 5, 2.4, 1.1], [3804, 2, 2.6, 1.4, 0.6, "bloc"], [3856, -3.4, 7, 3, 1.6], [3879, 1.6, 4, 1.6, 0.6], [3976, 6, 1.4, 1.1, 0.9, "bloc"],
+  [3402, 1.5, 3, 1.2, 0.6], [3450, -1.5, 1.8, 1, 0.5, "bloc"], [3444, 2.2, 5, 2, 1], [3490, 3.4, 5, 2.4, 0.9], [3530, 6, 9, 4, 1.6], [3682, 1.8, 1.6, 1, 0.5, "bloc"], [3810, -2.2, 5, 2.4, 1.1], [3804, 2, 2.6, 1.4, 0.6, "bloc"], [3856, -3.4, 7, 3, 1.6], [3879, 1.6, 4, 1.6, 0.6], [3976, 6, 1.4, 1.1, 0.9, "bloc"],
   // balconul: peretele alb de sus, colții de pe grohotiș și ieșitura de la marginea dinspre vale
   [4346, -4.6, 7, 3, 1.2], [4358, -3, 3, 1.6, 0.7], [4378, 2.6, 7, 3, 1], [4395, 3.4, 11, 4, 1.5], [4432, -4, 5, 2.4, 1.2],
-] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
+] as Colt[]).filter(([s, d, , lat]) => liber(s, pe(s, d), lat * 0.35)).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
 
 const STANCI: Reteta["stanci"] = camp([
   [40, 48, -4, -2, 4, 0.3, 0.6], [1186, 1216, 3, 9, 14, 0.2, 0.7], [1454, 1499, -4, 4, 50, 0.12, 0.4], [1510, 1558, -7, -1.4, 150, 0.12, 0.7], [1514, 1550, 1.4, 6, 90, 0.12, 0.5], [1554, 1594, -10, 6, 110, 0.12, 0.5], [1590, 1654, -9, 9, 80, 0.15, 0.8], [1644, 1700, -4, 5, 40, 0.15, 0.7], [1700, 1814, -10, 9, 150, 0.15, 0.9], [1814, 1854, -5, 5, 24, 0.15, 0.6], [1858, 1909, 2, 4, 20, 0.15, 0.6],
