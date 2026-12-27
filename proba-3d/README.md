@@ -29,6 +29,16 @@ Traseul e lung, deci lumea se construiește pe măsură ce mergi. `src/felii.ts`
 
 Hăurile de sub zonele cu lanț sunt tăiate în relief de `haul` din `src/teren.ts`; acolo privirea alunecă singură spre vale. Pereții de deasupra potecii sunt puși după video: scurți (`pereti`) sau o faleză lungă, cu platou deasupra (`faleza`).
 
+## Tura Mont Blanc (UTMB), pe secțiuni
+
+Bucla întreagă, 172 km, în 31 de secțiuni de 3,6–8,3 km (`utmb-01` … `utmb-31`), fiecare descărcată separat (0,5–1 MB, cam 21 MB toate). Capetele se leagă: aceeași poziție, cotă și împrejurimi. Făcute după trei filme neîntrerupte, pe care scriu kilometrii și altitudinea.
+
+- `date/utmb.py`: tabelul secțiunilor (`SECTIUNI`: filmul, de la ce metru până la ce metru), ce e la fel la toate și prima schiță (`python3 date/utmb.py schita NN`). `date/utmb/linie-<film>.json` e linia potrivită pe potecile din OpenStreetMap, `osm-<film>.json` casele, apele și felul drumului, `film-<film>.json` secunda din film pentru fiecare metru.
+- Unde linia nu trecea pe unde merge filmul, `date/utmb-NN.py` o trage din nou înainte de `sectiune()`. La 31, `mutat` (`src/mutat.ts`) scoate un capăt pe unde filmul nu trece.
+- Relieful e adevărat, nu cel de 30 m: `date/relief_fin.py` ia dalele Mapterhorn (circa 3 m); aproape de potecă rămâne la 5 m (`fin` în date), mai departe la 15 m.
+- Rețetele cer motorul 3 (`motor: 3`): aplicațiile cu motorul 2 nu le arată.
+- Surse de trecut lângă hartă: relief Mapterhorn (IGN, swisstopo, regiunile italiene), © contribuitorii OpenStreetMap, Copernicus Sentinel-2, harta coroanelor Meta/WRI; la 30, coroanele din LiDAR HD, IGN.
+
 ## Pagina și harta
 
 Harta deschide pagina într-un cadru, cu `?harta&traseu=<id>&la=<metru>`, și vorbesc prin `postMessage`, doar între ele și doar de pe aceeași adresă:
@@ -36,4 +46,4 @@ Harta deschide pagina într-un cadru, cu `?harta&traseu=<id>&la=<metru>`, și vo
 - pagina spune `vreau` (la deschidere; harta îi răspunde cu `traseu`, datele descărcate), `loc` (metrul, longitudinea, latitudinea, încotro te uiți), `gata`, `harta` (butonul „Harta”) și `inchide`;
 - harta spune `mergi` (la un metru), `harta` (e la vedere sau nu) și `pauza`.
 
-Aproximări: relieful are 30 m pe punct; tot ce e mai mic e inventat sau pus din ochi după video. Nu e pentru navigat.
+Aproximări: relieful are 30 m pe punct (la UTMB, 5 m lângă potecă); tot ce e mai mic e inventat sau pus din ochi după video. Nu e pentru navigat.
