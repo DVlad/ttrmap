@@ -130,6 +130,8 @@ export interface Reteta {
   fiare: [s: number, lateral: number, h: number, galben: boolean][];
   /** trepte prinse pe pământ, ca o scară culcată: [de la, până la] */
   scari: [number, number][];
+  /** trepte late de piatră, de oraș (`trepte.ts`): [de la, până la, lățime] */
+  trepte?: [de: number, la: number, lat: number][];
   /** bușteni căzuți: [s, lateral, unghiul față de potecă (grade), lungime, rază] și cioturi: [s, lateral, rază, înălțime] */
   busteni: [s: number, lateral: number, unghi: number, lung: number, raza: number][]; cioturi: [s: number, lateral: number, raza: number, h: number][];
   /** cum e iarba pe bucăți: de câte ori mai înaltă, câte flori colorate în plus, câte umbelifere albe (0–1) */
