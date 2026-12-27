@@ -7,16 +7,17 @@ import { colibe } from "./coliba";
 import { apropiate } from "./decor";
 import { bucata, CURTI, PUNTI, reteta } from "./reteta";
 import { pasaje } from "./pasaje";
+import { sosele } from "./sosele";
 import { trepte } from "./trepte";
 import { cota, cotaPuntii, langa, lerp, punct, stanga } from "./teren";
 import { traseu } from "./traseu";
 
 type Panza = CanvasRenderingContext2D;
-type Perete = "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri" | "hambar";
+type Perete = "bisericaRoz" | "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri" | "hambar";
 type Acoperis = "ardezie" | "maro" | "tabla" | "rosu";
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const desen = (w: number, h: number, f: (x: Panza) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-const TENCUIALA: Record<Exclude<Perete, "lemn" | "piatra" | "hambar">, string> = { alb: "#e6e2d8", crem: "#dccfae", roz: "#d2a68e", gri: "#b9b6ae" };
+const TENCUIALA: Record<Exclude<Perete, "lemn" | "piatra" | "hambar">, string> = { alb: "#e6e2d8", crem: "#dccfae", roz: "#d2a68e", gri: "#b9b6ae", bisericaRoz: "#d69aae" };
 const ETAJ = 2.7, PAS = 3.2; // cât ține o repetare a texturii: un etaj înalt, o fereastră lată
 
 /** O travee de fațadă: o fereastră cu obloane pe un etaj. `jos` = parterul, cu soclu de piatră. */
@@ -27,6 +28,10 @@ function fatada(p: Perete, jos: boolean) {
     const zidarie = (y0: number, y1: number) => { x.fillStyle = "#7d7668"; x.fillRect(0, y0, 256, y1 - y0); for (let y = y0; y < y1; y += 18) { let i = -rnd() * 24; while (i < 256) { const w = 18 + rnd() * 30, v = 110 + rnd() * 62; x.fillStyle = `rgb(${v + 6},${v},${v - 12})`; x.beginPath(); x.roundRect(i, y + 1, w - 3, 15, 5); x.fill(); i += w; } } };
     if (p === "lemn" && !jos) lemn(); else if (p === "piatra") zidarie(0, 216); else { x.fillStyle = p === "lemn" ? TENCUIALA.crem : TENCUIALA[p as "alb"]; x.fillRect(0, 0, 256, 216); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${90 + rnd() * 60},${84 + rnd() * 54},70,.05)`; x.fillRect(rnd() * 256, rnd() * 216, 20 + rnd() * 80, 8 + rnd() * 40); } }
     if (jos && p !== "piatra") zidarie(170, 216);
+    if (p === "bisericaRoz") { // o fereastră înaltă, arcuită, cât peretele, între doi pilaștri de piatră
+      x.fillStyle = "#a39d92"; x.fillRect(0, 0, 20, 216); x.fillRect(236, 0, 20, 216);
+      const arc = (m: number, k: string) => { x.fillStyle = k; x.fillRect(128 - m, jos ? 0 : 86, 2 * m, jos ? 96 : 130); if (!jos) { x.beginPath(); x.arc(128, 86, m, Math.PI, 0); x.fill(); } else x.fillRect(128 - m - 4, 90, 2 * m + 8, 10); }; arc(33, "#b3ada2"); arc(23, "#39424a"); return;
+    }
     const oblon = p === "lemn" ? "#5a3a24" : p === "alb" ? "#7a3c2a" : p === "crem" ? "#4f6a4a" : "#6a4a34";
     x.fillStyle = "#efeade"; x.fillRect(90, 52, 76, 104); x.fillStyle = "#27313a"; x.fillRect(96, 58, 64, 92); const g = x.createLinearGradient(96, 58, 160, 150); g.addColorStop(0, "rgba(160,190,215,.55)"); g.addColorStop(0.6, "rgba(60,76,90,.2)"); x.fillStyle = g; x.fillRect(96, 58, 64, 92);
     x.fillStyle = "#efeade"; x.fillRect(126, 58, 4, 92); x.fillRect(96, 100, 64, 4); x.fillStyle = "rgba(20,14,8,.35)"; x.fillRect(90, 156, 76, 5);
@@ -175,5 +180,5 @@ export function felinare(g: THREE.Group) {
   for (const [de, la, pas, lat] of reteta.felinare ?? []) for (let s = de; s <= la; s += pas) { const q = langa(s, lat), y = cota(q.x, q.z), l: THREE.BufferGeometry[] = [], m = langa(s, lat - Math.sign(lat) * 1.1); bara(l, V(q.x, y - 0.3, q.z), V(q.x + 0.001, y + 5.4, q.z), 0.1); bara(l, V(q.x, y + 5.35, q.z), V(m.x, y + 5.55, m.z), 0.07); bara(l, V(lerp(q.x, m.x, 0.7), y + 5.48, lerp(q.z, m.z, 0.7)), V(lerp(q.x, m.x, 1.3), y + 5.6, lerp(q.z, m.z, 1.3)), 0.2, 0.08); gata(g, l, FIER, 300); }
 }
 
-export function asezari(g: THREE.Group) { case_(g); drumuri(g); linii(g); imprejmuiri(g); punti(g); felinare(g); colibe(g, material("piatra")); pasaje(g, material("piatra"), BETON, FIER); agrement(g); trepte(g, new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.95 })); }
-export const ARE_ASEZARI = !!(traseu.case?.length || reteta.drumuri?.length || reteta.imprejmuiri?.length || PUNTI.some((q) => q[4]) || CURTI.length || reteta.linii?.length || reteta.casePuse?.length || reteta.felinare?.length || reteta.colibe?.length || reteta.pasaje?.length || reteta.trepte?.length);
+export function asezari(g: THREE.Group) { case_(g); drumuri(g); linii(g); imprejmuiri(g); punti(g); felinare(g); colibe(g, material("piatra")); pasaje(g, material("piatra"), BETON, FIER); agrement(g); sosele(g, ASFALT, new THREE.MeshStandardMaterial({ color: 0xd9d8d2, roughness: 0.9 })); trepte(g, new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.95 })); }
+export const ARE_ASEZARI = !!(traseu.case?.length || reteta.drumuri?.length || reteta.imprejmuiri?.length || PUNTI.some((q) => q[4]) || CURTI.length || reteta.linii?.length || reteta.casePuse?.length || reteta.felinare?.length || reteta.colibe?.length || reteta.pasaje?.length || reteta.trepte?.length || reteta.sosele?.length);
