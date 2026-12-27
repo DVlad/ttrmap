@@ -1332,7 +1332,7 @@ let strat3d: ReturnType<typeof arataPlimbari> | null = null, aleasa3d = "";
 function arata3d(aleasa = "") { aleasa3d = aleasa; strat3d?.arata(laIndemana3d, aleasa); }
 const dinOchi = (p: Plimbare) => `Făcută după un video și după relief. ${p.periculoase.length ? "Adâncimile" : "Stâncile"} sunt puse din ochi: nu e pentru orientare pe munte.`;
 function vedePlimbarea(p: Plimbare, de?: number) {
-  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
+  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z === 1 ? "O zonă periculoasă" : `${z} zone periculoase`}, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
   start3d?.scoate(); start3d = null;
   if (!laIndemana3d(p)) {
     deschide({ pas: "punct" }, `${titlu}<p>Mergi pe potecă la firul ierbii și vezi dinainte ${z ? "locurile expuse" : "cum arată drumul"}. După descărcare merge și fără semnal, iar din Descărcate îl ștergi oricând.</p>

@@ -171,10 +171,10 @@ const PERICULOASE: Reteta["periculoase"] = [[11085, 11185], [11222, 11300]];
 const HAURI: Reteta["hauri"] = [[10966, 11030, 0.7, 24, 0.7, 0, "brau"], [11066, 11124, 0.7, 70, 0.74, 0, "brau"], [11318, 11400, 0.9, 70, 0.72, 0, "brau"]];
 
 const papusaIezer: Reteta = {
-  id: "papusa-iezer", nume: "Vf. Păpușa – Vf. Iezerul Mare", descriere: "Toată culmea Munților Iezer, peste Bătrâna și Vf. Roșu",
+  id: "papusa-iezer", nume: "Vârful Păpușa – Iezerul Mare", descriere: "Toată culmea Munților Iezer, peste Bătrâna și Vârful Roșu",
   sensuri: [
-    { nume: "Spre Iezer", verb: "Spre Iezer", inapoi: "Mergi înapoi la Iezer", bucata: "De pe Vf. Păpușa pe Vf. Iezerul Mare", capat: "Ai ajuns pe Iezerul Mare", rest: "Ești pe Vf. Iezerul Mare, la 2.462 m." },
-    { nume: "Spre Păpușa", verb: "Spre Păpușa", inapoi: "Mergi înapoi la Păpușa", bucata: "De pe Vf. Iezerul Mare pe Vf. Păpușa", capat: "Ai ajuns pe Păpușa", rest: "Ești pe Vf. Păpușa, la 2.391 m." },
+    { nume: "Spre Iezer", verb: "Spre Iezer", inapoi: "Mergi înapoi la Iezer", bucata: "De pe Vârful Păpușa pe Iezerul Mare", capat: "Ai ajuns pe Iezerul Mare", rest: "Ești pe Vf. Iezerul Mare, la 2.462 m." },
+    { nume: "Spre Păpușa", verb: "Spre Păpușa", inapoi: "Mergi înapoi la Păpușa", bucata: "De pe Iezerul Mare pe Vârful Păpușa", capat: "Ai ajuns pe Păpușa", rest: "Ești pe Vf. Păpușa, la 2.391 m." },
   ],
   video: "https://youtu.be/TJRaXK9EiHY", autor: "magia muntelui", lungime: 11570, privire: [0.1, 0.1, 0], semn: { forma: "banda", culoare: "#c8202a" }, motor: 2,
   vreme: { toamna: 0.45, nori: 0, pal: 0.8, senin: 1 }, inierbat: 0.35, sist: true,
