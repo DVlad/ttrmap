@@ -1,0 +1,8 @@
+// foi.cjs <id>: capturi din PAS în PAS metri, înainte și înapoi, în foi de 20 (/tmp/verifica/<id>-foaie-N.jpg)
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const id=process.argv[2],PAS=+(process.argv[3]||200);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:480,height:300}});await p.addInitScript(()=>{globalThis.__proba=true});
+await p.goto('file:///tmp/verifica/pag/'+id+'.html',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.body.classList.contains('gata'),null,{timeout:150000,polling:300});
+await p.addStyleTag({content:'header,footer,#gata{display:none!important}'});const L=await p.evaluate(()=>__T.lung),v=[];for(let s=0;s<L;s+=PAS)v.push([s,0,0,false]);v.push([L-2,0,0,false]);for(let s=L;s>0;s-=PAS)v.push([s,0,0,true]);
+const c=await b.newPage({viewport:{width:1936,height:1520}});let n=0;for(let k=0;k<v.length;k+=20){const h=[];for(const q of v.slice(k,k+20)){await p.evaluate(async q=>{const{r,scena,cam}=__T;const R=r.render;r.render=()=>{};await __cadru(...q);r.render=R;r.render(scena,cam)},q);const j=await p.screenshot({type:'jpeg',quality:85});h.push(`<div style="position:relative;width:480px;height:300px;float:left;margin:2px"><img src="data:image/jpeg;base64,${j.toString('base64')}"><b style="position:absolute;left:0;top:0;background:#000;color:#ff0;font:14px sans-serif;padding:1px 4px">${q[0]}${q[3]?' <':''}</b></div>`)}
+await c.setContent('<body style="margin:0;background:#000">'+h.join(''));await c.screenshot({path:`/tmp/verifica/${id}-foaie-${++n}.jpg`,type:'jpeg',quality:82})}
+console.log(id,L,v.length,n);await b.close()})()

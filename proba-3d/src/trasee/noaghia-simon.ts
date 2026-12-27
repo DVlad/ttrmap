@@ -113,6 +113,7 @@ const CIOTURI: Reteta["cioturi"] = [
 const RADACINI: Reteta["radacini"] = [[232, 300, 8], [562, 598, 8], [992, 1062, 10], [1274, 1408, 16], [1494, 1513, 6], [2922, 3122, 12]];
 
 const noaghiaSimon: Reteta = {
+  faraArbori: [[661.9, 1043.9, 0.6]], // crengile lor acopereau tot ecranul
   id: "noaghia-simon", nume: "La Polițe – Muchia Noaghia – Șimon", descriere: "Pe crucea albastră, primăvara devreme, până la drumul de deasupra Șimonului; prima jumătate a liniei e aproximativă",
   sensuri: [
     { nume: "Spre Șimon", verb: "Spre Șimon", inapoi: "Mergi înapoi spre Șimon", bucata: "De sub Șaua Polițe la drumul de deasupra Șimonului", capat: "Ai ajuns la drum", rest: "De aici marcajul coboară mai departe în Șimon, pe Culmea Bălăban; bucata aceea nu e făcută." },

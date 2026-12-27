@@ -146,6 +146,7 @@ const BUSTENI: Reteta["busteni"] = [[1552, 1.8, 12, 3.4, 0.13], [2325, 5, 25, 6,
 const RADACINI: Reteta["radacini"] = [[1636, 1649, 10], [1694, 1733, 12], [2053, 2082, 12], [2372, 2438, 22], [2479, 2545, 18], [2553, 2577, 8], [2626, 2638, 6], [2678, 2726, 14], [2779, 2790, 6], [2838, 2858, 6], [2969, 2995, 10], [3036, 3050, 6]];
 
 const sectiunea: Reteta = {
+  faraArbori: [[562, -285.6, 0.6], [345.4, -655.3, 0.6]], // crengile lor acopereau tot ecranul
   id: "utmb-16", nume: "UTMB 16: Courmayeur – Rifugio Bertone", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 16",
   sensuri: [
     { nume: "Spre Rifugio Bertone", verb: "Spre Rifugio Bertone", bucata: "De la Courmayeur la Rifugio Bertone", capat: "Ai ajuns la Rifugio Bertone", rest: "Aici se termină secțiunea 16." },

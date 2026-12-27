@@ -129,6 +129,7 @@ const PERICULOASE: Reteta["periculoase"] = [
 ];
 
 const sectiunea: Reteta = {
+  faraArbori: [[-321.7, 227.8, 0.6]], // crengile lor acopereau tot ecranul
   id: "utmb-21", nume: "UTMB 21: La Peule – La Fouly", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 21",
   sensuri: [
     { nume: "Spre La Fouly", verb: "Spre La Fouly", bucata: "De la La Peule la La Fouly", capat: "Ai ajuns la La Fouly", rest: "Aici se termină secțiunea 21." },

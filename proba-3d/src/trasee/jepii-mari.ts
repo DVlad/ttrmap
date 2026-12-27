@@ -151,6 +151,7 @@ const CIOTURI: Reteta["cioturi"] = [[3260, 2.2, 0.28, 0.5], [3660, 1.8, 0.3, 0.5
 const RADACINI: Reteta["radacini"] = [[2700, 2840, 24], [3050, 3380, 60], [3440, 3560, 24], [3610, 4190, 100], [4200, 4590, 70], [4780, 4884, 70]];
 
 const jepiiMari: Reteta = {
+  faraArbori: [[193.4, 16.8, 0.6]], // crengile lor acopereau tot ecranul
   id: "jepii-mari", nume: "Jepii Mari", descriere: "Drumul Urlătorilor, de la Cantonul Jepi până în Bușteni",
   sensuri: [
     { nume: "Coborâre", verb: "Coboară", bucata: "De la Cantonul Jepi la Bușteni", capat: "Ai coborât tot traseul", rest: "Ai ajuns în Bușteni." },

@@ -120,6 +120,7 @@ const BUSTENI: Reteta["busteni"] = [[2200, 3.4, 60, 2.4, 0.2], [2602, 5, 30, 7, 
 const RADACINI: Reteta["radacini"] = [[1967, 1997, 6], [2312, 2452, 18], [2572, 2652, 14], [2702, 2912, 20], [3102, 3212, 10]];
 
 const sectiunea: Reteta = {
+  faraArbori: [[393.9, 135.4, 0.6], [419.2, 99.2, 0.6]], // crengile lor acopereau tot ecranul
   id: "utmb-15", nume: "UTMB 15: Maison Vieille – Courmayeur", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 15",
   sensuri: [
     { nume: "Spre Courmayeur", verb: "Spre Courmayeur", bucata: "De la Maison Vieille la Courmayeur", capat: "Ai ajuns la Courmayeur", rest: "Aici se termină secțiunea 15." },

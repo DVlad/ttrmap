@@ -183,6 +183,7 @@ const CIOTURI: Reteta["cioturi"] = ([[3462, 2, 0.16, 1], [3476, 2.1, 0.3, 0.7], 
 const BUSTENI: Reteta["busteni"] = ([[3620, 1.4, 0, 11, 0.13], [3630, 2.4, 14, 8, 0.12], [3816, 1.1, 0, 9, 0.09], [3826, 1.1, 0, 9, 0.09], [3880, 1.1, 0, 9, 0.11], [3890, 1.1, 0, 9, 0.11], [3904, 1.1, 0, 9, 0.11], [3780, -3.4, 30, 5, 0.14], [3990, -3.4, 20, 9, 0.1], [4722, 2.4, 15, 7, 0.12], [4650, -4, 40, 6, 0.1], [4654, -4.6, 25, 7, 0.1], [4806, 5, 60, 8, 0.12], [4812, -3, 55, 7, 0.1], [4890, 2, 25, 6, 0.13], [4892, 2.6, 60, 5, 0.12], [5142, 1.7, 6, 9, 0.13], [5236, 1.8, 10, 6, 0.1], [5774, 1.6, 0, 12, 0.14]] as const).map(([s, d, u, l, r]) => [s, pe(s, d), u, l, r]);
 
 const sectiunea: Reteta = {
+  faraArbori: [[-4.1, -57.5, 0.6], [-284.3, -412.4, 0.6]], // crengile lor acopereau tot ecranul
   id: "utmb-23", nume: "UTMB 23: Praz-de-Fort – Champex-Lac", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 23",
   sensuri: [
     { nume: "Spre Champex-Lac", verb: "Spre Champex-Lac", bucata: "De la Praz-de-Fort la Champex-Lac", capat: "Ai ajuns la Champex-Lac", rest: "Aici se termină secțiunea 23." },

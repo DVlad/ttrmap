@@ -144,7 +144,7 @@ const sectiunea: Reteta = {
   sist: true, inierbat: 0.35, tufeVerzi: true, vreme: { toamna: 0, nori: 0, senin: 1, limbi: [660, 0.3] }, peticeZapada: ZAPADA,
   lumina: { piatra: 1.5, straturi: 0.7, pietris: 0.6, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantGalben: [[345, 236], [422, 390]], galbenTon: [1.12, 1.36, 1.75], pamantTon: [0.74, 0.68, 0.6],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
-  punti: [[1494.5, 1501.5, 1.1, 0, "scandura"]],
+  punti: [[1492.5, 1501.5, 1.1, 0, "scandura"]],
   // conul de pietriș de lângă punte și șaua: pietriș mărunt, fără iarbă
   curti: [[1446, 1491, -2.6, 15, "pietris"], [3602, 3664, -5, 2.4, "pietris"]],
   imprejmuiri: [[1130, 1440, pe(1200, -3), 0.9, "sarma"]],
