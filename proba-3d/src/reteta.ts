@@ -182,6 +182,10 @@ export interface Reteta {
   casePuse?: [s: number, lateral: number, lung: number, lat: number, etaje: number, pereti: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri", rot?: number][];
   /** pasaje pe sub o șosea (`pasaje.ts`): [de la, până la, lățimea dintre ziduri, înălțimea liberă]; ziduri de piatră, tavan de beton, balustradă deasupra */
   pasaje?: [de: number, la: number, lat: number, h: number][];
+  /** lacuri amenajate (`agrement.ts`): elipse de apă verzuie, în metrii scenei: [x, z, raza est–vest, raza nord–sud]; stau la nivelul pe care îl știe relieful */
+  lacuri?: [x: number, z: number, rx: number, rz: number][];
+  /** oratorii, căsuțe de rugăciune tencuite, cu acoperiș ascuțit, cu fața spre drum (`agrement.ts`): [s, lateral] */
+  oratorii?: [s: number, lateral: number][];
   /** stâlpi de iluminat: [de la, până la, din câți în câți metri, lateral] */
   felinare?: [de: number, la: number, pas: number, lateral: number][];
   /** de câte ori e mai lat râul decât un pârâu de munte (1,1 m jumătatea albiei la început, 3 m la sfârșit); implicit 1 */
