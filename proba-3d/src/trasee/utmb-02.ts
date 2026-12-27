@@ -56,7 +56,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Col de Voza", verb: "Spre Col de Voza", bucata: "De la Les Houches la Col de Voza", capat: "Ai ajuns la Col de Voza", rest: "Aici se termină secțiunea 2." },
     { nume: "Spre Les Houches", verb: "Spre Les Houches", bucata: "De la Col de Voza la Les Houches", capat: "Ai ajuns la Les Houches", rest: "Aici începe secțiunea 2." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5330, privire: [0, 0, 0], motor: 2, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5330, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.7, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, inierbat: 0.5, foioase: 160, brauriZare: true,
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   sus: [[-40, 1491, 1], [1491, 1542, -1], [1542, 2178, 1], [2178, 2296, -1], [2296, 2345, 1], [2345, 2600, -1], [2600, 2812, 1], [2812, 3005, -1], [3005, 3085, 1], [3085, 3365, -1], [3365, 3552, 1], [3552, 3640, -1], [3640, 3682, 1], [3682, 5370, -1]],

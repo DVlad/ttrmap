@@ -85,7 +85,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Les Houches", verb: "Spre Les Houches", bucata: "De la Chamonix la Les Houches", capat: "Ai ajuns la Les Houches", rest: "Aici se termină secțiunea 1." },
     { nume: "Spre Chamonix", verb: "Spre Chamonix", bucata: "De la Les Houches la Chamonix", capat: "Ai ajuns la Chamonix", rest: "Aici începe secțiunea 1." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 7660, privire: [0, 0, 0], motor: 2, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, inierbat: 0.1, rauLat: 2.6, tufeVerzi: true, zareDinPoza: 0.9, jnepeni: 130,
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 7660, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, inierbat: 0.1, rauLat: 2.6, tufeVerzi: true, zareDinPoza: 0.9, jnepeni: 130,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.75, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, punti: PUNTI, felinare: [[20, 600, 45, 6.4], [670, 1990, 60, -4.4], [7095, 7180, 40, 4.2], [7265, 7295, 30, 4.4], [7360, 7650, 45, 4.4]],

@@ -29,7 +29,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Courmayeur", verb: "Spre Courmayeur", bucata: "De la Maison Vieille la Courmayeur", capat: "Ai ajuns la Courmayeur", rest: "Aici se termină secțiunea 15." },
     { nume: "Spre Maison Vieille", verb: "Spre Maison Vieille", bucata: "De la Courmayeur la Maison Vieille", capat: "Ai ajuns la Maison Vieille", rest: "Aici începe secțiunea 15." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 4603, privire: [0, 0, 0], motor: 2, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 4603, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   lanturi: [], periculoase: [], hauri: [], stanci: [], marcaje: [], stalpi: [], pereti: [], arbori: [], codru: [], sus: [],

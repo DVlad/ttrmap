@@ -98,7 +98,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Bionnay", verb: "Spre Bionnay", bucata: "De la Saint-Gervais la Bionnay", capat: "Ai ajuns la Bionnay", rest: "Aici se termină secțiunea 4." },
     { nume: "Spre Saint-Gervais", verb: "Spre Saint-Gervais", bucata: "De la Bionnay la Saint-Gervais", capat: "Ai ajuns la Saint-Gervais", rest: "Aici începe secțiunea 4." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 3612, privire: [0, 0, 0], motor: 2, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 3612, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
   lumina: { piatra: 1.45, straturi: 0.6, pietris: 0.72, privireHau: 0.6, ceata: 0.00005, deJos: 0x8a9460, padure: 1.45 },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, punti: PUNTI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI,
   felinare: [[-30, 130, 32, -4.6], [180, 460, 40, -5.4]],

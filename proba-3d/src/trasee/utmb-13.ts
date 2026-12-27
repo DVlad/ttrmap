@@ -33,7 +33,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Arête du Mont Favre", verb: "Spre Arête du Mont Favre", bucata: "De la Rifugio Elisabetta la Arête du Mont Favre", capat: "Ai ajuns la Arête du Mont Favre", rest: "Aici se termină secțiunea 13." },
     { nume: "Spre Rifugio Elisabetta", verb: "Spre Rifugio Elisabetta", bucata: "De la Arête du Mont Favre la Rifugio Elisabetta", capat: "Ai ajuns la Rifugio Elisabetta", rest: "Aici începe secțiunea 13." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5795, privire: [0, 0, 0], motor: 2, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5795, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   lanturi: [], periculoase: [], hauri: [], stanci: [], marcaje: [], stalpi: [], pereti: [], arbori: [], codru: [], sus: [],

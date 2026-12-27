@@ -25,7 +25,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Croix du Bonhomme", verb: "Spre Croix du Bonhomme", bucata: "De la La Balme la Croix du Bonhomme", capat: "Ai ajuns la Croix du Bonhomme", rest: "Aici se termină secțiunea 8." },
     { nume: "Spre La Balme", verb: "Spre La Balme", bucata: "De la Croix du Bonhomme la La Balme", capat: "Ai ajuns la La Balme", rest: "Aici începe secțiunea 8." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5676, privire: [0, 0, 0], motor: 2, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5676, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   lanturi: [], periculoase: [], hauri: [], stanci: [], marcaje: [], stalpi: [], pereti: [], arbori: [], codru: [], sus: [],

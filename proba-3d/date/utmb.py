@@ -110,7 +110,7 @@ const sectiunea: Reteta = {{
     {{ nume: "Spre {la}", verb: "Spre {la}", bucata: "De la {de} la {la}", capat: "Ai ajuns la {la}", rest: "Aici se termină secțiunea {int(nr)}." }},
     {{ nume: "Spre {de}", verb: "Spre {de}", bucata: "De la {la} la {de}", capat: "Ai ajuns la {de}", rest: "Aici începe secțiunea {int(nr)}." }},
   ],
-  video: "{video}", autor: "{autor}", lungime: {L}, privire: [0, 0, 0], motor: 2, semn: {{ forma: "banda", culoare: "#c8202a" }}, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
+  video: "{video}", autor: "{autor}", lungime: {L}, privire: [0, 0, 0], motor: 3, semn: {{ forma: "banda", culoare: "#c8202a" }}, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
   lumina: {{ piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }},
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   lanturi: [], periculoase: [], hauri: [], stanci: [], marcaje: [], stalpi: [], pereti: [], arbori: [], codru: [], sus: [],

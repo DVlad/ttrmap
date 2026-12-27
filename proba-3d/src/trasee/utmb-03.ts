@@ -142,7 +142,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Saint-Gervais", verb: "Spre Saint-Gervais", bucata: "De la Col de Voza la Saint-Gervais", capat: "Ai ajuns la Saint-Gervais", rest: "Aici se termină secțiunea 3." },
     { nume: "Spre Col de Voza", verb: "Spre Col de Voza", bucata: "De la Saint-Gervais la Col de Voza", capat: "Ai ajuns la Col de Voza", rest: "Aici începe secțiunea 3." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 8426, privire: [0, 0, 0], motor: 2, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 1200, pamantNegru: [-480, -950], pamantTon: [0.84, 1.01, 1.2],
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 8426, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 1200, pamantNegru: [-480, -950], pamantTon: [0.84, 1.01, 1.2],
   lumina: { piatra: 0.95, straturi: 0.6, pietris: 0.62, privireHau: 0, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, caseAltfel: CASE, casePuse: CASE_PUSE,
   felinare: [[6700, 7480, 60, -3], [7820, 7990, 24, -4.6], [8005, 8225, 28, 4.4], [8265, 8395, 24, -4.6]],
