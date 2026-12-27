@@ -29,17 +29,18 @@ const BUCATI: Reteta["bucati"] = [
   { de: 1400, lat: 0.5, pietris: 0.4, bolovani: 0.3, stanca: 0, mal: 0.25 }, // pietrele de sub drum
   { de: 1470, lat: 0.5, pietris: 0.2, bolovani: 0.06, stanca: 0, mal: 0.25 },
   { de: 1552, lat: 3.6, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1 }, // drumul de pietriș cenușiu
-  { de: 1715, lat: 2.9, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.3 }, // două făgașe, cu iarbă pe mijloc
+  { de: 1715, lat: 2.9, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.22 }, // două făgașe, cu iarbă pe mijloc
   { de: 2000, lat: 3.4, pietris: 0.95, bolovani: 0.05, stanca: 0, mal: 0.1, verde: 0.08 }, // cotul de la firul de apă
-  { de: 2050, lat: 2.7, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.35 },
+  { de: 2050, lat: 2.7, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.08 },
+  { de: 2074, lat: 2.7, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.24 },
   { de: 2300, lat: 2.9, pietris: 0.9, bolovani: 0.06, stanca: 0, mal: 0.1, verde: 0.15 },
-  { de: 2440, lat: 2.6, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.35 },
+  { de: 2440, lat: 2.6, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.24 },
   { de: 2525, lat: 3.4, pietris: 0.95, bolovani: 0.04, stanca: 0, mal: 0.1 }, // serpentină
-  { de: 2580, lat: 2.7, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.3 },
+  { de: 2580, lat: 2.7, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.22 },
   { de: 2660, lat: 3.4, pietris: 0.95, bolovani: 0.04, stanca: 0, mal: 0.1 },
-  { de: 2705, lat: 2.7, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.3 },
+  { de: 2705, lat: 2.7, pietris: 0.95, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.22 },
   { de: 2780, lat: 3.2, pietris: 0.95, bolovani: 0.04, stanca: 0, mal: 0.1, verde: 0.08 }, // două coturi strânse
-  { de: 2850, lat: 2.7, pietris: 0.9, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.25 },
+  { de: 2850, lat: 2.7, pietris: 0.9, bolovani: 0.03, stanca: 0, mal: 0.1, verde: 0.2 },
   { de: 2945, lat: 3.6, pietris: 0.95, bolovani: 0.05, stanca: 0, mal: 0.1 }, // cotul de deasupra ravenei
   { de: 2990, lat: 2.4, pietris: 0.6, bolovani: 0.04, stanca: 0, mal: 0.1, verde: 0.4 },
   { de: 3102, lat: 1.8, pietris: 0.08, bolovani: 0.02, stanca: 0, mal: 0, verde: 0.9 }, // pajiștea ruinei, abia se vede drumul
@@ -95,7 +96,7 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
   // coasta de sub coamă (58:00) și lespezile de deasupra potecii late (61:45, 62:30)
   [4668, -7, 7, 3, 1.4], [4684, -10, 8, 4, 1.6], [4962, -9, 6, 2.6, 1.1], [4976, -14, 6, 3, 1.3], [5040, -10, 6, 3, 1.3],
   // stânca de sub vârf (64:15) și lespezile din șa (64:30–65:30)
-  [5204, -5.5, 5, 2.6, 1], [5211, -9.5, 6, 3.4, 1.1], [5212, 6, 3, 1.8, 0.6, "bloc"], [5232, 4.4, 2, 1.4, 0.8, "bloc"], [5238, 6.4, 2.6, 1.6, 0.9, "bloc"], [5244, -8, 3, 2, 0.5, "bloc"], [5262, -11, 3.4, 2, 0.5], [5278, 4, 2.4, 1.6, 0.45, "bloc"], [5286, -6, 2.8, 2, 0.5, "bloc"], [5298, -9, 6, 3.4, 0.8], [5304, 7, 4, 2.4, 0.6], [5310, -5.4, 3.4, 2.4, 0.6, "bloc"], [5324, 11, 5, 3, 0.7], [5332, -13, 6, 3, 0.9], [5250, 14, 7, 3, 1], [5290, 18, 8, 3.4, 1.1], [5270, -20, 8, 3.4, 1.1],
+  [5204, -5.5, 5, 2.6, 1], [5211, -9.5, 6, 3.4, 1.1], [5212, 6, 3, 1.8, 0.6, "bloc"], [5232, 4.4, 2, 1.4, 0.45, "bloc"], [5238, 6.4, 2.6, 1.6, 0.5, "bloc"], [5244, -8, 3, 2, 0.5, "bloc"], [5262, -11, 3.4, 2, 0.5], [5278, 4, 2.4, 1.6, 0.45, "bloc"], [5286, -6, 2.8, 2, 0.5, "bloc"], [5298, -9, 6, 3.4, 0.8], [5304, 7, 4, 2.4, 0.6], [5310, -5.4, 3.4, 2.4, 0.6, "bloc"], [5324, 11, 5, 3, 0.7], [5332, -13, 6, 3, 0.9], [5250, 14, 7, 3, 1], [5290, 18, 8, 3.4, 1.1], [5270, -20, 8, 3.4, 1.1],
 ] as Colt[]).map(([s, d, lung, lat, h, fel]) => [s, pe(s, d), lung, lat, h, fel]);
 
 /** malurile tăiate de drum, de pietriș cenușiu, și pământul gol de sus: [de la, până la, laterala de la, până la, [felul, cât de tare]] */
