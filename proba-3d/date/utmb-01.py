@@ -34,6 +34,6 @@ utmb.SECTIUNI['01']=(1,0,LUNG,*utmb.SECTIUNI['01'][3:]);utmb.bucata_liniei=lambd
 # drumul stă drept peste ce e dedesubt: barajul, șoseaua mare (N205) și Torrent de la Griaz
 def cota(s,y):
     y=y.copy()
-    for a,b in((7185,7262),(7296,7346),(7506,7534)):i=(s>a)&(s<b);y[i]=np.interp(s[i],[a,b],np.interp([a,b],s,y))
+    for a,b in((7170,7262),(7268,7374),(7470,7558)):i=(s>a)&(s<b);y[i]=np.interp(s[i],[a,b],np.interp([a,b],s,y))
     return y
 utmb.sectiune("01",cota=cota,rau=("L'Arve",3000))
