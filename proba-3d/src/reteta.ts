@@ -191,15 +191,21 @@ export interface Reteta {
   /** pasaje pe sub o șosea (`pasaje.ts`): [de la, până la, lățimea dintre ziduri, înălțimea liberă]; ziduri de piatră, tavan de beton, balustradă deasupra */
   pasaje?: [de: number, la: number, lat: number, h: number][];
   /** lacuri amenajate (`agrement.ts`): elipse de apă verzuie, în metrii scenei: [x, z, raza est–vest, raza nord–sud]; stau la nivelul pe care îl știe relieful */
-  lacuri?: [x: number, z: number, rx: number, rz: number][];
+  lacuri?: [x: number, z: number, rx: number, rz: number, /** cota apei în scenă, când relieful n-o știe */ apa?: number][];
   /** oratorii, căsuțe de rugăciune tencuite, cu acoperiș ascuțit, cu fața spre drum (`agrement.ts`): [s, lateral] */
   oratorii?: [s: number, lateral: number][];
+  /** colibe joase de piatră, cu iarbă pe acoperiș (`coliba.ts`): [s, lateral, lungime, adâncime, înălțimea zidului, rotire față de potecă în grade; la 0 e în lungul ei, cu ușa spre dreapta mersului] */
+  colibe?: [s: number, lateral: number, lung: number, lat: number, h: number, rot: number][];
   /** stâlpi de iluminat: [de la, până la, din câți în câți metri, lateral] */
   felinare?: [de: number, la: number, pas: number, lateral: number][];
   /** sub cota asta a scenei, ce e alb în poza din satelit (`piatra`) e pietrișul din albia râului, nu stâncă la zi */
   prundis?: number;
   /** de câte ori e mai lat râul decât un pârâu de munte (1,1 m jumătatea albiei la început, 3 m la sfârșit); implicit 1 */
   rauLat?: number;
+  /** în `date.rau` sunt mai multe ape, una după alta, cu un salt de peste 30 m între ele: jumătatea lățimii fiecăreia, în metri (fără câmp = o singură apă) */
+  rauRupt?: number[];
+  /** Un perete de granit cu ghețari, de departe: tot ce e dincolo de linia prin [x, z], spre direcția dată (grade, 0 = nord, 90 = est), e stâncă cenușie cu coaste și jgheaburi, cu zăpadă pe polițe de la cota scenei în sus; ce e verde în poza din satelit rămâne verde */
+  granit?: [x: number, z: number, spre: number, zapada: number];
   /** ghețarii și zăpada veșnică din poza din satelit rămân albe pe munții de departe, de la cota asta a scenei în sus */
   gheata?: number;
   /** rădăcini peste potecă: [de la, până la, câte] */
