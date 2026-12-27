@@ -38,6 +38,7 @@ def coroane_lidar():
         np.savez(f,a=a.round().astype('u1'),t=np.array(T)[:6])
     z=np.load(f);c.ca=z['a'];c.ct=~rasterio.Affine(*z['t'])
 coroane_lidar()
+def cota(s,y):return y-1.6*np.exp(-((s-5370)/7)**2) # la vad poteca coboară până în albie, nu trece ca pe un dig
 _scrie,_sat=c.scrie,c.sat
 def verde(*a):
     """Poza e din august, cu pășunile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
@@ -50,9 +51,9 @@ def scrie(nume,**k):
     q=max((np.array([((6.6+u/utmb.KX0-_mij[0])*c.KX,-(45.68+v/utmb.KY0-_mij[1])*c.KY) for u,v in zip(w[4][::2],w[4][1::2])]) for w in utmb.citeste('osm-4')['w'] if w[1]=="Nant de l'Arête"),key=len);d=c.dist(q);t=np.arange(0,d[-1],5.);x,z=np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])
     s=np.arange(len(k['X']))*2.-40;i=np.hypot(x-np.interp(5370,s,k['X']),z-np.interp(5370,s,k['Z']))<130;x,z=x[i],z[i]
     if c.H(x[:1],z[:1])[0]<c.H(x[-1:],z[-1:])[0]:x,z=x[::-1],z[::-1]
-    y=c.iso(c.gaussian_filter1d(c.H(x,z,1),1.5))-.35;print('  torentul',len(x),y[[0,-1]]);k['rau']=tuple(np.concatenate([a,b]) for a,b in zip((x,z,y),k['rau']))
+    y=c.iso(c.gaussian_filter1d(c.H(x,z,1),1.5))-.3;dd,j=kt.query(np.c_[x,z]);y=np.where(dd<9,k['y'][j]-.3,y);y=c.iso(y);print('  torentul',len(x),y[[0,-1]]);k['rau']=tuple(np.concatenate([a,b]) for a,b in zip((x,z,y),k['rau']))
     pt=k.get('piatra')
     if pt:k['piatra']=lambda x,z:pt(x,z)*(kt.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x))>70) # lângă drum e pietriș, nu stâncă la zi
     c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
 c.scrie=scrie
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-22",neted=6,rau=("Le Bon Nant",5806))
+if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-22",neted=6,cota=cota,rau=("Le Bon Nant",5806))
