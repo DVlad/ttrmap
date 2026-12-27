@@ -23,7 +23,7 @@ import { calca, clamp, E0, expus, FAR, inLume, lerp, padure, punct, RAU, smooth 
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 for (const e of document.querySelectorAll<HTMLElement>("[data-t]")) e.textContent = String(reteta[e.dataset.t as "nume"]);
-if (reteta.id.startsWith("utmb-")) document.querySelector("#relief")!.textContent = "Mapterhorn, din modelele IGN (Franța, Licence Ouverte 2.0), swisstopo și Regione Autonoma Valle d’Aosta; departe, Copernicus GLO-30, © DLR/Airbus, ESA";
+if (/^(utmb|tds)-/.test(reteta.id)) document.querySelector("#relief")!.textContent = "Mapterhorn, din modelele IGN (Franța, Licence Ouverte 2.0), swisstopo și Regione Autonoma Valle d’Aosta; departe, Copernicus GLO-30, © DLR/Airbus, ESA";
 // În aplicația hărții, pagina stă într-un cadru peste hartă: îi spune unde ești și primește de la ea unde să te ducă.
 const gazda = parent !== window && new URLSearchParams(location.search).has("harta") ? parent : null, laGazda = (m: Record<string, unknown>) => gazda?.postMessage({ plimbare: reteta.id, ...m }, location.origin);
 const proba = (globalThis as { __proba?: boolean }).__proba === true; // la capturi: cadrele se cer din afară
