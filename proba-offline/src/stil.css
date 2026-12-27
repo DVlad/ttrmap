@@ -398,6 +398,8 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--cora
 .start-3d { display: grid; place-items: center; background: #15181c; color: #fff; cursor: grab; touch-action: none; white-space: nowrap; }
 .start-3d:active { cursor: grabbing; }
 .alege-start .semn-3d:not(.start-3d) { visibility: hidden; }
+/* Cât alegi un loc pe hartă, semnele nu stau peste locuri: la Omu, apăsarea ar deschide traseul în loc să pună capătul drumului. */
+.pune-punct .semn-3d { visibility: hidden; }
 .start { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
 .start b { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .start svg { width: 18px; height: 18px; flex: none; color: var(--atentie); }

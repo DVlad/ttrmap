@@ -36,6 +36,12 @@ try {
   await p.goto(acasa);
   await f("harti").click(); await f("descarca", "bucegi").click(); await (lat ? p.locator("#cautAcasa") : f("ruta")).waitFor({ timeout: 90000 }); await p.waitForFunction(() => window.harta?.getSource("plimbari"), null, { timeout: 60000 });
   await pas("de departe se vede semnul 3D", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 11 }), MIJLOC); await p.waitForTimeout(1500); await semn("Jepii Mici").waitFor(); await semn("Brâna Mare a Caraimanului").waitFor(); });
+  await pas("cât alegi destinația, semnele 3D nu stau în cale", async () => {
+    const loc = await semn("Jepii Mici").boundingBox(); await f(lat ? "planifica" : "ruta").click(); await f("capat", "la").waitFor(); sigur(!await semn("Jepii Mici").isVisible(), "semnul a rămas pe hartă");
+    if (lat) await apasa([loc.x - 60, loc.y + 60]); await apasa([loc.x + loc.width / 2, loc.y + loc.height / 2]); await p.waitForTimeout(700); sigur(!await f("plimba").count() && !await f("descarca3d").count(), "s-a deschis traseul 3D");
+    await pana(async () => !(await f("capat", "la").getAttribute("aria-label")).includes("Alege"), await f("capat", "la").getAttribute("aria-label"));
+    await f("inapoi").click(); await semn("Jepii Mici").waitFor(); await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 11 }), MIJLOC); await p.waitForTimeout(500);
+  });
   if (!lat) await pas("nedescărcată, plimbarea e doar un semn, iar fișa spune cât ocupă", async () => {
     sigur(await dungi() === "", await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === plimbari.length, "semnele nu spun că sunt de descărcat");
     await semn("Jepii Mici").click(); await f("descarca3d", "jepii-mici").waitFor(); sigur((await f("descarca3d").innerText()) === "Descarcă, 0,3 MB", await f("descarca3d").innerText()); await pana(async () => await dungi() === "jepii-mici", `pe hartă: ${await dungi()}`);
