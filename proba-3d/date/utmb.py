@@ -12,9 +12,14 @@ SECTIUNI={
 '04':(1,20988,24600,'Saint-Gervais','Bionnay'),'05':(1,24600,30487,'Bionnay','Les Contamines'),'06':(1,30487,34656,'Les Contamines','Notre-Dame de la Gorge'),
 '07':(1,34656,38879,'Notre-Dame de la Gorge','La Balme'),'08':(1,38879,44555,'La Balme','Croix du Bonhomme'),'09':(1,44555,49841,'Croix du Bonhomme','Les Chapieux'),
 '10':(1,49841,56375,'Les Chapieux','Les Mottets'),'11':(1,56375,60775,'Les Mottets','Col de la Seigne'),'12':(1,60775,66140,'Col de la Seigne','Rifugio Elisabetta'),
-'13':(1,66140,71935,'Rifugio Elisabetta','Arête du Mont Favre'),'14':(1,71935,76474,'Arête du Mont Favre','Maison Vieille'),'15':(1,76474,81077,'Maison Vieille','Courmayeur')}
-FILME={1:('https://youtu.be/Je8HgdFJs-k','Trail With Ben')}
+'13':(1,66140,71935,'Rifugio Elisabetta','Arête du Mont Favre'),'14':(1,71935,76474,'Arête du Mont Favre','Maison Vieille'),'15':(1,76474,81077,'Maison Vieille','Courmayeur'),
+# al doilea film; metrii pleacă iar de la 0, din piața bisericii din Courmayeur
+'16':(2,0,4319,'Courmayeur','Rifugio Bertone'),'17':(2,4319,11747,'Rifugio Bertone','Rifugio Bonatti'),'18':(2,11747,17022,'Rifugio Bonatti','Arnouvaz'),
+'19':(2,17022,21440,'Arnouvaz','Grand Col Ferret'),'20':(2,21440,25029,'Grand Col Ferret','La Peule'),'21':(2,25029,31045,'La Peule','La Fouly'),
+'22':(2,31045,38844,'La Fouly','Praz-de-Fort'),'23':(2,38844,44476,'Praz-de-Fort','Champex-Lac')}
+FILME={1:('https://youtu.be/Je8HgdFJs-k','Trail With Ben'),2:('https://youtu.be/P8sFOSV_bqQ','Trail With Ben')}
 SATELIT='/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/32/T/LR/2025/8/S2A_32TLR_20250808_1_L2A/TCI.tif'
+# de la secțiunea 16, bucata de sus a pozei e în dala vecină (aceeași zi): satelit-nord.vrt le lipește
 citeste=lambda n:json.load(open(f'{AICI}/utmb/{n}.json'))
 def linia(parte):
     L=citeste(f'linie-{parte}');d=[0.]
@@ -30,7 +35,7 @@ def cadrul(nr,m=.011):
 
 def sectiune(nr,neted=9,cota=None,rau=None,**ce):
     """`neted` = cât se netezește cota potecii (la 2 m pe pas); cota(s, y) = corecturi de cotă; rau = numele apei din OpenStreetMap desenată ca râu; restul merge la `scrie`."""
-    M.ORIGINE=mijlocul(nr);M.SATELIT=getattr(M,'SATELIT',None) or SATELIT
+    M.ORIGINE=mijlocul(nr);M.SATELIT=getattr(M,'SATELIT',None) or (SATELIT if nr<'16' else f'{AICI}/utmb/satelit-nord.vrt')
     import comun as c;np=c.np;parte,a,b,*_=SECTIUNI[nr];q=bucata_liniei(nr);KX,KY=c.KX,c.KY
     xz=lambda lon,lat:((lon-c.LON0)*KX,-(lat-c.LAT0)*KY)
     P=np.array([xz(*p) for p,_ in q]);i=np.r_[True,np.hypot(*np.diff(P,axis=0).T)>.5];P=P[i];d0=np.array([x for _,x in q])[i];d=c.dist(P);d=d-np.interp(0,d0,d);L=float(np.interp(b-a,d0,d))
