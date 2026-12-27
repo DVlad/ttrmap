@@ -56,7 +56,7 @@ def scrie(nume,**k):
     def piatra(x,z):
         """Lângă potecă piatra o pune rețeta; pereții defileului, prea abrupți ca să țină iarbă, sunt stâncă goală, deși în poză sunt în umbră."""
         x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float));q,i=pt.query(np.c_[x.ravel(),z.ravel()]);q=q.reshape(x.shape);s=(i*2.-40).reshape(x.shape);h=lambda a,b:c.H(x+a,z+b,1);panta=np.hypot(h(7,0)-h(-7,0),h(0,7)-h(0,-7))/14
-        return np.maximum(pi(x,z)*np.clip((q-14)/30,0,1),np.clip((panta-.85)/.3,0,1)*np.where((s>2400)&(s<3330),1,.6)*np.clip((q-6)/6,0,1))
+        return np.maximum(pi(x,z)*np.clip((q-14)/30,0,1),np.clip((panta-.85)/.3,0,1)*np.where((s>2400)&(s<3330),1,.6)*np.where((s>3000)&(s<3234),1,np.clip((q-6)/6,0,1)))
     k['piatra']=piatra;c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
 c.scrie=scrie
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-14",neted=5,cota=cota)
