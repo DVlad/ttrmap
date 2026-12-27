@@ -63,7 +63,7 @@ def scrie(nume,**k):
     for a,jos in zip(APE,(.4,.5,.4)):
         p=np.array([[float(v) for v in q.split(',')] for q in a.split(';')]);r.append(apa(np.c_[(6.75+p[:,0]/1e5-_mij[0])*c.KX,-(45.83+p[:,1]/1e5-_mij[1])*c.KY],jos,X,Z))
     k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3));kt=c.cKDTree(np.c_[X,Z]);C=c.C
-    # pe potecă și la un pas de ea nu crește nimic
-    c.C=lambda x,z:np.where(kt.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x))<2.4,0,C(x,z));c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
+    # pe potecă și pe lângă ea nu crește nimic: altfel crengile stau în față
+    c.C=lambda x,z:np.where(kt.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x))<3.8,0,C(x,z));c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
 c.scrie=scrie
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-24",neted=5,cota=cota)
