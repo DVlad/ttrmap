@@ -50,10 +50,10 @@ const BUCATI: Reteta["bucati"] = [
   { de: 3016, lat: 3.4, ...asfalt }, // drumul vechi, asfaltat
   { de: 3586, lat: 4, ...asfalt },
   { de: 4300, lat: 4.6, ...asfalt }, // strada de pe malul pârâului
-  { de: 4506, lat: 6.6, ...asfalt }, // strada mare
+  { de: 4513, lat: 6.6, ...asfalt }, // strada mare
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [[3016, 3588, 3.4, "asfalt"], [3586, 4302, 4, "asfalt"], [4300, 4507, 4.6, "asfalt"], [4505, 4518, 6.6, "asfalt"]];
+const DRUMURI: Reteta["drumuri"] = [[3016, 3588, 3.4, "asfalt"], [3586, 4302, 4, "asfalt"], [4300, 4514, 4.6, "asfalt"], [4513, 4518, 6.6, "asfalt"]];
 const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "Bellevue" }, { s: 76, nume: "Răscrucea de pe coamă" }, { s: 135, nume: "Traversarea fâneței" }, { s: 440, nume: "Printre mesteceni" }, { s: 590, nume: "Fâneața de jos" }, { s: 845, nume: "Intrarea în pădure" }, { s: 1285, nume: "Drumul de pădure" }, { s: 1755, nume: "Luminișul din Les Grands Bois" }, { s: 2075, nume: "Culoarul defrișat" }, { s: 2270, nume: "Torentul sec" }, { s: 2375, nume: "Drumul lat" }, { s: 2650, nume: "Les Lavouets" }, { s: 3016, nume: "Bellevarde" }, { s: 3478, nume: "Cotul mare" }, { s: 3590, nume: "Drumul spre sat" }, { s: 3930, nume: "La Tuilette" }, { s: 4180, nume: "Printre case" }, { s: 4300, nume: "Pe malul pârâului Nant Noir" }, { s: 4500, nume: "Les Houches" }];
 
 /** loc fără iarbă: [de la, până la, de la laterala, până la laterala, felul] */
@@ -121,7 +121,7 @@ const sectiunea: Reteta = {
   stalpi: [[4, pe(4, 3.6), [["Les Houches", "", 0], ["Col de Voza", "", 0.2], ["Col de Tricot", "", 3.14]], "lemn"], [76, pe(76, 2.6), [["Les Houches", "", -0.9], ["Col de Voza", "", 0]], "lemn"], [2646, pe(2646, -2.6), [["Les Houches", "", 0], ["Bellevue", "", 3.14]]]],
   arbori: ([[104, 6, 12], [112, 5, 13], [3222, -5, 14], [3230, -4.4, 12], [3420, 5, 9], [3428, 5.4, 10], [3436, 4.6, 9]] as const).map(([s, d, h]) => [s, pe(s, d), h]),
   codru: [[848, 1280, 1.8], [1284, 1750, 2], [1814, 2070, 1.8], [2122, 2262, 2], [2305, 2640, 2], [2872, 3010, 1.8], [4210, 4420, 1.2]],
-  fete: FETE, plante: PLANTE, radacini: [[868, 900, 10], [1650, 1740, 16], [1930, 1970, 8]],
+  fete: FETE, plante: PLANTE, faraArbori: [[-695.4, 378.4, 4]], radacini: [[868, 900, 10], [1650, 1740, 16], [1930, 1970, 8]],
   busteni: [[872, pe(872, 2.6), 14, 7, 0.14], [1700, pe(1700, 4), 70, 6, 0.14], [2268, pe(2268, 5), 80, 9, 0.16], [2294, pe(2294, 4), 20, 7, 0.12], [2300, pe(2300, -6), 70, 9, 0.16], [2306, pe(2306, 4.4), 75, 6, 0.2], [2330, pe(2330, 2.6), 6, 5, 0.14], [2972, pe(2972, 4), 30, 8, 0.12], [2990, pe(2990, -3), 40, 6, 0.1]], cioturi: [[1668, pe(1668, 3), 0.3, 0.5]],
   iarba: [
     [-40, 130, 0.45, 0.4, 0.15], [130, 430, 0.85, 0.5, 0.25], [430, 585, 0.95, 0.35, 0.3], [585, 845, 0.6, 0.45, 0.15], [845, 1284, 0.8, 0.05, 0.05], [1284, 1755, 0.6, 0.03, 0.03], [1755, 1812, 0.25, 0.02, 0], [1812, 2070, 0.7, 0.05, 0.05], [2070, 2125, 0.5, 0.1, 0.05], [2125, 2645, 0.6, 0.05, 0.05],
