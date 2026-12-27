@@ -34,6 +34,10 @@ export interface Reteta {
   pamantNegru?: [sus: number, jos: number];
   /** munte de șist: ce e alb în poza din satelit (`piatra`) e grohotiș de lespezi cenușii, nu calcar la zi; stâncile sunt stive de lespezi înclinate, iar poteca e de praf deschis */
   sist?: true;
+  /** aflorimente de șist, stâncă la zi în straturi crăpate, și blocuri mari de lângă ele: [s, laterala mijlocului, lungime de-a lungul potecii, lățime, cât iese din pământ, „bloc” = o piatră dintr-o bucată, cât de tare sunt aplecate straturile în plus] (`aflorimente.ts`) */
+  aflorimente?: [s: number, lateral: number, lung: number, lat: number, inalt: number, fel?: "strate" | "bloc", cade?: number][];
+  /** versanți de iarbă cu pietre răzlețe, pe care poza din satelit și panta îi fac de departe de grohotiș: [x, z, raza, cât (0–1)] */
+  pajisti?: [x: number, z: number, raza: number, cat: number][];
   /** tufe scunde de ienupăr și afin: [s, lateral, rază, înălțime] */
   tufe?: [s: number, lateral: number, raza: number, h: number][];
   /** stâlpii vopsiți de pe vârfuri și din șei: dungi negre cu alb, cu galben sau roșii cu alb; `momaie` = raza grămezii de lespezi de la bază */

@@ -202,6 +202,7 @@ export function blocuri(grup: THREE.Group): (x: number, z: number) => Cerere[] {
   };
 }
 
+const PAJISTI = (reteta.pajisti ?? []).map(([x, z, r, k]) => `${k.toFixed(2)} * smoothstep(${r.toFixed(1)}, ${(r * 0.55).toFixed(1)}, distance(vW.xz, vec2(${x.toFixed(1)}, ${z.toFixed(1)})) + (b.r - 0.5) * 60.0)`).join(" + ");
 /** Munții din jur, cu poza din satelit pe ei. Cei de departe se fac aici; cei mai apropiați vin pe fâșii, de la lucrător. */
 export async function zare(grup: THREE.Group): Promise<Cerere[]> {
   const poza = async (src: string, [px, pz, lx, lz]: [number, number, number, number]) => {
@@ -230,9 +231,10 @@ export async function zare(grup: THREE.Group): Promise<Cerere[]> {
         ${aproape ? "if (min(min(plin(vW.xz + vec2(5.0, 5.0)), plin(vW.xz + vec2(-5.0, 5.0))), min(plin(vW.xz + vec2(5.0, -5.0)), plin(vW.xz - 5.0))) > 0.5) discard;" : ""}
         vec3 nn = normalize(vN); vec4 a = texture2D(uZ, vW.xz * 0.021), b = texture2D(uZ, vW.xz * 0.0043);${SIST ? "\n        #define PIET(p) mix(texture2D(uZ, (p) * 0.047), texture2D(uZ, mat2(0.79, 0.61, -0.61, 0.79) * (p) * 0.036 + 0.2), smoothstep(0.4, 0.6, b.b * 0.6 + a.r * 0.4))\n       " : ""} diffuseColor.rgb *= 0.72 + 0.56 * (a.b * 0.6 + b.r * 0.4);
         ${aproape && CU_PIATRA ? "{ float alb = smoothstep(" + (SIST ? "0.17, 0.27, min(diffuseColor.g, diffuseColor.b * 1.35) + (a.b - 0.5) * 0.10 + (b.r - 0.5) * 0.08" : "0.17, 0.32, min(diffuseColor.g, diffuseColor.b * 1.35) + (a.b - 0.5) * 0.22 + (texture2D(uZ, vW.xz * 0.06).r - 0.5) * 0.3") + RAR + "); diffuseColor.rgb = mix(min(diffuseColor.rgb, " + CEL_MULT + "), " + (SIST ? "mix(vec3(0.13, 0.125, 0.115), vec3(0.36, 0.35, 0.325), PIET(vW.xz).a) * mix(0.4, 1.0, smoothstep(0.02, 0.25, PIET(vW.xz).g)) * (0.6 + 0.8 * a.b)" + ` * ${(LUMINA.piatra * 0.75).toFixed(2)}` : "stancaC(vW * 0.45, nn, uZ)") + ", alb); }" : ""}
+        ${PAJISTI ? `float pj = clamp(${PAJISTI}, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.150, 0.137, 0.050), vec3(0.235, 0.205, 0.088), b.r * 0.6 + a.r * 0.4) * (0.62 + 0.76 * a.b), pj);` : ""}
         ${SIST ? `{ // munții de șist: pajiște mai stinsă, cu pietre peste tot, mai multe pe pante, în fâșii la vale
           float sus = smoothstep(180.0, 380.0, vW.y + (b.r - 0.5) * 160.0); vec4 fs = texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.25) * 0.019), pt = mix(PIET(vW.xz), texture2D(uZ, vW.zx * 0.0137 + 0.1), smoothstep(250.0, 900.0, length(vViewPosition)) * 0.7), pd = texture2D(uZ, vW.zx * 0.0123 + 0.4);
-          float cat = sus * smoothstep(0.985, 0.80, nn.y) * smoothstep(0.30, 0.66, fs.r * 0.45 + pd.r * 0.55) * 1.15; float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.02, 0.98, 0.62) * 0.86, sus * 0.7);
+          float cat = sus * smoothstep(0.985, 0.80, nn.y) * smoothstep(0.30, 0.66, fs.r * 0.45 + pd.r * 0.55) * 1.15${PAJISTI ? " * (1.0 - 0.72 * pj)" : ""}; float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.02, 0.98, 0.62) * 0.86, sus * 0.7);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.10, 0.097, 0.088), vec3(0.34, 0.33, 0.305), pt.a) * mix(0.4, 1.0, smoothstep(0.02, 0.3, pt.g)) * ${(LUMINA.piatra * 0.62).toFixed(2)}, clamp(cat, 0.0, 0.85) * smoothstep(0.25, 0.5, pt.a * 0.5 + a.b * 0.5)); }` : ""}
         diffuseColor.rgb = mix(diffuseColor.rgb, (stancaC(vW * 0.16, nn, uZ) * 0.5 + stancaC(vW * 0.7, nn, uZ) * 0.25), smoothstep(0.70, 0.56, nn.y + (a.r - 0.5) * 0.35) * 0.75);
         { vec4 g = texture2D(uZ, vec2(vW.x + vW.z, vW.y * 0.35) * 0.0105), k = texture2D(uZ, vec2(vW.x - vW.z * 0.6, vW.y * ${(0.8 + 1.4 * LUMINA.straturi).toFixed(2)}) * 0.013 + 0.3); float ab = smoothstep(0.86, 0.66, nn.y);
