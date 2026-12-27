@@ -51,4 +51,6 @@ def scrie(nume,**k):
     kt=c.cKDTree(np.c_[k['X'],k['Z']]);C=c.C;c.C=lambda x,z:np.where(kt.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x))<2.6,0,C(x,z)) # pe potecă nu cresc copaci
     c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
 c.scrie=scrie
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-19",neted=6,cota=cota,rau=("Ruisseau du Dorinet",1700))
+if globals().get('HARTA') or __name__=='__main__':
+    utmb.sectiune("tds-19",neted=6,cota=cota,rau=("Ruisseau du Dorinet",1700))
+    if not globals().get('HARTA'):utmb.fara_inceput('tds-19',76) # sensul giratoriu; ce era înainte nu e în film

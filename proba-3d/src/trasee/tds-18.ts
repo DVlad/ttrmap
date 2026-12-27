@@ -83,9 +83,11 @@ const BUCATI: Reteta["bucati"] = [
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
 const DRUMURI: Reteta["drumuri"] = [[692, 1300, 3.4, "asfalt"], [1594, 1632, 3.8, "asfalt"], [2536, 2546, 4, "asfalt"], [2617, 2626, 4, "asfalt"], [3882, 4182, 5, "asfalt"], [4348, 4400, 3.4, "asfalt"], [4400, 4444, 6, "asfalt"], [4444, 4500, 2.6, "pavaj"], [4500, 4584, 4, "asfalt"], [4584, 4622, 6, "pavaj"], [4622, 4676, 4, "asfalt"], [4676, 4902, 6, "asfalt"], [4902, 4976, 3.6, "asfalt"], [4976, 4984, 5, "asfalt"], [5350, 5388, 5.5, "asfalt"], [5388, 5690, 6.5, "asfalt"]];
 const LOCURI: Reteta["locuri"] = [
-  { s: 0, nume: "Plan du Mont" }, { s: 60, nume: "Pe marginea pajiștii" }, { s: 200, nume: "Printre molizi" }, { s: 570, nume: "Coturile din pădure" }, { s: 692, nume: "Drumul îngust" }, { s: 900, nume: "Fânețele de deasupra văii" }, { s: 1298, nume: "Jgheabul de la cotitură" }, { s: 1390, nume: "Fâșia de pădure" }, { s: 1594, nume: "A doua cotitură" },
-  { s: 1640, nume: "Prin fânețe" }, { s: 1845, nume: "Poteca de pe coastă" }, { s: 2140, nume: "Casa de lemn" }, { s: 2345, nume: "Printre case" }, { s: 2546, nume: "Livada" }, { s: 2626, nume: "Ultimele case de sus" }, { s: 2765, nume: "Răscrucea din pajiște" }, { s: 2835, nume: "Pădurea de pe muchie" }, { s: 3400, nume: "Pârâul" }, { s: 3882, nume: "Șoseaua" },
-  { s: 4182, nume: "Poteca cu balustradă" }, { s: 4350, nume: "Primele case din Beaufort" }, { s: 4400, nume: "Strada mare" }, { s: 4446, nume: "Podul peste Doron" }, { s: 4500, nume: "Orașul vechi" }, { s: 4560, nume: "Biserica" }, { s: 4600, nume: "Piața bisericii" }, { s: 4750, nume: "Strada colegiului" }, { s: 4880, nume: "Hala mare" }, { s: 5000, nume: "Vadul" }, { s: 5064, nume: "Malul stâng al râului" }, { s: 5352, nume: "Podul de beton" }, { s: 5420, nume: "Piața mare" }, { s: 5540, nume: "Beaufort" },
+  { s: 0, nume: "Plan du Mont" }, { s: 60, nume: "Pe marginea pajiștii" }, { s: 200, nume: "Printre molizi" }, { s: 570, nume: "Coturile din pădure" }, { s: 692, nume: "Drumul îngust" }, { s: 900, nume: "Fânețele de deasupra văii" }, { s: 1298, nume: "Jgheabul de la cotitură" }, { s: 1390, nume: "Fâșia de pădure" },
+  { s: 1594, nume: "A doua cotitură" }, { s: 1640, nume: "Prin fânețe" }, { s: 1845, nume: "Poteca de pe coastă" }, { s: 2140, nume: "Casa de lemn" }, { s: 2345, nume: "Printre case" }, { s: 2546, nume: "Livada" }, { s: 2626, nume: "Ultimele case de sus" }, { s: 2765, nume: "Răscrucea din pajiște" },
+  { s: 2835, nume: "Pădurea de pe muchie" }, { s: 3400, nume: "Pârâul" }, { s: 3882, nume: "Șoseaua" }, { s: 4182, nume: "Poteca cu balustradă" }, { s: 4350, nume: "Primele case din Beaufort" }, { s: 4400, nume: "Strada mare" }, { s: 4446, nume: "Podul peste Doron" }, { s: 4500, nume: "Orașul vechi" },
+  { s: 4560, nume: "Biserica" }, { s: 4600, nume: "Piața bisericii" }, { s: 4750, nume: "Strada colegiului" }, { s: 4880, nume: "Hala mare" }, { s: 5000, nume: "Vadul" }, { s: 5064, nume: "Malul stâng al râului" }, { s: 5352, nume: "Podul de beton" }, { s: 5420, nume: "Piața mare" },
+  { s: 5546, nume: "Beaufort" },
 ];
 
 const STANCI: Reteta["stanci"] = camp([
@@ -137,7 +139,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Beaufort", verb: "Spre Beaufort", bucata: "De la Plan du Mont la Beaufort", capat: "Ai ajuns la Beaufort", rest: "Aici se termină secțiunea 18." },
     { nume: "Spre Plan du Mont", verb: "Spre Plan du Mont", bucata: "De la Beaufort la Plan du Mont", capat: "Ai ajuns la Plan du Mont", rest: "Aici începe secțiunea 18." },
   ],
-  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 5626, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: -120, larice: 0.03, tufeVerzi: true, inierbat: 0.6, ziduriInLung: true,
+  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 5546, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: -120, larice: 0.03, tufeVerzi: true, inierbat: 0.6, ziduriInLung: true,
   // Argentine, Doronul și Ruisseau de l'Enfer
   rauRupt: [3.4, 4.6, 0.7],
   vreme: { toamna: 0, nori: 0, senin: 1 }, pamantNegru: [0, -1040], pamantTon: [0.8, 0.72, 0.64],

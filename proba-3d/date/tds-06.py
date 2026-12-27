@@ -84,4 +84,6 @@ def scrie(nume,**k):
         x,z=np.broadcast_arrays(x,z);d,i=kt.query(np.c_[x.ravel(),z.ravel()]);w=np.clip((d-40)/60,0,1);return pi(x,z)*(np.interp(i*2.-40,t[:,0],t[:,1])*(1-w)+.6*w).reshape(x.shape)
     k['piatra']=piatra;k['taie']=lambda x,z,y:fund(x,z,y+c.E0)-c.E0;c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie;c.H=H
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-06",neted=6,cota=cota)
+if globals().get('HARTA') or __name__=='__main__':
+    utmb.sectiune("tds-06",neted=6,cota=cota)
+    if not globals().get('HARTA'):utmb.fara_inceput('tds-06',20) # linia venea din capătul secțiunii 5 și se întorcea

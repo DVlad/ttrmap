@@ -59,9 +59,10 @@ const BUCATI: Reteta["bucati"] = [
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
 const DRUMURI: Reteta["drumuri"] = [[3046, 3122, 5, "asfalt"], [3418, 3466, 5, "asfalt"]];
 const LOCURI: Reteta["locuri"] = [
-  { s: 0, nume: "Podul de sub Arpettes" }, { s: 116, nume: "Pajiștea cu măcriș" }, { s: 262, nume: "Urcușul prin iarbă" }, { s: 438, nume: "Marginea surpării" }, { s: 470, nume: "Poteca veche" }, { s: 598, nume: "Firul de apă" }, { s: 615, nume: "Cele două făgașe" }, { s: 875, nume: "Printre pietre" }, { s: 960, nume: "Pe buza văii" }, { s: 1200, nume: "Capătul lacului Verney" },
-  { s: 1340, nume: "Coasta de deasupra lacului" }, { s: 1930, nume: "Rostogolișul" }, { s: 2055, nume: "Printre lespezi" }, { s: 2135, nume: "Pe lângă zăpadă" }, { s: 2262, nume: "Vadul" }, { s: 2310, nume: "Urcușul prin smirdar" }, { s: 2512, nume: "Balconul de deasupra lacului" }, { s: 2598, nume: "Cazarma veche" }, { s: 2650, nume: "Drumul vechi, pietruit" }, { s: 2870, nume: "Parcarea de sus" },
-  { s: 3046, nume: "Casele din șa" }, { s: 3124, nume: "Balta din șa" }, { s: 3156, nume: "Petic de zăpadă" }, { s: 3204, nume: "Pajiștea din șa" }, { s: 3418, nume: "Petit-Saint-Bernard" },
+  { s: 0, nume: "Podul de sub Arpettes" }, { s: 116, nume: "Pajiștea cu măcriș" }, { s: 262, nume: "Urcușul prin iarbă" }, { s: 438, nume: "Marginea surpării" }, { s: 470, nume: "Poteca veche" }, { s: 598, nume: "Firul de apă" }, { s: 615, nume: "Cele două făgașe" }, { s: 875, nume: "Printre pietre" },
+  { s: 960, nume: "Pe buza văii" }, { s: 1200, nume: "Capătul lacului Verney" }, { s: 1340, nume: "Coasta de deasupra lacului" }, { s: 1930, nume: "Rostogolișul" }, { s: 2055, nume: "Printre lespezi" }, { s: 2135, nume: "Pe lângă zăpadă" }, { s: 2262, nume: "Vadul" }, { s: 2310, nume: "Urcușul prin smirdar" },
+  { s: 2512, nume: "Balconul de deasupra lacului" }, { s: 2598, nume: "Cazarma veche" }, { s: 2650, nume: "Drumul vechi, pietruit" }, { s: 2870, nume: "Parcarea de sus" }, { s: 3046, nume: "Casele din șa" }, { s: 3124, nume: "Balta din șa" }, { s: 3156, nume: "Petic de zăpadă" }, { s: 3204, nume: "Pajiștea din șa" },
+  { s: 3418, nume: "Petit-Saint-Bernard" }, { s: 3496, nume: "Petit-Saint-Bernard" },
 ];
 
 /** Stânca la zi: [metrul, la stânga (+) sau la dreapta (−) mersului, lungime, lățime, cât iese din pământ, felul, cât de deschisă e la „plan”] */
@@ -108,7 +109,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Petit-Saint-Bernard", verb: "Spre Petit-Saint-Bernard", bucata: "De la Lacul Verney la Petit-Saint-Bernard", capat: "Ai ajuns la Petit-Saint-Bernard", rest: "Aici se termină secțiunea 5." },
     { nume: "Spre Lacul Verney", verb: "Spre Lacul Verney", bucata: "De la Petit-Saint-Bernard la Lacul Verney", capat: "Ai ajuns la Lacul Verney", rest: "Aici începe secțiunea 5." },
   ],
-  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3516, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3496, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, sist: true, lespezi: 0.4, inierbat: 0.6, rauRupt: [2.6, 1.8, 1.8, 0.6],
   vreme: { toamna: 0, nori: 0, senin: 1, limbi: [430, 0.3] }, zapadaCurata: true,
   // în valea care iese din lac, pe coasta de deasupra lui, lângă potecă la metrul 2180, sub dealul cu smirdar, pe firul pârâului, sub balcon și peste potecă, în șa

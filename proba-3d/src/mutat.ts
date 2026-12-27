@@ -2,8 +2,8 @@
 // nu din capătul unui drum lateral; linia din `date/<id>.json` e scurtată la fel (`fara_inceput` în date/utmb.py). Câmpurile în metrii scenei rămân cum sunt.
 import type { Reteta } from "./reteta";
 
-const DE_LA_PANA_LA = ["periculoase", "lanturi", "drumuri", "curti", "linii", "imprejmuiri", "punti", "felinare", "codru", "sus", "fete", "plante", "radacini", "scari", "trepte", "iarba", "pereti", "hauri", "pasaje"] as const;
-const IN_LOC = ["stanci", "stalpi", "marcaje", "arbori", "cioturi", "busteni", "tufe", "aflorimente", "fiare", "casePuse"] as const;
+const DE_LA_PANA_LA = ["periculoase", "lanturi", "drumuri", "curti", "linii", "imprejmuiri", "punti", "felinare", "codru", "sus", "fete", "plante", "radacini", "scari", "trepte", "iarba", "pereti", "hauri", "pasaje", "dale"] as const;
+const IN_LOC = ["stanci", "stalpi", "marcaje", "arbori", "cioturi", "busteni", "tufe", "aflorimente", "fiare", "casePuse", "momai", "piloni", "turnuri", "jaloane", "colibe", "balti", "tablite", "panouri", "cruci", "harti", "avize", "oratorii"] as const;
 
 export function mutat(r: Reteta, d: number): Reteta {
   const o = { ...r } as Record<string, unknown>, lista = (c: string) => o[c] as unknown[][] | undefined;

@@ -1,6 +1,7 @@
 // TDS, secțiunea 9: Séez – Bourg-Saint-Maurice. Metrii sunt de la Les Rives (s = 0), punctul comun cu secțiunea 8. Secunda din film ↔ metrul vine din repere: dale, stâlpii de înaltă tensiune, pasarela, pavilionul, podul verde, skateparkul, zidul gării.
 // Filmul nu trece pe primii 561 m (podul de șosea, sensul giratoriu, Rue des Gentianes): acolo e doar legătura până la dale, pusă după harta și poza IGN. Vezi date/tds-09.py.
 // Lateralul e în metri de la mijlocul potecii: + la stânga mersului, − la dreapta, peste tot (`sus`).
+import { mutat } from "../mutat";
 import type { Reteta } from "../reteta";
 
 /** [secunda din film, metrul din potecă] */
@@ -95,8 +96,9 @@ const VAZUTE: Record<number, Casa> = {
 };
 const CASE_ALTFEL: Reteta["caseAltfel"] = Array.from({ length: CASE.length / 2 }, (_, i): [number, Casa] => [i, { pereti: PERETI[CASE[2 * i] as "l"], acoperis: ACOPERIS[CASE[2 * i + 1] as "s"], ...VAZUTE[i] }]);
 const LOCURI: Reteta["locuri"] = [
-  { s: 0, nume: "Les Rives" }, { s: 40, nume: "Podul de șosea peste Reclus" }, { s: 175, nume: "Rue des Gentianes" }, { s: 562, nume: "Chemin des Dalles" }, { s: 790, nume: "Pista de lângă șosea" }, { s: 1046, nume: "Pe lângă stația electrică" }, { s: 1361, nume: "Les Glières" }, { s: 1480, nume: "Pasarela peste Reclus" }, { s: 1572, nume: "Pinetul" }, { s: 1788, nume: "Parc des Marais" },
-  { s: 2045, nume: "Pavilionul de lemn" }, { s: 2160, nume: "Stadionul" }, { s: 2245, nume: "Pădurea de pe malul apei" }, { s: 2330, nume: "Câmpul" }, { s: 2464, nume: "Pista de lângă lac" }, { s: 2664, nume: "Podul verde peste Versoyen" }, { s: 2720, nume: "Parcul" }, { s: 2930, nume: "Skateparkul" }, { s: 3064, nume: "Sub zidul gării" }, { s: 3205, nume: "Place de la Gare" }, { s: 3410, nume: "Spre piață" }, { s: 3500, nume: "Bourg-Saint-Maurice" },
+  { s: 560, nume: "Chemin des Dalles" }, { s: 790, nume: "Pista de lângă șosea" }, { s: 1046, nume: "Pe lângă stația electrică" }, { s: 1361, nume: "Les Glières" }, { s: 1480, nume: "Pasarela peste Reclus" }, { s: 1572, nume: "Pinetul" }, { s: 1788, nume: "Parc des Marais" }, { s: 2045, nume: "Pavilionul de lemn" },
+  { s: 2160, nume: "Stadionul" }, { s: 2245, nume: "Pădurea de pe malul apei" }, { s: 2330, nume: "Câmpul" }, { s: 2464, nume: "Pista de lângă lac" }, { s: 2664, nume: "Podul verde peste Versoyen" }, { s: 2720, nume: "Parcul" }, { s: 2930, nume: "Skateparkul" }, { s: 3064, nume: "Sub zidul gării" },
+  { s: 3205, nume: "Place de la Gare" }, { s: 3410, nume: "Spre piață" }, { s: 3500, nume: "Bourg-Saint-Maurice" },
 ];
 /** Tufele de foioase de pe margini: [de la, până la, câte la 10 m, lateral de la, până la, înălțimea]; locul fiecăreia iese din numărul ei. */
 const DESIS: [number, number, number, number, number, number][] = [
@@ -117,7 +119,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Bourg-Saint-Maurice", verb: "Spre Bourg-Saint-Maurice", bucata: "De la Séez la Bourg-Saint-Maurice", capat: "Ai ajuns la Bourg-Saint-Maurice", rest: "Aici se termină secțiunea 9." },
     { nume: "Spre Séez", verb: "Spre Séez", bucata: "De la Bourg-Saint-Maurice la Séez", capat: "Ai ajuns la Séez", rest: "Aici începe secțiunea 9." },
   ],
-  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3520, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, inierbat: 0.3, jnepeni: 130, tufeVerzi: true, ziduriInLung: true,
+  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 2960, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, inierbat: 0.3, jnepeni: 130, tufeVerzi: true, ziduriInLung: true,
   vreme: { toamna: 0, nori: 0, senin: 1 }, rauRupt: [3.4, 3.4, 3.4, 8.5],
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.8, privireHau: 0, ceata: 0.00005, deJos: 0x74804e, padure: 1.25 }, pamantTon: [0.84, 0.92, 1.02],
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, sosele: SOSELE, lacuri: LACURI, tufe: TUFE, caseAltfel: CASE_ALTFEL,
@@ -134,4 +136,5 @@ const sectiunea: Reteta = {
   fete: [[1572, 1692, -14, 14, "iarba", 0.35], [1722, 1784, -12, 12, "iarba", 0.8], [2240, 2330, -12, 12, "iarba", 0.9], [2036, 2100, -12, 6, "pamant", 0.35], [2456, 3010, -14, 14, "iarba", 0.9]],
   iarba: [[-40, 32, 0.5, 0.1, 0.1], [32, 556, 0.3, 0.05, 0], [556, 786, 0.85, 0.2, 0.2], [786, 1046, 0.7, 0.1, 0.15], [1046, 1364, 0.45, 0.05, 0.05], [1364, 1520, 0.6, 0.1, 0.1], [1520, 1572, 0.8, 0.15, 0.2], [1572, 1692, 0.3, 0, 0], [1692, 1784, 0.6, 0.05, 0.05], [1784, 2040, 0.35, 0.05, 0.02], [2040, 2160, 0.3, 0.05, 0], [2160, 2330, 0.4, 0.05, 0.05], [2330, 2456, 0.4, 0.1, 0.05], [2456, 2720, 0.35, 0.05, 0.02], [2720, 3018, 0.28, 0.02, 0], [3018, 3600, 0.15, 0, 0]],
 };
-export default sectiunea;
+// linia pleacă cu 560 m mai încolo (`fara_inceput` în date/tds-09.py); metrii de mai sus sunt cei dinainte
+export default mutat(sectiunea, 560);

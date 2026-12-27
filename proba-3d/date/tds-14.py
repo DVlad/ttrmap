@@ -1,23 +1,23 @@
 """TDS, secțiunea 14: Col de la Sauce – La Gittaz. Ce e la fel la toate e în utmb.py.
 Linia comună e cea din film până în lunca de la La Gittaz (serpentinele, vadul, brâul tăiat în peretele defileului se văd în poza aeriană IGN și se potrivesc cu altitudinile din film). De la metrul 4170 tăia drept prin pajiște și peste râu: CAPAT e poteca din poza aeriană, cu puntea de peste râu, drumul de pietriș, parcarea și urcușul printre case, ca la sfârșitul primului film și începutul celui de-al doilea.
-Punctul de la s = 0 și capătul sunt cele comune; capătul comun e la vreo 17 m la sud de poteca adevărată.
+Punctul de la s = 0 e cel comun; la capăt linia intră lin în începutul secțiunii 15.
 Curg cinci ape, scrise una după alta (`rauRupt` în rețetă le desparte): torentul Gittaz până în defileu și de acolo în jos, Ruisseau des Cavets și cei doi torenți care coboară de sub Roches Merles."""
 import math
 import utmb
 _mij=utmb.mijlocul('tds-14');ORIGINE=_mij;SATELIT=utmb.SATELIT
 _poza=lambda lon,lat,dlon,dlat,w,h,q:[(lon+x/w*dlon,lat-y/h*dlat) for x,y in q]
 # după poza aeriană: lunca, apoi râul, drumul și casele
-CAPAT=_poza(6.6735,45.7225,.0115,.006,1338,1000,[(800,322),(740,290),(690,262),(640,246),(560,228),(500,232)])+_poza(6.673,45.7255,.006,.005,1118,1335,[(800,1168),(715,1140),(660,1130),(550,1138),(440,1152),(372,1148),(346,1122),(318,1054),(298,1043),(262,1020),(246,1000),(248,960),(255,925),(253,872),(238,845),(222,815),(224,785),(236,764),(258,750),(275,738),(281,715),(283,688),(294,670),(322,662),(368,652),(412,643)])
+CAPAT=_poza(6.6735,45.7225,.0115,.006,1338,1000,[(800,322),(740,290),(690,262),(640,246),(560,228),(500,232)])+_poza(6.673,45.7255,.006,.005,1118,1335,[(800,1168),(715,1140),(660,1130),(550,1138),(440,1152),(372,1148),(346,1122),(318,1054),(298,1043),(262,1020),(246,1000),(248,960),(255,925),(253,872),(238,845),(222,815),(224,785),(236,764),(258,750),(275,738),(281,715),(283,688),(294,670),(322,662)])+[(6.6750026, 45.7231046), (6.6751183, 45.7231755)]
 _veche=utmb.bucata_liniei;_a=utmb.SECTIUNI['tds-14'][1]
 def _noua():
-    v=_veche('tds-14');L=utmb.SECTIUNI['tds-14'][2]-_a;k=[p for p,_ in v];m=[x for _,x in v];cap=(float(utmb_np.interp(L,m,[p[0] for p in k])),float(utmb_np.interp(L,m,[p[1] for p in k])))
+    v=_veche('tds-14');L=utmb.SECTIUNI['tds-14'][2]-_a;k=[p for p,_ in v];m=[x for _,x in v];cap=(6.6752751, 45.7232699) # începutul secțiunii 15, pe care linia intră lin
     q=[(tuple(p),x) for p,x in v if x<4165];d=q[-1][1];p0=q[-1][0]
     def pune(p):
         nonlocal d,p0;d+=math.hypot((p[0]-p0[0])*utmb.KX0,(p[1]-p0[1])*utmb.KY0);p0=p;q.append((tuple(p),d))
     for p in CAPAT+[cap]:pune(p)
     l=d
     for p,x in v:
-        if x>L+3:pune(p)
+        if x>L+12:pune(p)
     return q,l
 import numpy as utmb_np
 _linia,_L=_noua();_l=list(utmb.SECTIUNI['tds-14']);print('linia comună',_l[2]-_l[1],'m, acum',round(_L,1));_l[2]=_l[1]+_L;utmb.SECTIUNI['tds-14']=tuple(_l)

@@ -74,4 +74,6 @@ def verde(*a):
 def scrie(nume,**k):
     k['rau']=ape(k['X'],k['Z']);c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-18",neted=5,cota=cota)
+if globals().get('HARTA') or __name__=='__main__':
+    utmb.sectiune("tds-18",neted=5,cota=cota)
+    if not globals().get('HARTA'):utmb.fara_sfarsit('tds-18',5546) # sensul giratoriu; restul nu e în film

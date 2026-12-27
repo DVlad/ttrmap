@@ -1,5 +1,6 @@
 // TDS, secțiunea 19: Beaufort – Hauteluce. Metrii sunt de la Beaufort (s = 0). Linia diferă de cea comună în Beaufort (vezi date/tds-19.py), deci metrii sunt ai liniei de aici: 6510 m.
 // Aici laterala se scrie după mers: + la stânga, − la dreapta; `pe` o întoarce cum o cere motorul (+ spre munte).
+import { mutat } from "../mutat";
 import type { Reteta } from "../reteta";
 
 /** [secunda din film, metrul din potecă], prinse de repere: sensuri giratorii, case, poduri, serpentine, răscruci. Primii 60 m nu sunt în film. */
@@ -121,8 +122,10 @@ const CASE: Reteta["caseAltfel"] = [
 const CASE_PUSE: Reteta["casePuse"] = [[664, pe(664, 13), 20, 9, 1, "gri"]];
 
 const LOCURI: Reteta["locuri"] = [
-  { s: 0, nume: "Beaufort" }, { s: 285, nume: "Rue des Champs" }, { s: 500, nume: "Terenurile de tenis" }, { s: 545, nume: "Pe marginea pajiștii" }, { s: 692, nume: "Urcușul prin pădure" }, { s: 800, nume: "Domelin" }, { s: 1240, nume: "Drumul uzinei electrice" }, { s: 1676, nume: "Podul peste Dorinet" }, { s: 1700, nume: "Poteca prin pădure" }, { s: 1909, nume: "Prima serpentină" }, { s: 2129, nume: "A doua serpentină" },
-  { s: 2464, nume: "Les Fermes Brûlées" }, { s: 2606, nume: "Scurtăturile de la Les Vanches" }, { s: 2830, nume: "Pădurea de fag" }, { s: 3410, nume: "Cotul din pădure" }, { s: 3498, nume: "Sub stâncă" }, { s: 3535, nume: "Pe coasta împădurită" }, { s: 4030, nume: "Marginea fânețelor" }, { s: 4410, nume: "Les Côtes" }, { s: 4513, nume: "Puntea de lemn" }, { s: 4826, nume: "Les Maisons" }, { s: 5100, nume: "Le Praz" }, { s: 5395, nume: "Drumul spre Hauteluce" }, { s: 5625, nume: "Le Chozal" }, { s: 6005, nume: "Drumul de deasupra satului" }, { s: 6272, nume: "Poteca prin pajiște" }, { s: 6400, nume: "Hauteluce" },
+  { s: 76, nume: "Beaufort" }, { s: 285, nume: "Rue des Champs" }, { s: 500, nume: "Terenurile de tenis" }, { s: 545, nume: "Pe marginea pajiștii" }, { s: 692, nume: "Urcușul prin pădure" }, { s: 800, nume: "Domelin" }, { s: 1240, nume: "Drumul uzinei electrice" }, { s: 1676, nume: "Podul peste Dorinet" },
+  { s: 1700, nume: "Poteca prin pădure" }, { s: 1909, nume: "Prima serpentină" }, { s: 2129, nume: "A doua serpentină" }, { s: 2464, nume: "Les Fermes Brûlées" }, { s: 2606, nume: "Scurtăturile de la Les Vanches" }, { s: 2830, nume: "Pădurea de fag" }, { s: 3410, nume: "Cotul din pădure" }, { s: 3498, nume: "Sub stâncă" },
+  { s: 3535, nume: "Pe coasta împădurită" }, { s: 4030, nume: "Marginea fânețelor" }, { s: 4410, nume: "Les Côtes" }, { s: 4513, nume: "Puntea de lemn" }, { s: 4826, nume: "Les Maisons" }, { s: 5100, nume: "Le Praz" }, { s: 5395, nume: "Drumul spre Hauteluce" }, { s: 5625, nume: "Le Chozal" },
+  { s: 6005, nume: "Drumul de deasupra satului" }, { s: 6272, nume: "Poteca prin pajiște" }, { s: 6400, nume: "Hauteluce" },
 ];
 /** stâncile de lângă potecă, din film: [s, laterala piciorului, cota buzei, cât iese buza] */
 const ZIDURI: Reteta["ziduri"] = ([
@@ -147,11 +150,12 @@ const sectiunea: Reteta = {
     { nume: "Spre Hauteluce", verb: "Spre Hauteluce", bucata: "De la Beaufort la Hauteluce", capat: "Ai ajuns la Hauteluce", rest: "Aici se termină secțiunea 19." },
     { nume: "Spre Beaufort", verb: "Spre Beaufort", bucata: "De la Hauteluce la Beaufort", capat: "Ai ajuns la Beaufort", rest: "Aici începe secțiunea 19." },
   ],
-  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6507, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130, ziduriInLung: true, inierbat: 0.5, pamantNegru: [-430, -1190], pamantTon: [0.9, 0.96, 1],
+  video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6431, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130, ziduriInLung: true, inierbat: 0.5, pamantNegru: [-430, -1190], pamantTon: [0.9, 0.96, 1],
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.25 }, vreme: { toamna: 0, nori: 0, senin: 0.2 },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, punti: PUNTI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, caseAltfel: CASE, casePuse: CASE_PUSE, ziduri: ZIDURI, aflorimente: AFLORIMENTE,
   felinare: [[84, 232, 37, 5], [5790, 6000, 52, 3.4]],
   lanturi: [], periculoase: PERICULOASE, hauri: [[3490, 3530, 1.1, 9, 1.6, 0.35, "brau"]], stanci: [], marcaje: [], stalpi: [[486, pe(486, -2.6), [["Hauteluce", "", 0]]], [2470, pe(2470, 3), [["Hauteluce", "", 0], ["Beaufort", "", 3.1]]]], pereti: [], arbori: [], codru: [], sus: SUS,
   fete: FETE, plante: [[1700, 1760, "feriga", 0.4, 1, 4], [3680, 3730, "feriga", 0.3, 1, 4]], fiare: [], scari: [], busteni: [[3064, pe(3064, -1.6), 8, 7, 0.16], [3190, pe(3190, -3), 10, 8, 0.18]], cioturi: [[1846, pe(1846, -1.5), 0.3, 0.5]], radacini: [[1745, 1790, 10], [2606, 2616, 6], [2912, 2960, 16], [3600, 3625, 6]], iarba: IARBA,
 };
-export default sectiunea;
+// linia pleacă cu 76 m mai încolo (`fara_inceput` în date/tds-19.py); metrii de mai sus sunt cei dinainte
+export default mutat(sectiunea, 76);

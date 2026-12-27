@@ -52,4 +52,6 @@ def verde(*a):
     return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
 def scrie(nume,**k):c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-08",neted=6,cota=cota,rau=("Le Reclus",1970))
+if globals().get('HARTA') or __name__=='__main__':
+    utmb.sectiune("tds-08",neted=6,cota=cota,rau=("Le Reclus",1970))
+    if not globals().get('HARTA'):utmb.fara_sfarsit('tds-08',3222) # de aici filmul o ia pe Chemin des Dalles, secțiunea 9

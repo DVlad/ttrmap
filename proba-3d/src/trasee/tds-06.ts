@@ -1,5 +1,6 @@
 // TDS, secțiunea 6: Petit-Saint-Bernard – Cantine Sainte-Barbe. Metrii sunt de la casele din șa (s = 0). Secunda din film ↔ metrul vine din altitudinea scrisă pe imagine și din repere: case, iaz, vad, parcare, pod, stâlpi.
 // Aici laterala se scrie după mers: + la stânga, − la dreapta; `pe` o întoarce cum o cere motorul.
+import { mutat } from "../mutat";
 import type { Reteta, Stanca } from "../reteta";
 
 /** [secunda din film, metrul din potecă] */
@@ -66,9 +67,10 @@ const BUCATI: Reteta["bucati"] = [
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul, laterala mijlocului] */
 const DRUMURI: Reteta["drumuri"] = [[-40, -6, 7, "asfalt"], [1454, 1493, 2.4, "asfalt", pe(1470, 0.2)], [2030, 2057, 3.8, "pavaj"]];
 const LOCURI: Reteta["locuri"] = [
-  { s: 0, nume: "Petit-Saint-Bernard" }, { s: 66, nume: "Drumul cu două făgașe" }, { s: 126, nume: "Coborâșul prin iarbă" }, { s: 246, nume: "Drumul roman" }, { s: 450, nume: "Iazul" }, { s: 658, nume: "Răscrucea din șes" }, { s: 790, nume: "Vadul" }, { s: 960, nume: "Deasupra lacului" }, { s: 1040, nume: "Vechiul ospiciu" },
-  { s: 1108, nume: "Firul din pajiște" }, { s: 1150, nume: "Printre stânci" }, { s: 1234, nume: "Coborâșul în cot" }, { s: 1304, nume: "Pe malul torentului" }, { s: 1430, nume: "Podul de pășune" }, { s: 1456, nume: "Pe marginea șoselei" }, { s: 1505, nume: "Drumul vechi" }, { s: 1600, nume: "Sub zidul șoselei" }, { s: 1876, nume: "Pârâiașul" }, { s: 1890, nume: "Drept prin pășune" },
-  { s: 2030, nume: "Podul de piatră" }, { s: 2070, nume: "Drumul de pietriș de pe coastă" }, { s: 2780, nume: "Sub stâlpul electric" }, { s: 2996, nume: "Pârâul Bouliu" }, { s: 3200, nume: "Malul de stâncă" }, { s: 3234, nume: "Cantine Sainte-Barbe" },
+  { s: 20, nume: "Petit-Saint-Bernard" }, { s: 66, nume: "Drumul cu două făgașe" }, { s: 126, nume: "Coborâșul prin iarbă" }, { s: 246, nume: "Drumul roman" }, { s: 450, nume: "Iazul" }, { s: 658, nume: "Răscrucea din șes" }, { s: 790, nume: "Vadul" }, { s: 960, nume: "Deasupra lacului" },
+  { s: 1040, nume: "Vechiul ospiciu" }, { s: 1108, nume: "Firul din pajiște" }, { s: 1150, nume: "Printre stânci" }, { s: 1234, nume: "Coborâșul în cot" }, { s: 1304, nume: "Pe malul torentului" }, { s: 1430, nume: "Podul de pășune" }, { s: 1456, nume: "Pe marginea șoselei" }, { s: 1505, nume: "Drumul vechi" },
+  { s: 1600, nume: "Sub zidul șoselei" }, { s: 1876, nume: "Pârâiașul" }, { s: 1890, nume: "Drept prin pășune" }, { s: 2030, nume: "Podul de piatră" }, { s: 2070, nume: "Drumul de pietriș de pe coastă" }, { s: 2780, nume: "Sub stâlpul electric" }, { s: 2996, nume: "Pârâul Bouliu" }, { s: 3200, nume: "Malul de stâncă" },
+  { s: 3234, nume: "Cantine Sainte-Barbe" },
 ];
 
 /** Stânca la zi: [metrul, la stânga (+) sau la dreapta (−) mersului, lungime, lățime, cât iese din pământ, felul, cât de deschisă e la „plan”] */
@@ -126,7 +128,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Cantine Sainte-Barbe", verb: "Spre Cantine Sainte-Barbe", bucata: "De la Petit-Saint-Bernard la Cantine Sainte-Barbe", capat: "Ai ajuns la Cantine Sainte-Barbe", rest: "Aici se termină secțiunea 6." },
     { nume: "Spre Petit-Saint-Bernard", verb: "Spre Petit-Saint-Bernard", bucata: "De la Cantine Sainte-Barbe la Petit-Saint-Bernard", capat: "Ai ajuns la Petit-Saint-Bernard", rest: "Aici începe secțiunea 6." },
   ],
-  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3236, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3216, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, sist: true, lespezi: 0.4, inierbat: 0.6, rauRupt: [0.9, 1.5, 1.9, 0.3, 0.25, 0.5],
   vreme: { toamna: 0, nori: 0, senin: 1, limbi: [430, 0.3] }, zapadaCurata: true,
   lumina: { piatra: 0.98, straturi: 0.6, pietris: 1.35, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantTon: [0.68, 0.69, 0.69],
@@ -159,4 +161,5 @@ const sectiunea: Reteta = {
   plante: PLANTE, fete: FETE,
   iarba: [[-40, 62, 0.2, 0.2, 0], [62, 240, 0.42, 0.35, 0.1], [240, 640, 0.35, 0.4, 0.06], [640, 940, 0.3, 0.35, 0.05], [940, 1030, 0.45, 0.3, 0.05], [1030, 1076, 0.2, 0.1, 0], [1076, 1240, 0.42, 0.4, 0.12], [1240, 1360, 0.7, 0.45, 0.85], [1360, 1452, 0.5, 0.5, 0.3], [1452, 1500, 0.35, 0.3, 0.05], [1500, 1600, 0.4, 0.45, 0.1], [1600, 1880, 0.32, 0.35, 0.06], [1880, 2010, 0.3, 0.5, 0.05], [2010, 2060, 0.25, 0.2, 0], [2060, 2240, 0.5, 0.4, 0.1], [2240, 3000, 0.38, 0.4, 0.06], [3000, 3280, 0.5, 0.5, 0.12]],
 };
-export default sectiunea;
+// linia pleacă cu 20 m mai încolo (`fara_inceput` în date/tds-06.py); metrii de mai sus sunt cei dinainte
+export default mutat(sectiunea, 20);

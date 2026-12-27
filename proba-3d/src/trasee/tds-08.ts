@@ -62,9 +62,10 @@ const BUCATI: Reteta["bucati"] = [
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
 const DRUMURI: Reteta["drumuri"] = [[-40, -16, 6, "asfalt"], [70, 270, 4, "asfalt"], [428, 461, 4, "asfalt"], [2468, 2700, 3.4, "asfalt"], [2700, 2888, 4.6, "asfalt"], [2888, 2952, 2.6, "pavaj"], [2952, 3006, 3, "pavaj"], [3006, 3016, 4, "asfalt"], [3016, 3128, 3.6, "asfalt"], [3128, 3190, 1.9, "asfalt"], [3190, 3823, 4.6, "asfalt"]];
 const LOCURI: Reteta["locuri"] = [
-  { s: 0, nume: "Saint-Germain" }, { s: 45, nume: "Moara veche" }, { s: 72, nume: "Șoseaua din sat" }, { s: 270, nume: "Scurtătura prin iarbă" }, { s: 430, nume: "Cotul șoselei" }, { s: 465, nume: "Coasta de iarbă" }, { s: 706, nume: "Mestecenii" }, { s: 795, nume: "Serpentinele din pădure" }, { s: 1030, nume: "Prin pădure" },
-  { s: 1180, nume: "Sub malul de pământ" }, { s: 1300, nume: "Grohotișul negru" }, { s: 1425, nume: "Stânca sfărâmată" }, { s: 1486, nume: "Văiuga" }, { s: 1645, nume: "Lespezile de șist" }, { s: 1690, nume: "Belvederea din cot" }, { s: 1725, nume: "Drumul pietros" }, { s: 1890, nume: "Podul peste Reclus" }, { s: 1916, nume: "Poiana cu masă" }, { s: 2124, nume: "Printre fânețe" },
-  { s: 2200, nume: "Hangarul cu utilaje" }, { s: 2385, nume: "Grajdul de lemn" }, { s: 2470, nume: "Primele case din Séez" }, { s: 2766, nume: "Strada veche" }, { s: 2818, nume: "Copacul din răscruce" }, { s: 2886, nume: "Primăria" }, { s: 2952, nume: "Piața din Séez" }, { s: 3018, nume: "Strada tăbăcarilor" }, { s: 3130, nume: "Aleea spre câmp" }, { s: 3216, nume: "Începutul potecii cu dale" }, { s: 3240, nume: "Strada spre râu" }, { s: 3700, nume: "Sensul giratoriu" }, { s: 3778, nume: "Séez" },
+  { s: 0, nume: "Saint-Germain" }, { s: 45, nume: "Moara veche" }, { s: 72, nume: "Șoseaua din sat" }, { s: 270, nume: "Scurtătura prin iarbă" }, { s: 430, nume: "Cotul șoselei" }, { s: 465, nume: "Coasta de iarbă" }, { s: 706, nume: "Mestecenii" }, { s: 795, nume: "Serpentinele din pădure" },
+  { s: 1030, nume: "Prin pădure" }, { s: 1180, nume: "Sub malul de pământ" }, { s: 1300, nume: "Grohotișul negru" }, { s: 1425, nume: "Stânca sfărâmată" }, { s: 1486, nume: "Văiuga" }, { s: 1645, nume: "Lespezile de șist" }, { s: 1690, nume: "Belvederea din cot" }, { s: 1725, nume: "Drumul pietros" },
+  { s: 1890, nume: "Podul peste Reclus" }, { s: 1916, nume: "Poiana cu masă" }, { s: 2124, nume: "Printre fânețe" }, { s: 2200, nume: "Hangarul cu utilaje" }, { s: 2385, nume: "Grajdul de lemn" }, { s: 2470, nume: "Primele case din Séez" }, { s: 2766, nume: "Strada veche" }, { s: 2818, nume: "Copacul din răscruce" },
+  { s: 2886, nume: "Primăria" }, { s: 2952, nume: "Piața din Séez" }, { s: 3018, nume: "Strada tăbăcarilor" }, { s: 3130, nume: "Aleea spre câmp" }, { s: 3222, nume: "Séez" },
 ];
 
 /** Stânca la zi: [metrul, la stânga (+) sau la dreapta (−) mersului, lungime, lățime, cât iese din pământ, felul, cât de deschisă e la „plan”] */
@@ -112,7 +113,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Séez", verb: "Spre Séez", bucata: "De la Saint-Germain la Séez", capat: "Ai ajuns la Séez", rest: "Aici se termină secțiunea 8." },
     { nume: "Spre Saint-Germain", verb: "Spre Saint-Germain", bucata: "De la Séez la Saint-Germain", capat: "Ai ajuns la Saint-Germain", rest: "Aici începe secțiunea 8." },
   ],
-  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3783, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 3222, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, sist: true, lespezi: 0.45, inierbat: 0.6, rauLat: 1.2,
   vreme: { toamna: 0, nori: 0, senin: 1 },
   lumina: { piatra: 0.95, straturi: 0.6, pietris: 0.75, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.25 }, pamantTon: [0.6, 0.59, 0.55],

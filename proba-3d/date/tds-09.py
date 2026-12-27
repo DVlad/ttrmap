@@ -126,4 +126,6 @@ def cota(s,y):
     y=y.copy()
     for a,b in PODURI:i=(s>a)&(s<b);y[i]=np.interp(s[i],[a,b],np.interp([a,b],s,y))
     return y
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune('tds-09',neted=4,cota=cota)
+if globals().get('HARTA') or __name__=='__main__':
+    utmb.sectiune('tds-09',neted=4,cota=cota)
+    if not globals().get('HARTA'):utmb.fara_inceput('tds-09',560) # primii 560 m erau strada secțiunii 8, făcută înapoi
