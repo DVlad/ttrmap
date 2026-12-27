@@ -12,7 +12,7 @@ const semn = (s: number) => SUS.find(([a, b]) => s >= a && s <= b)![2], pe = (s:
 /** sorți care ies mereu la fel */
 let samanta = 17; const sort = () => { samanta = (samanta * 48271) % 2147483647; return samanta / 2147483647; }, intre = (a: number, b: number) => a + (b - a) * sort();
 /** stânci împrăștiate: [de la, până la, laterala de la, până la, câte, de cât de late, până la cât de late, cât de înalte față de lățime] */
-const camp = (l: [number, number, number, number, number, number, number, number?][]) => l.flatMap(([a, b, d0, d1, n, m0, m1, h = 0.6]) => Array.from({ length: n }, (_, i): Stanca => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.7, d = intre(d0, d1); return [+s.toFixed(1), pe(s, Math.sign(d) * Math.max(Math.abs(d), 1 + w * 0.7)), +w.toFixed(2), +(w * h * intre(0.75, 1.25)).toFixed(2), +(w * intre(1, 1.6)).toFixed(2), 0.4]; }));
+const camp = (l: [number, number, number, number, number, number, number, number?][]) => l.flatMap(([a, b, d0, d1, n, m0, m1, h = 0.6]) => Array.from({ length: n }, (_, i): Stanca => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.7, d = intre(d0, d1); return [+s.toFixed(1), pe(s, Math.sign(d) * Math.max(Math.abs(d), 1.25 + w * 0.95)), +w.toFixed(2), +(w * h * intre(0.75, 1.25)).toFixed(2), +(w * intre(1, 1.6)).toFixed(2), 0.4]; }));
 
 const BUCATI: Reteta["bucati"] = [
   { de: -40, lat: 1.3, pietris: 0.6, bolovani: 0.35, stanca: 0.1, mal: 0.2 }, // șaua, printre lespezi
@@ -53,7 +53,7 @@ const LOCURI: Reteta["locuri"] = [
 
 /** Pietre mari: [metrul, la stânga (+) sau la dreapta (−) mersului, lungime, lățime, cât iese din pământ, felul] */
 type Colt = [s: number, d: number, lung: number, lat: number, h: number, fel?: "strate" | "bloc" | "plan", cade?: number];
-const risipiti = (l: [number, number, number, number, number, number, number, number][]) => l.flatMap(([a, b, d0, d1, n, m0, m1, h]) => Array.from({ length: n }, (_, i): Colt => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.5, lat = w * intre(0.6, 0.85), d = intre(d0, d1); return [Math.round(s), Math.sign(d) * Math.max(Math.abs(d), 1.5 + lat * 0.7), +w.toFixed(1), +lat.toFixed(1), +(w * h * intre(0.7, 1.2)).toFixed(1), "bloc"]; }));
+const risipiti = (l: [number, number, number, number, number, number, number, number][]) => l.flatMap(([a, b, d0, d1, n, m0, m1, h]) => Array.from({ length: n }, (_, i): Colt => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.5, lat = w * intre(0.6, 0.85), d = intre(d0, d1); return [Math.round(s), Math.sign(d) * Math.max(Math.abs(d), 1.7 + lat * 0.9), +w.toFixed(1), +lat.toFixed(1), +(w * h * intre(0.7, 1.2)).toFixed(1), "bloc"]; }));
 const AFLORIMENTE: Reteta["aflorimente"] = ([
   // lespezile din șa și de sub ea (6760–6842)
   [-30, -6, 6, 3, 1.3], [-14, -4.6, 4, 2.4, 1.1], [8, -3.4, 2.4, 1.8, 1, "bloc"], [70, -4, 3, 2.2, 0.9, "bloc"], [44, -5, 2.6, 2, 0.8, "bloc"],
@@ -65,7 +65,7 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
 ] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
 
 const STANCI: Reteta["stanci"] = camp([
-  [-30, 95, -7, 7, 90, 0.15, 0.7], [140, 256, -12, 6, 200, 0.18, 0.85], [250, 345, 1.2, 14, 300, 0.25, 0.95], [250, 345, -8, -1.2, 110, 0.2, 0.8], [342, 366, -14, 8, 90, 0.25, 0.9], [366, 394, -6, 13, 110, 0.25, 0.9], [400, 640, -3, 3, 26, 0.15, 0.5], [645, 690, -9, 6, 70, 0.2, 0.9], [850, 895, 1.4, 12, 110, 0.25, 0.9], [900, 1020, -3, 4, 26, 0.15, 0.5], [1174, 1204, -4, 5, 24, 0.15, 0.6], [1312, 1345, -3, 4, 26, 0.2, 0.7], [1424, 1465, -3, 4, 18, 0.15, 0.5], [2920, 3130, -3, 4, 24, 0.12, 0.4],
+  [-30, 95, -7, 7, 90, 0.15, 0.7], [140, 256, -12, 6, 110, 0.15, 0.65], [250, 345, 1.4, 14, 180, 0.2, 0.75], [250, 345, -8, -1.2, 110, 0.2, 0.8], [342, 366, -14, 8, 90, 0.25, 0.9], [366, 394, -6, 13, 70, 0.2, 0.8], [400, 640, -3, 3, 26, 0.15, 0.5], [645, 690, -9, 6, 46, 0.18, 0.7], [850, 895, 1.6, 12, 70, 0.2, 0.8], [900, 1020, -3, 4, 26, 0.15, 0.5], [1174, 1204, 2.6, 6, 12, 0.12, 0.35], [1312, 1345, -3, 4, 26, 0.2, 0.7], [1424, 1465, -3, 4, 18, 0.15, 0.5], [2920, 3130, -3, 4, 24, 0.12, 0.4],
 ]);
 
 /** smirdar, afin și anini: [de la, până la, laterala de la, până la, câte, raza de la, până la, cât de înalte față de rază] */
@@ -77,7 +77,7 @@ const TUFE: Reteta["tufe"] = ([
 ] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), d = intre(d0, d1); return [s, pe(s, Math.sign(d) * Math.max(Math.abs(d), r + 0.7)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
 
 const FETE: Reteta["fete"] = ([
-  [-20, 92, -26, 24, "grohotis", 0.7], [92, 138, -14, 3, "grohotis", 0.5], [146, 252, -20, 14, "grohotis", 0.65], [252, 392, -30, 30, "grohotis", 0.95], [560, 700, -60, -16, "grohotis", 0.9], [650, 688, -20, 5, "grohotis", 0.9], [852, 894, -4, 14, "grohotis", 0.9], [1176, 1204, -3, 6, "grohotis", 0.5], [1316, 1340, -2, 3, "grohotis", 0.4],
+  [-20, 92, -26, 24, "grohotis", 0.6], [92, 138, -14, 3, "grohotis", 0.35], [146, 252, -20, 14, "grohotis", 0.65], [252, 392, -30, 30, "grohotis", 0.95], [560, 700, -60, -16, "grohotis", 0.9], [650, 688, -20, 5, "grohotis", 0.9], [852, 894, -4, 14, "grohotis", 0.9], [1176, 1204, -3, 6, "grohotis", 0.5], [1316, 1340, -2, 3, "grohotis", 0.4],
   [3000, 3095, 1, 9, "pamant", 0.4], [3098, 3135, 1, 8, "pamant", 0.8],
 ] as const).map(([a, b, d0, d1, fel, tare]) => { const m = (a + b) / 2, [u, v] = [pe(m, d0), pe(m, d1)]; return [a, b, Math.min(u, v), Math.max(u, v), fel, tare]; });
 const lat2 = (s: number, a: number, b: number): [number, number] => { const [u, v] = [pe(s, a), pe(s, b)]; return [Math.min(u, v), Math.max(u, v)]; };
@@ -92,8 +92,8 @@ const sectiunea: Reteta = {
     { nume: "Spre Pas d'Outray", verb: "Spre Pas d'Outray", bucata: "De la Plan du Mont la Pas d'Outray", capat: "Ai ajuns la Pas d'Outray", rest: "Aici începe secțiunea 17." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 3372, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 260, sist: true, lespezi: 1.5, pamantTon: [0.8, 0.79, 0.77], pamantNegru: [-170, -385], inierbat: 0.55, vreme: { toamna: 0, nori: 0, senin: 0.8 },
-  lumina: { piatra: 1.35, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
+  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 260, molidis: true, coroane: 0.11, sist: true, lespezi: 0.95, pamantTon: [0.8, 0.79, 0.77], pamantNegru: [-170, -385], inierbat: 0.55, vreme: { toamna: 0, nori: 0, senin: 0.8 },
+  lumina: { piatra: 1.35, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.5 },
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
   // parcarea de pietriș de la ieșirea din pădure și curba drumului
   curti: [[3300, 3322, ...lat2(3310, -16, 2), "pietris"]],
