@@ -76,7 +76,7 @@ const LOCURI: Reteta["locuri"] = [
 /** Stânca la zi: [metrul, la stânga (+) sau la dreapta (−) mersului, lungime, lățime, cât iese din pământ, felul, cât de aplecate sunt straturile sau, la „plan”, cât de deschisă e piatra] */
 type Colt = [s: number, d: number, lung: number, lat: number, h: number, fel?: "strate" | "bloc" | "plan", cade?: number];
 const AFLORIMENTE: Reteta["aflorimente"] = ([
-  [1055, -3.4, 2.6, 1.8, 0.7, "bloc"], [1500, -3.6, 1.8, 1.3, 0.9, "bloc"], [1692, -2.6, 1.8, 1.4, 0.6, "bloc"], [1905, 3, 2.4, 1.6, 0.6, "bloc"], [1925, -7, 4, 3, 1, "bloc"],
+  [1055, -3.4, 2.6, 1.8, 0.7, "bloc"], [1500, -3.6, 1.8, 1.3, 0.9, "bloc"], [1692, -2.6, 1.8, 1.4, 0.6, "bloc"], [1905, 3, 2.4, 1.6, 0.6, "bloc"], [1925, -7, 4, 3, 1, "bloc"], [1940, 5, 5, 3.6, 2, "bloc"],
   [2124, 2.4, 3.4, 2, 1, "bloc"], [2214, -2.2, 3.6, 1.8, 0.9], [2284, -2.4, 3, 1.8, 0.9, "bloc"], [2300, -2.6, 2.4, 1.8, 0.9, "bloc"], [2394, -2.4, 2.2, 1.6, 0.8, "bloc"], [2425, -2.6, 2.4, 1.6, 0.8, "bloc"],
   // blocurile din albie, în susul punții
   [2534, -19, 5, 4, 1.5, "bloc"], [2520, -24, 4.4, 3.4, 1.1, "bloc"], [2540, -27, 4, 3, 1, "bloc"],
@@ -106,15 +106,15 @@ const lat = (s: number, d0: number, d1: number): [number, number] => { const u =
 const FETE: Reteta["fete"] = ([
   [288, 325, -7, -0.6, "pamant", 0.6], [535, 582, 0.5, 13, "pamant", 0.95], [540, 580, -9, -0.5, "pamant", 0.8], [785, 822, -4, 4, "pamant", 0.45], [1800, 1880, -4, 3, "grohotis", 0.5],
   [2050, 2500, -24, 24, "iarba", 0.95], [2546, 2562, -4, 3, "grohotis", 0.8], [2562, 2606, -2.2, 2.2, "grohotis", 0.6], [2700, 2745, -5, -0.8, "grohotis", 0.7], [2760, 2798, -4, 4, "grohotis", 0.85], [2852, 2924, -2.5, 2.5, "grohotis", 0.6], [2796, 2852, -10, 10, "iarba", 0.7],
-  [3772, 3804, -4.6, -0.4, "neted", 0.62], [4048, 4080, -3, -0.4, "neted", 0.6], [4440, 4478, 1.9, 6.5, "grohotis", 0.8],
+  [-40, 60, -7.2, -6.3, "pamant", 0.9], [3760, 3800, 1.2, 14, "grohotis", 0.55], [3784, 3804, -5, -0.4, "neted", 0.55], [3768, 3784, -12, -4, "grohotis", 0.5], [4048, 4080, -3, -0.4, "neted", 0.5], [4440, 4474, 1.9, 6.5, "grohotis", 0.45],
   [2990, 3240, -20, 20, "iarba", 1], [3225, 4300, -20, 20, "iarba", 0.95], [4300, 4376, -16, -1.4, "iarba", 0.9], [4452, 4484, -10, 1, "iarba", 0.9],
 ] as const).map(([a, b, d0, d1, fel, tare]) => [a, b, ...lat((a + b) / 2, d0, d1), fel, tare]);
 
 /** molizii răzleți din film: [metrul, la stânga (+) sau la dreapta (−), înălțimea] */
 const ARBORI: Reteta["arbori"] = ([[893, -3, 3.5], [918, 4, 4], [934, -3.6, 9], [946, -4.4, 11], [958, -4, 10], [986, -4.6, 10], [1000, -4.2, 11], [1014, 4.4, 10], [1022, -4, 12], [1030, 3.6, 7], [1078, -7, 5], [1212, 7, 6], [1806, 7, 9], [1812, 10, 10], [1822, 6, 7], [1850, 6, 10], [1862, 9, 11], [1858, -11, 6], [1882, 12, 9], [1915, 16, 8], [1938, 11, 5], [2140, 5, 11], [2212, 7, 12], [2266, 4.4, 13], [2290, 3.8, 15], [2358, -4, 12], [2372, 4.4, 11], [2414, 4.6, 15], [2430, 5, 14], [2494, -3.4, 14], [2500, -4.4, 12], [2499, 4.2, 9], [3790, 5, 12], [3798, 6, 14], [4160, -2.6, 22]] as const).map(([s, d, h]) => [s, pe(s, d), h]);
 
-/** puntea suspendată, singurul loc cu gol dedesubt */
-const PERICULOASE: Reteta["periculoase"] = [[2506, 2546]];
+/** puntea suspendată, singurul loc cu gol dedesubt; traversarea îngustă a coastei foarte înclinate, cu lespezi deasupra și sub potecă (34472–34486) */
+const PERICULOASE: Reteta["periculoase"] = [[2506, 2546], [3765, 3806]];
 
 const sectiunea: Reteta = {
   id: "tds-25", nume: "TDS 25: Col de Tricot – Bellevue", descriere: "Traseul cursei TDS, secțiunea 25",
@@ -131,16 +131,16 @@ const sectiunea: Reteta = {
   punti: [[2508, 2543.5, 0.85, 0.5]],
   // calea ferată îngustă pe care o trece poteca, și patul ei de piatră
   sine: [[-564, -1351], [-473, -1332], [-291, -1298], [-155, -1264], [-105, -1252.4], [-71.8, -1244.2], [-38.5, -1235.4], [-5.3, -1227.1], [28, -1218.8], [61, -1214], [129, -1213], [192, -1224], [254, -1217], [323, -1189], [368, -1135]],
-  curti: [[4563, 4577, ...lat(4570, -14, 1.8), "pietris"], [4577, 4616, ...lat(4580, -3, 1.8), "pietris"]],
+  curti: [[4563, 4577, ...lat(4570, -8, 1.8), "pietris"], [4577, 4616, ...lat(4580, -3, 1.8), "pietris"]],
   telescaune: [{ stalpi: [[-2, -1325], [-52, -1372], [-130, -1447], [-230, -1541]], h: 8 }],
   // poarta de lemn de pe balcon, gardul de sus de la trepte, pari pe lângă poteca de la Bellevue
   imprejmuiri: [[3299.7, 3300, pe(3300, 0.85), 1.2, "lemn"], [3299.7, 3300, pe(3300, -0.85), 1.2, "lemn"], [4538, 4562, pe(4550, -3.4), 0.9, "sarma"]],
   caseAltfel: [[0, { etaje: 3, pereti: "alb", acoperis: "ardezie" }], [2, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], [3, { etaje: 1, pereti: "gri", acoperis: "tabla" }], [6, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [11, { fel: -1 }], [5, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [12, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [13, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [15, { etaje: 1, pereti: "lemn", acoperis: "maro" }], ...[1, 4, 7, 8, 9, 10, 14].map((n): [number, { fel: number }] => [n, { fel: -1 }])],
   // cablul de mână de la capetele punții
   lanturi: [[2499, 2507, "stanga", "cablu"], [2545, 2551, "stanga", "cablu"]], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, tufeVerzi: true, marcaje: [],
-  stalpi: [[9, pe(9, -5), [["Bellevue", "", 0], ["Chalets de Miage", "", 3.14]]], [3087, pe(3087, 2.6), [["Bellevue", "", 0], ["Col de Tricot", "", 2.4]]]],
+  stalpi: [[56, pe(56, -4), [["Bellevue", "", 0], ["Chalets de Miage", "", 3.14]], "lemn"], [3087, pe(3087, 2.6), [["Bellevue", "", 0], ["Col de Tricot", "", 2.4]]]],
   harti: [[4517, pe(4517, -2.6), 4500]],
-  pereti: [], arbori: ARBORI, codru: [[2600, 2762, 1.8], [2800, 2850, 1.2], [2850, 3006, 1.7], [3205, 3250, 1.2], [3260, 3760, 1], [3830, 4040, 1.4], [4095, 4260, 1.6], [4270, 4375, 1.3], [4378, 4434, 1.8]],
+  pereti: [], arbori: ARBORI, codru: [[2600, 2762, 1.8], [2800, 2850, 1.2], [2850, 3006, 1.7], [3205, 3250, 1.2], [3260, 3760, 0.45], [3830, 4040, 1.4], [4095, 4260, 1.6], [4270, 4375, 1.3], [4378, 4434, 1.8]],
   fiare: [], scari: [[4521, 4533]], cioturi: [], radacini: [[2938, 2965, 14], [2690, 2720, 6], [4384, 4434, 40]], busteni: [],
   plante: [[1950, 2060, "brusture", 9, -12, -0.9], [1950, 2060, "brusture", 5, 0.9, 8], [1950, 2060, "stevie", 0.3, -12, 8], [2050, 2350, "zburatoare", 1.4, -5, 4], [2050, 2350, "brusture", 1.6, -5, 4], [1090, 1380, "zburatoare", 0.8, -5, -0.9], [3215, 3760, "feriga", 1.4, -5, 4], [3300, 3760, "zburatoare", 0.8, -4, 3], [3810, 4260, "feriga", 1.2, -5, 4], [4180, 4290, "brusture", 1.8, -4, 4], [4510, 4530, "brusture", 4, -5, -1.2]],
   fete: FETE,
