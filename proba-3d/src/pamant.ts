@@ -137,11 +137,11 @@ export function materialPamant() {
           uscata = mix(uscata, vec3(0.150, 0.150, 0.046), smoothstep(0.08, 0.28, vSp.x) * ${SIST ? "0.0); uscata = mix(uscata, vec3(0.37, 0.30, 0.135), smoothstep(0.03, 0.14, vSp.x) * 0.8" : "0.7"}); iarba = mix(iarba, uscata * (0.6 + 0.8 * fir * a.b), ${uscat(VREME.toamna, "vW.y")}${VREME.verdeJos ? ` * (1.0 - 0.92 * smoothstep(0.25, 0.7, 0.86 * smoothstep(${VREME.verdeJos[0].toFixed(1)}, ${VREME.verdeJos[1].toFixed(1)}, vW.y)${uscatLa("vW.xz")} + (e.r - 0.5) * 0.9 + (b.b - 0.5) * 0.5))` : ""}${SUS});${stinge("iarba", SUS)}${VREME.stins ? " iarba *= mix(vec3(1.06, 1.05, 1.08), vec3(0.70, 0.84, 0.58), smoothstep(0.44, 0.60, e.r * 0.5 + b.b * 0.25 + a.r * 0.25));" : ""} }` : ""}
         ${VREME.pal ? `iarba = mix(iarba, dot(iarba, vec3(0.3, 0.59, 0.11)) * mix(vec3(1.08, 1.04, 0.52), vec3(1.18, 1.02, 0.57), smoothstep(0.38, 0.6, e.r)), ${VREME.pal.toFixed(2)});` : ""}
         vec3 pam = mix(vec3(0.25, 0.175, 0.11), vec3(0.42, 0.32, 0.215), a.r) * (0.75 + 0.5 * c.b);
-        ${VREME.toamna > 0 ? "pam = mix(vec3(0.135, 0.090, 0.052), vec3(0.26, 0.185, 0.112), a.r) * (0.75 + 0.5 * c.b); pam = mix(pam, iarba, smoothstep(0.42, 0.6, a.b * 0.5 + b.b * 0.5) * 0.7);" : ""}${SIST ? " pam *= vec3(0.96, 1.08, 1.12);" : ""}
+        ${VREME.toamna > 0 && !VREME.prafVara ? "pam = mix(vec3(0.135, 0.090, 0.052), vec3(0.26, 0.185, 0.112), a.r) * (0.75 + 0.5 * c.b); pam = mix(pam, iarba, smoothstep(0.42, 0.6, a.b * 0.5 + b.b * 0.5) * 0.7);" : ""}${SIST ? " pam *= vec3(0.96, 1.08, 1.12);" : ""}
         ${MOLIDIS ? "pam = mix(vec3(0.085, 0.058, 0.036), vec3(0.205, 0.142, 0.088), a.r) * (0.75 + 0.5 * c.b); pam = mix(pam, iarba * 0.8, smoothstep(0.5, 0.66, a.b * 0.5 + b.b * 0.5) * 0.6);" : ""}
         // poteca: praf bej, pietricele în două mărimi
         vec3 praf = mix(vec3(0.255, 0.21, 0.155), vec3(0.42, 0.355, 0.275), a.r * 0.6 + c.b * 0.4);
-        ${VREME.toamna > 0 ? "praf = mix(vec3(0.115, 0.080, 0.050), vec3(0.235, 0.172, 0.112), a.r * 0.6 + c.b * 0.4); // pământ de munte, maroniu" : ""}
+        ${VREME.toamna > 0 && !VREME.prafVara ? "praf = mix(vec3(0.115, 0.080, 0.050), vec3(0.235, 0.172, 0.112), a.r * 0.6 + c.b * 0.4); // pământ de munte, maroniu" : ""}
         ${MOLIDIS ? "praf = mix(vec3(0.095, 0.066, 0.043), vec3(0.215, 0.155, 0.102), a.r * 0.6 + c.b * 0.4); // ace călcate" : ""}
         vec3 pietre = mix(vec3(0.27, 0.245, 0.21), vec3(0.54, 0.495, 0.43) * ${LUMINA.pietris.toFixed(2)}, pp.a);
         float p1 = smoothstep(0.10, 0.45, pp.g) * smoothstep(1.12 - vSp.w * 0.62, 1.16 - vSp.w * 0.62, pp.a + a.r * 0.35 - 0.12), p2 = smoothstep(0.12, 0.5, pm.g) * smoothstep(1.12 - vSp.w * 0.4, 1.16 - vSp.w * 0.4, pm.a + a.b * 0.3 - 0.1);
