@@ -27,4 +27,8 @@ def verde(*a):
     return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
 def scrie(nume,**k):c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
+# harta coroanelor ia drept arbori stâncile și povârnișul: de la spinare încolo filmul nu are niciun brad lângă potecă, iar pe culme nici bolovani
+_P=np.array([((p[0]-_mij[0])*c.KX,-(p[1]-_mij[1])*c.KY) for p,x in utmb.bucata_liniei('tds-21') if x>2260]);_kt=c.cKDTree(_P);_C=c.C
+def C(xx,zz):return np.where((_kt.query(np.c_[np.ravel(xx),np.ravel(zz)],distance_upper_bound=60)[0].reshape(np.shape(xx))<26)|((np.asarray(xx)>1300)&(np.asarray(zz)<-560)),0,_C(xx,zz))
+c.C=C
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-21",neted=5,rau=("Ruisseau d'Entre-Roches",3322))
