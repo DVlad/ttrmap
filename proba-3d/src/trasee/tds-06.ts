@@ -148,7 +148,7 @@ const sectiunea: Reteta = {
   ],
   // corpul din spate al vechiului ospiciu
   casePuse: [[1130, pe(1130, 26), 16, 11, 3, "gri", 0]],
-  piloni: [[2812, pe(2812, -46), 38, 5], [3118, pe(3118, 21), 38, 0], [2388, pe(2388, 154), 40, 26]],
+  piloni: [[2812, pe(2812, -46), 38, 5], [3118, pe(3118, 21), 38, 0], [2388, pe(2388, 154), 40, 26]], firePiloni: [[2, 0], [0, 1]],
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, tufeVerzi: true, marcaje: [],
   // monumentul ca un con ascuțit de pe dâmbul de lângă șosea
   turnuri: [[1212, pe(1212, 65.7), 4.6, 4.6, 11, 0.95, "colt"]],

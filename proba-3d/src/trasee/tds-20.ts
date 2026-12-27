@@ -66,7 +66,7 @@ const LACURI: Reteta["lacuri"] = ([[2538, -394, 306], [2776, 152, 259], [2678, -
 /** contraforții barajului, dinspre Hauteluce spre celălalt mal, în metrii scenei (după poza aeriană) */
 const CONTRAFORTI: [number, number][] = [[2234.1, -692.4], [2252.9, -704.8], [2269.5, -720.7], [2288.3, -736.1], [2307, -752.8], [2325.8, -769.4], [2344.5, -786.1], [2365.4, -800.7], [2384.1, -813.2], [2405, -826.5], [2427.9, -838.2], [2450.8, -848.6], [2473.7, -856.1], [2497.9, -861.1], [2521.6, -865.2], [2544.6, -870.2], [2568.7, -874.4], [2593.7, -876.9], [2622.9, -875.7]];
 type Creasta = NonNullable<Reteta["creste"]>[number];
-const beton = (linie: Creasta["linie"], panta = 9): Creasta => ({ linie, fete: [0, 45, 90, 135, 180, 225, 270, 315].map((g) => [g, panta] as [number, number]), margine: 5, pas: 0.6, colti: 0, praguri: 0, aplecat: 0, iarba: 0, jnepeni: 0, bolovani: 0 });
+const beton = (linie: Creasta["linie"], panta = 9): Creasta => ({ linie, fete: [0, 45, 90, 135, 180, 225, 270, 315].map((g) => [g, panta] as [number, number]), margine: 5, pas: 0.6, colti: 0, praguri: 0, aplecat: 0, iarba: 0, jnepeni: 0, bolovani: 0, beton: true });
 const BARAJ: Creasta[] = [
   { ...beton([[2176, -638, CORONAMENT, 2], [2234.1, -692.4, CORONAMENT, 2]]), goale: [[2176, -638, 9], [2190, -651, 9], [2205, -665, 9], [2220, -679, 9], ...CONTRAFORTI.map(([x, z]) => [x, z, 17] as [number, number, number])] },
   ...CONTRAFORTI.slice(1).map(([x1, z1], i): Creasta => { // bolta dintre doi contraforți, bombată spre lac

@@ -67,7 +67,7 @@ const LACURI: Reteta["lacuri"] = ([[2538, -394, 306], [2776, 152, 259], [2678, -
 /** contraforții barajului, dinspre Hauteluce spre celălalt mal, în metrii scenei (după poza aeriană) */
 const CONTRAFORTI = ([[2234.1, -692.4], [2252.9, -704.8], [2269.5, -720.7], [2288.3, -736.1], [2307, -752.8], [2325.8, -769.4], [2344.5, -786.1], [2365.4, -800.7], [2384.1, -813.2], [2405, -826.5], [2427.9, -838.2], [2450.8, -848.6], [2473.7, -856.1], [2497.9, -861.1], [2521.6, -865.2], [2544.6, -870.2], [2568.7, -874.4], [2593.7, -876.9], [2622.9, -875.7]] as [number, number][]).map(([x, z]): [number, number] => [mx(x), mz(z)]);
 type Creasta = NonNullable<Reteta["creste"]>[number];
-const beton = (linie: Creasta["linie"], panta = 9): Creasta => ({ linie, fete: [0, 45, 90, 135, 180, 225, 270, 315].map((g) => [g, panta] as [number, number]), margine: 5, pas: 0.6, colti: 0, praguri: 0, aplecat: 0, iarba: 0, jnepeni: 0, bolovani: 0 });
+const beton = (linie: Creasta["linie"], panta = 9): Creasta => ({ linie, fete: [0, 45, 90, 135, 180, 225, 270, 315].map((g) => [g, panta] as [number, number]), margine: 5, pas: 0.6, colti: 0, praguri: 0, aplecat: 0, iarba: 0, jnepeni: 0, bolovani: 0, beton: true });
 const BARAJ: Creasta[] = [
   { ...beton([[mx(2176), mz(-638), CORONAMENT, 2], [mx(2234.1), mz(-692.4), CORONAMENT, 2]]), goale: [...([[2176, -638], [2190, -651], [2205, -665], [2220, -679]] as const).map(([x, z]) => [mx(x), mz(z), 9] as [number, number, number]), ...CONTRAFORTI.map(([x, z]) => [x, z, 17] as [number, number, number])] },
   ...CONTRAFORTI.slice(1).map(([x1, z1], i): Creasta => { // bolta dintre doi contraforți, bombată spre lac
@@ -129,7 +129,7 @@ const sectiunea: Reteta = {
   caseAltfel: [[0, { etaje: 1, pereti: "alb", acoperis: "ardezie" }], [1, { etaje: 1, pereti: "gri", acoperis: "tabla" }], [2, { etaje: 1, pereti: "gri", acoperis: "tabla" }], [3, { fel: -1 }]],
   casePuse: [[834, pe(834, 12), 5, 4, 1, "hambar", 0]],
   conducte: [{ puncte: [[3376, pe(3385, 7), 1.6], [3385, pe(3385, 7), 1.5], [3389, pe(3385, 7), 1.4]], raza: 0.35, picioare: [[3377, pe(3377, 7)], [3388, pe(3388, 7)]] }],
-  piloni: [[598, pe(598, 29), 24, 40], [1760, pe(1760, 38.5), 24, 35], [2164, pe(2164, -37.4), 24, 60]],
+  piloni: [[598, pe(598, 29), 24, 40], [1760, pe(1760, 38.5), 24, 35], [2164, pe(2164, -37.4), 24, 60]], firePiloni: [[0, 1], [1, 2]],
   telescaune: [{ stalpi: [[1462, -927], [1531, -972], [1619, -1028], [1699, -1080], [1775, -1129]], h: 9 }],
   jaloane: [[700, pe(700, -4), 3], [4292, pe(4292, 2.4), 4], [6590, pe(6590, 5), 4], [6770, pe(6770, -4), 4]],
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, marcaje: [],
