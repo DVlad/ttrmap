@@ -77,7 +77,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Les Contamines", verb: "Spre Les Contamines", bucata: "De la Chalets du Truc la Les Contamines", capat: "Ai ajuns la Les Contamines", rest: "Aici începe secțiunea 23." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 3986, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.1, inierbat: 0.6, foioase: -60, rauLat: 2, ziduriInLung: true,
+  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.17, inierbat: 0.6, foioase: -60, rauLat: 2, ziduriInLung: true,
   vreme: { toamna: 0, nori: 0, senin: 1 },
   lumina: { piatra: 1.15, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.35 }, pamantTon: [0.64, 0.67, 0.72], pamantNegru: [-322, -418],
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, sus: SUS,
@@ -109,8 +109,8 @@ const sectiunea: Reteta = {
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: [], pereti: [],
   stalpi: [[1308, pe(1308, -3), [["Chalets du Truc", "", 0], ["Les Contamines", "", 3.14]]], [2347, pe(2347, 2.6), [["Chalets du Truc", "", 0], ["La Frasse", "", 3.14]]], [2957, pe(2957, 3), [["Chalets du Truc", "", 0], ["Les Contamines", "", 3.14]]]],
   harti: [[1354, pe(1354, -4), 1342]],
-  faraArbori: [[345, -272, 9], [359, -296, 11], [350, -316, 11], [342, -331, 11], [337, -332, 10], [361, -323, 10], [349, -342, 10]], // tăietura de pădure, la dreapta potecii
-  tufe: TUFE, tufeVerzi: true, arbori: [], codru: [[2384, 2600, 3], [2700, 2826, 3]], scari: [], fiare: [],
+  faraArbori: [[337, -307, 2.8], [299, -233, 2.6], [220, -8, 2.6], [345, -272, 9], [359, -296, 11], [350, -316, 11], [342, -331, 11], [337, -332, 10], [361, -323, 10], [349, -342, 10]], // crengi peste potecă, apoi tăietura de pădure din dreapta
+  tufe: TUFE, tufeVerzi: true, arbori: [], codru: [[2384, 2600, 2], [2700, 2826, 2]], scari: [], fiare: [],
   cioturi: ([[2838, -3.4, 0.25, 0.5], [2846, -5, 0.3, 0.6], [2856, -4, 0.25, 0.4], [2866, -7, 0.3, 0.5], [2882, -2.7, 0.26, 0.5], [2888, -5, 0.3, 0.5]] as const).map(([s, d, r, h]) => [s, pe(s, d), r, h]),
   radacini: [[2384, 2470, 34], [2470, 2505, 60], [2736, 2760, 40], [2760, 2800, 10], [2840, 2890, 44]],
   busteni: ([[2410, -3.4, 18, 8, 0.14], [2416, -4.6, 30, 7, 0.12], [2790, -1.9, 12, 3.4, 0.22], [2892, -3, 60, 5, 0.08], [2896, -4.4, 20, 5, 0.07], [2901, -4, 100, 4, 0.08], [2905, -5.4, 45, 5, 0.09], [2910, -3.8, 130, 4, 0.07], [3098, -4, 10, 6, 0.12]] as const).map(([s, d, u, l, r]) => [s, pe(s, d), u, l, r]),
