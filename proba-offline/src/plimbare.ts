@@ -78,6 +78,9 @@ export function arataPlimbari(h: Harta, deschide: (p: Plimbare) => void) {
       if (cheie === desenat) return;
       desenat = cheie;
       const seVad = toate.filter((p) => laIndemana(p) || p.id === aleasa);
+      // Fără harta lumii, harta e ținută pe România (harta.ts). Un traseu din altă țară trebuie totuși să se vadă, fie și fără hartă sub el.
+      const tine = h.getMaxBounds();
+      if (tine && seVad.some((p) => !tine.contains(p.linie[0]!))) { h.setMaxBounds(null); h.setMinZoom(2); }
       h.getSource<GeoJSONSource>("plimbari")!.setData({ type: "FeatureCollection", features: seVad.flatMap((p) => [linie(p.id, p.linie, false), ...p.periculoase.map(([a, b]) => linie(p.id, bucata(p, a, b), true))]) });
       for (const s of semne) s.remove();
       semne = toate.map((p) => {

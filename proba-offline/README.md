@@ -185,6 +185,8 @@ Sunt opționale: în aplicație e doar motorul (`public/plimbare/`, vreo 0,25 MB
 
 Un traseu nou înseamnă deci două fișiere pe server, fără altă versiune de aplicație. Dacă are nevoie de un motor mai nou, cresc `MOTOR` din `src/plimbari.ts` și `motor` din rețetă: aplicațiile vechi nu îl arată. Pe server se copiază întâi fișierele `.bin`, apoi lista.
 
+Ca să încerci pe telefon trasee care nu sunt încă pe server, `TRASEE_IN_APK=1 npm run build` le pune pe toate din `harti/` în APK (vreo 26 MB în plus). Un astfel de `dist/` nu se pune pe site.
+
 Toate se fac din `../proba-3d` (vezi README de acolo) și nu sunt în repo; fără ele, `deploy/impacheteaza.sh` se oprește. O copie gata făcută se poate pune direct în `public/plimbare/` și în `harti/`. Proba: `node teste/ecran-plimbare.mjs [telefon|lat]`.
 
 ## Ce lipsește

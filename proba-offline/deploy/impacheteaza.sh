@@ -16,6 +16,7 @@ apk=$rad/android/app/build/outputs/apk/release/app-release.apk
 api=$rad/rapoarte/publicat
 [ -f "$rad/dist/index.html" ] || stop "lipsește dist/ (npm run build)"
 [ -f "$rad/dist/plimbare/motor.js" ] || stop "lipsește dist/plimbare: fă-l din ../proba-3d (README de acolo), apoi npm run build"
+[ ! -e "$rad/dist/trasee3d" ] || stop "dist/ e al APK-ului de probă (TRASEE_IN_APK); refă npm run build fără el"
 [ -f "$rad/harti/3d.json" ] || stop "lipsesc traseele 3D din harti/: node construieste.mjs … --trasee, în ../proba-3d"
 [ -f "$apk" ] || stop "lipsește APK-ul de release"
 [ -f "$api/Rapoarte" ] || stop "lipsește rapoarte/publicat/Rapoarte (dotnet publish)"
