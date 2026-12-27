@@ -15,11 +15,11 @@ import comun as c
 np=c.np;_scrie,_sat=c.scrie,c.sat
 def verde(*a):
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
-    q=np.stack([r*(1-.12*k)+4*k,g*(1+.2*k)+8*k,b*(1-.15*k)],-1);return q.clip(0,255).astype('u1')
+    q=np.stack([r*(1-.12*k)+4*k,g*(1+.26*k)+9*k,b*(1-.15*k)],-1);return q.clip(0,255).astype('u1')
 # casele din La Gittaz, din spatele începutului (`sectiune` ia doar ce e în dreptul drumului): [x, z, lungime, lățime, rotire, etaje, fel]
 CASE=[(583,1214,13,20,81,0,0),(580,1194,17,13.5,0,0,0),(558,1170,15,12.5,0,0,0),(552,1205,12,6.5,87,0,0)]
 # Poza ia drept stâncă și lutul gol al ravenelor, și iarba uscată: [metrul, cât din „piatra” rămâne lângă potecă, cât mai departe de 80 m]
-PIATRA=[(-40,.1,.2),(1500,.1,.2),(3050,.05,.25),(4300,.05,.3),(4550,.05,.4),(4940,.1,.7),(5150,.2,.9),(5230,.45,1),(5380,.5,1)]
+PIATRA=[(-40,.1,.2),(1500,.1,.2),(3050,.05,.25),(4300,.05,.3),(4550,.05,.4),(4940,.1,.7),(5160,.2,.9),(5215,.7,1),(5380,.7,1)]
 def scrie(nume,**k):
     X,Z,pi=k['X'],k['Z'],k['piatra'];kt=c.cKDTree(np.c_[X,Z]);t=np.array(PIATRA)
     def piatra(x,z):
