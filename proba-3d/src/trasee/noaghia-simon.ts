@@ -123,7 +123,7 @@ const noaghiaSimon: Reteta = {
     { nume: "Spre Șimon", verb: "Spre Șimon", inapoi: "Mergi înapoi spre Șimon", bucata: "De sub Șaua Polițe la drumul de deasupra Șimonului", capat: "Ai ajuns la drum", rest: "De aici marcajul coboară mai departe în Șimon, pe Culmea Bălăban; bucata aceea nu e făcută." },
     { nume: "Spre Polițe", verb: "Spre Polițe", inapoi: "Mergi înapoi spre Polițe", bucata: "De la drumul de deasupra Șimonului la crucea roșie de sub Șaua Polițe", capat: "Ai ajuns la crucea roșie", rest: "Șaua Polițe e la 10 minute, pe crucea roșie." },
   ],
-  video: "https://youtu.be/P5dWqiid6rU", autor: "magia muntelui", lungime: 3952, privire: [0.1, 0.1, 0], semn: { forma: "cruce", culoare: "#1c66b8" }, molidis: true,
+  video: "https://youtu.be/P5dWqiid6rU", autor: "magia muntelui", lungime: 3952, privire: [0.1, 0.1, 0], motor: 2, semn: { forma: "cruce", culoare: "#1c66b8" }, molidis: true,
   // zăpada e doar în petice, pe potecă; „muntele nins” e pus într-un loc unde nu e nimic
   vreme: { toamna: 1, nori: 0.6, zapada: [9000, 9000, 1] }, pamantGalben: [[-312, -482], [-881, -960]],
   primavara: { fagi: [[-440, 0], [-480, 0.16], [-535, 0.14], [-575, 0.75], [-835, 0.75], [-862, 0.24]], crud: [-476, -484] },

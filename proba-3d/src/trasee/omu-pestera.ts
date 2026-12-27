@@ -156,7 +156,7 @@ const omuPestera: Reteta = {
     { nume: "La coborâre", verb: "Coboară", bucata: "De la Vârful Omu la Telecabina Peștera", capat: "Ai ajuns la telecabină", rest: "Ești la Telecabina Peștera." },
     { nume: "La urcare", verb: "Urcă", bucata: "De la Telecabina Peștera la Vârful Omu", capat: "Ai ajuns la Omu", rest: "Ești la cabana de la Vârful Omu." },
   ],
-  video: "https://youtu.be/edH7Xf5qO2U", autor: "magia muntelui", lungime: 7100, privire: [-2.05, -1.95, 0.1],
+  video: "https://youtu.be/edH7Xf5qO2U", autor: "magia muntelui", lungime: 7100, privire: [-2.05, -1.95, 0.1], motor: 2,
   semn: { forma: "banda", culoare: "#c8202a" }, semne: [[2700, { forma: "punct", culoare: "#c8202a" }]],
   jnepeni: -165, molizi: true, vreme: { toamna: 0.85, stins: 0.92, nori: 0.12, zapada: [0, 9000, 1], verde: [200, -40], limbi: [190, 0.55] },
   lumina: { piatra: 1.7, straturi: 0.6, pietris: 0.9, privireHau: 0.45, ceata: 0.00011, deJos: 0xa89f7e },

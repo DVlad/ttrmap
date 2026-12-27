@@ -8,7 +8,7 @@ import { ADRESA, aduce, arunca, bun, citesteTot, exista, type Fisier, RASPUNS_GR
 export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; /** Cum se cheamă mersul în sensul scris și cel întors. */ sensuri: [string, string]; /** Mers de la coadă la cap; metrii se numără tot de la pornire. */ intors?: boolean; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][]; /** Ce motor îi trebuie, vezi `MOTOR`. */ motor: number; fisier: Fisier }
 
 /** Motorul e în aplicație. Crește odată cu el când un traseu nou are nevoie de ceva ce motorul vechi nu știe: aplicațiile vechi nu îl mai arată. */
-const MOTOR = 1;
+const MOTOR = 2;
 
 const numar = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n), pereche = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(numar), text = (t: unknown) => typeof t === "string" && t.length > 0;
 const buna = (p: Plimbare) => /^[a-z0-9-]+$/.test(p.id) && text(p.nume) && text(p.descriere) && p.lungime > 20 && p.pas > 0 && p.sensuri.length === 2 && p.sensuri.every(text) && p.periculoase.every(pereche) && p.locuri.every((x) => numar(x.s) && text(x.nume))
