@@ -75,7 +75,7 @@ export function albulDinPoza(x: number, z: number): number {
   const i = p | 0, j = q | 0, o = j * COR.nx + i; return lerp(lerp(ALB[o]!, ALB[o + 1]!, p - i), lerp(ALB[o + COR.nx]!, ALB[o + COR.nx + 1]!, p - i), q - j) / 255;
 }
 /** Cât fag e în pădure la altitudinea `y`: sus larițe și molizi, la mijloc făget, jos iar amestecat. */
-export const fag = (y: number) => smooth(-425, -500, y) * (1 - 0.55 * smooth(-745, -830, y));
+export const fag = (y: number) => smooth(-425, -500, y - (reteta.foioase ?? 0)) * (1 - 0.55 * smooth(-745, -830, y));
 
 // ---------- poteca ----------
 export interface Punct { x: number; y: number; z: number; tx: number; tz: number; /** +1 dacă muntele e pe stânga mersului */ sus: number }
