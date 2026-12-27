@@ -92,11 +92,11 @@ const sectiunea: Reteta = {
     { nume: "Spre Hauteluce", verb: "Spre Hauteluce", bucata: "De la Lacul Girotte la Hauteluce", capat: "Ai ajuns la Hauteluce", rest: "Aici începe secțiunea 20." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 6990, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, inierbat: 0.6, rauRupt: [0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 2.6],
+  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.1, inierbat: 0.6, rauRupt: [0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 2.6],
   vreme: { toamna: 0, nori: 0, senin: 1 },
   lumina: { piatra: 1.2, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.2 }, pamantTon: [0.62, 0.57, 0.5],
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, sus: SUS, lacuri: LACURI, creste: BARAJ,
-  punti: [[2269, 2291, 3.2, 0, "metal"]],
+  punti: [[2269, 2291, 3.6, 0, "asfalt"]],
 curti: [...curte(-40, 20, -7, 5, "asfalt"), ...curte(20, 110, -2.8, 3, "asfalt"), ...curte(110, 200, -6, 7, "asfalt"), ...curte(200, 290, -5, 4, "asfalt"), ...curte(1790, 1830, -4, 3, "asfalt"), ...curte(6725, 6760, -4, 4, "pietris")],
   imprejmuiri: [
     ...gard(198, 250, 5, 1.6, "zid"), ...gard(215, 250, -5, 0.9, "beton"), ...gard(288, 345, -4, 0.7, "glisiera"), ...gard(425, 530, 4.6, 2.2, "zid"), ...gard(425, 530, 5.6, 3.1, "lemn"), ...gard(715, 750, -3, 1, "lemn"), ...gard(724, 748, 3, 1, "lemn"), ...gard(1005, 1050, 3.4, 0.8, "zid"),
@@ -106,15 +106,15 @@ curti: [...curte(-40, 20, -7, 5, "asfalt"), ...curte(20, 110, -2.8, 3, "asfalt")
   caseAltfel: [
     ...Array.from({ length: 222 }, (_, k): Casa => [k, { pereti: (["lemn", "crem", "lemn", "alb", "lemn", "piatra", "lemn"] as const)[k % 7]!, acoperis: (["ardezie", "tabla", "maro"] as const)[k % 3]! }]),
     // biserica, primele case ale străzii mari, clădirea mare de lemn din dreapta parcării
-    [27, { etaje: 3, pereti: "crem", acoperis: "ardezie" }], [35, { etaje: 3, pereti: "gri", acoperis: "ardezie" }], [38, { etaje: 3, pereti: "alb", acoperis: "ardezie" }], [37, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [39, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [54, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [56, { etaje: 4, pereti: "lemn", acoperis: "ardezie" }], [60, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }],
+    [27, { etaje: 3, pereti: "crem", acoperis: "ardezie" }], [35, { etaje: 3, pereti: "gri", acoperis: "ardezie" }], [38, { etaje: 3, pereti: "alb", acoperis: "ardezie" }], [37, { etaje: 2, pereti: "hambar", acoperis: "tabla" }], [39, { etaje: 2, pereti: "hambar", acoperis: "tabla" }], [54, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [56, { etaje: 4, pereti: "lemn", acoperis: "ardezie" }], [60, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }],
     // casa tencuită de lângă șosea, șura de scânduri din dreapta, casele de la mijlocul drumului
-    [67, { etaje: 2, pereti: "crem", acoperis: "tabla" }], [81, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], [82, { etaje: 1, pereti: "alb", acoperis: "maro" }], [129, { etaje: 2, pereti: "piatra", acoperis: "maro" }], [131, { etaje: 2, pereti: "hambar", acoperis: "tabla" }],
+    [67, { etaje: 2, pereti: "crem", acoperis: "tabla" }], [72, { fel: -1 }], [74, { fel: -1 }], [81, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], [82, { etaje: 1, pereti: "alb", acoperis: "maro" }], [129, { etaje: 2, pereti: "piatra", acoperis: "maro" }], [131, { etaje: 2, pereti: "hambar", acoperis: "tabla" }],
     // Annuit
     [148, { etaje: 3, pereti: "alb", acoperis: "maro" }], [151, { etaje: 3, pereti: "lemn", acoperis: "maro" }], [152, { etaje: 2, pereti: "crem", acoperis: "maro" }], [153, { etaje: 2, pereti: "piatra", acoperis: "tabla" }], [156, { etaje: 2, pereti: "piatra", acoperis: "maro" }], [160, { etaje: 2, pereti: "piatra", acoperis: "maro" }], [161, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [181, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [180, { etaje: 1, pereti: "lemn", acoperis: "maro" }],
     // moara, Les Granges, ultimele case
     [186, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [188, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [189, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [190, { etaje: 2, pereti: "lemn", acoperis: "maro" }], [198, { etaje: 2, pereti: "lemn", acoperis: "maro" }], [199, { etaje: 2, pereti: "gri", acoperis: "tabla" }], [205, { etaje: 2, pereti: "lemn", acoperis: "maro" }], [208, { etaje: 1, pereti: "hambar", acoperis: "tabla" }],
     // șura din poiană, coliba din fâneață, casa de la Commanderie, coliba de deasupra lacului, casa mare și baraca de la baraj
-    [214, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [216, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [217, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [219, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [220, { etaje: 2, pereti: "piatra", acoperis: "ardezie" }], [221, { etaje: 1, pereti: "lemn", acoperis: "maro" }],
+    [214, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [216, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [217, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [218, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [219, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [220, { etaje: 2, pereti: "piatra", acoperis: "ardezie" }], [221, { etaje: 1, pereti: "lemn", acoperis: "maro" }],
   ],
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: [],
   stalpi: [[2766, pe(2766, 4.2), [["Lac de la Girotte", "", 0], ["Annuit", "", 3.14]]], [5074, pe(5074, -1.6), [["Lac de la Girotte", "", 0]]], [5945, pe(5945, -2.6), [["Lac de la Girotte", "", 0], ["Hauteluce", "", 3.14]]]],
