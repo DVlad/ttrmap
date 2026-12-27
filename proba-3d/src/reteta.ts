@@ -20,6 +20,8 @@ export interface Reteta {
   crucea?: [s: number, lateral: number];
   /** refugii și case, în metrii scenei: cupola în dungi, cupola roșie din panouri (`cupola-rosie.ts`), căsuța de lemn cu cerdac, cantonul părăsit de piatră sau coliba cu acoperiș verde; unde e și spre ce punct se uită ușa */
   refugii?: [fel: "cupola" | "cupolaRosie" | "casuta" | "canton" | "coliba" | /** din omu.ts */ "omu" | "alba" | "schelet" | "telecabina" | "baraca", x: number, z: number, spreX: number, spreZ: number, /** ce scrie pe afișul cupolei: numele și altitudinea */ nume?: string, alt?: string][];
+  /** petice de zăpadă rămase vara, fiecare la locul lui, văzute de aproape și de departe: [x, z, jumătatea lungimii, jumătatea lățimii, încotro e lungimea (grade, 0 = est, 90 = sud)], în metrii scenei */
+  peticeZapada?: [x: number, z: number, a: number, b: number, rot: number][];
   /** de la ce cotă a scenei în sus cresc doar tufe de jnepeni, nu arbori */
   jnepeni?: number;
   /** de câte ori sunt tufele de jneapăn mai înalte decât de obicei (1–1,9 m) și cât loc rămâne liber între ele și marginea potecii (m; implicit 1), la fel și pentru molizi; pe jos rămâne verde, nu doar ace moarte */
@@ -34,8 +36,8 @@ export interface Reteta {
   pamantNegru?: [sus: number, jos: number];
   /** munte de șist: ce e alb în poza din satelit (`piatra`) e grohotiș de lespezi cenușii, nu calcar la zi; stâncile sunt stive de lespezi înclinate, iar poteca e de praf deschis */
   sist?: true;
-  /** aflorimente de șist, stâncă la zi în straturi crăpate, și blocuri mari de lângă ele: [s, laterala mijlocului, lungime de-a lungul potecii, lățime, cât iese din pământ, „bloc” = o piatră dintr-o bucată, cât de tare sunt aplecate straturile în plus] (`aflorimente.ts`) */
-  aflorimente?: [s: number, lateral: number, lung: number, lat: number, inalt: number, fel?: "strate" | "bloc", cade?: number][];
+  /** aflorimente de șist, stâncă la zi în straturi crăpate, și blocuri mari de lângă ele: [s, laterala mijlocului, lungime de-a lungul potecii, lățime, cât iese din pământ, „bloc” = o piatră dintr-o bucată, cât de tare sunt aplecate straturile în plus]; „plan” = față de stâncă plecată pe spate, spartă în lespezi, cu piciorul la `lateral`, iar ultimul număr e cât de deschisă e piatra (1; șist negru: 0.4) (`aflorimente.ts`) */
+  aflorimente?: [s: number, lateral: number, lung: number, lat: number, inalt: number, fel?: "strate" | "bloc" | "plan", cade?: number][];
   /** versanți de iarbă cu pietre răzlețe, pe care poza din satelit și panta îi fac de departe de grohotiș: [x, z, raza, cât (0–1)] */
   pajisti?: [x: number, z: number, raza: number, cat: number][];
   /** tufe scunde de ienupăr și afin: [s, lateral, rază, înălțime] */
@@ -50,6 +52,8 @@ export interface Reteta {
   pamantTon?: [r: number, g: number, b: number];
   /** între ce cote ale scenei poteca și malurile sunt de pământ galben-ocru, ca un drum forestier spălat de ape: [de sus, până jos] */
   pamantGalben?: [sus: number, jos: number][];
+  /** nuanța pământului din `pamantGalben`: de câte ori mai mult roșu, verde, albastru (fără câmp = ocru aprins) */
+  galbenTon?: [r: number, g: number, b: number];
   /** șanțuri săpate de ape în drum: [de la, până la, lateral față de mijloc (+ = la stânga mersului), lățime, adâncime] */
   santuri?: [de: number, la: number, lateral: number, lat: number, adanc: number][];
   /** începutul primăverii: cât din pădure e de fagi fără frunze, cu covor de frunze ruginii pe jos, pe cote ale scenei, de sus în jos; iar între ce cote trece iarba de la uscată (`vreme.toamna`) la crudă */

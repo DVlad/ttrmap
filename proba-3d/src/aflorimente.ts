@@ -64,6 +64,26 @@ function bloc(f: Fete, o: { a: number; b: number; h: number; jos: number; unghi:
   g.dispose();
 }
 
+/** O față de stâncă plecată pe spate, de-a lungul potecii: un plan spart în lespezi lungi de rosturi, cu piciorul la `lateral`, adâncă de `lat` și înaltă de `h`; sus se pierde în pantă. Se scrie față de (q.x, y0, q.z). */
+function plan(f: Fete, s: number, lateral: number, q: { x: number; z: number }, y0: number, o: { lung: number; lat: number; h: number; lum: number; k: number }, rnd: () => number) {
+  const L = Math.hypot(o.lat, o.h), pas = clamp(Math.sqrt(o.lung * L) * 0.024, 0.22, 0.5), nu = Math.ceil(o.lung / pas), nv = Math.ceil(L / pas), sp = Math.ceil((0.3 * o.lat + 1.2) / pas), parte = Math.sign(lateral), cu = o.lat / L, su = o.h / L, k = o.k * 13, s0 = rnd() * 60, ax = langa(s, lateral), V: { p: THREE.Vector3; l: number; t: number; h: number }[] = [];
+  // fețele lungi se îndoaie după potecă; cele scurte stau drepte, ca să nu se încrețească la coturi
+  const la = (X: number, Z: number) => { if (o.lung > 16) return langa(s + X, lateral + parte * Z); const b = langa(s, lateral + parte); return { x: ax.x + ax.p.tx * X + (b.x - ax.x) * Z, z: ax.z + ax.p.tz * X + (b.z - ax.z) * Z }; };
+  for (let i = 0; i <= nu; i++) {
+    const X = ((i + (i % nu ? 0.55 * (rnd() - 0.5) : 0)) / nu - 0.5) * o.lung, u = X / o.lung + 0.5, p0 = la(X, 0), g0 = cota(p0.x, p0.z);
+    // cât de sus ajunge fața: creasta e ruptă, iar la capete coboară în trepte
+    const cat = clamp(smooth(0, 0.24, Math.min(u, 1 - u)) * (0.92 + 0.5 * zgomot(X * 0.16 + s0, 2.5) + 0.3 * zgomot(X * 0.6 + s0, 5.5)), 0, 1.15);
+    for (let j = 0; j <= nv + sp; j++) {
+      const v = Math.min(1, (j + (j && j < nv ? 0.5 * (rnd() - 0.5) : 0)) / nv), sus = Math.max(0, j - nv) / sp, D = v * L * cat, r = rosturi((X + 0.28 * D) / 1.25 + 0.35 * zgomot(X * 0.5 + s0, D * 0.3), D / 3.1 + 0.4 * zgomot(X * 0.7, D * 0.2 + s0), k), m = rosturi((X - 0.2 * D) / 0.5 + s0, D / 0.85 + 0.3 * zgomot(X, D), k + 5), mare = rosturi((X + 0.3 * D) / 4.6 + s0, D / 7, k + 9);
+      const crapa = smooth(0.13, 0.02, r.rost), fir = smooth(0.1, 0.02, m.rost), iese = (0.75 * (mare.a - 0.5) + 0.5 * (r.a - 0.5) + 0.13 * (m.a - 0.5) + 0.3 * r.b * ((X / 1.25) % 1) - 0.32 * crapa - 0.06 * fir + 0.05 * (rnd() - 0.5)) * Math.min(1, L * cat * 0.3) * (1 - sus);
+      const Z = D * cu + sus * sp * pas - iese * su, y = g0 + D * su + iese * cu, a = la(X, Z), g = cota(a.x, a.z), marg = i === 0 || i === nu || (j === nv + sp), Y = marg ? g - 0.4 : j === 0 ? Math.min(g, g0) - 0.4 : Math.max(lerp(y, g - 0.35, smooth(0, 1, sus)), g - 0.35);
+      V.push({ p: new THREE.Vector3(a.x - q.x, Y - y0, a.z - q.z), l: o.lum * (1.02 + 0.2 * (r.a - 0.5) + 0.16 * (m.a - 0.5) + 0.1 * (rnd() - 0.5)) * (1 - 0.5 * crapa) * (1 - 0.22 * fir) * lerp(0.75, 1, smooth(0, 0.12, v)), t: clamp(0.4 + 1.2 * mare.b, 0, 1.2), h: Y > g - 0.02 ? 1 : 0 });
+    }
+  }
+  const c0 = langa(s, lateral), c1 = langa(s, lateral + parte), afara = new THREE.Vector3((c0.x - c1.x) * su, 1.2 * cu + 0.15, (c0.z - c1.z) * su), w = nv + sp + 1, A = new THREE.Vector3(), B = new THREE.Vector3(), tri = (a: (typeof V)[number], b: (typeof V)[number], c: (typeof V)[number]) => { if (a.h + b.h + c.h < 1) return; const sus = A.subVectors(b.p, a.p).cross(B.subVectors(c.p, a.p)).dot(afara) >= 0; if (sus) f.pune(a.p, b.p, c.p, [a.l, b.l, c.l], (a.t + b.t + c.t) / 3); else f.pune(a.p, c.p, b.p, [a.l, c.l, b.l], (a.t + b.t + c.t) / 3); };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < w - 1; j++) { const a = V[i * w + j]!, b = V[i * w + j + 1]!, c = V[(i + 1) * w + j + 1]!, d = V[(i + 1) * w + j]!; if ((i + j) & 1) { tri(a, b, c); tri(a, c, d); } else { tri(a, b, d); tri(b, c, d); } }
+}
+
 export function aflorimente(g: THREE.Group) {
   const { aflorimente: l = [] } = reteta; if (!l.length) return;
   const mat = materialStanca(0.4); mat.vertexColors = true;
@@ -73,6 +93,7 @@ export function aflorimente(g: THREE.Group) {
     const e = Math.max(1.5, lat * 0.6), gx = cota(q.x + e, q.z) - cota(q.x - e, q.z), gz = cota(q.x, q.z + e) - cota(q.x, q.z - e), panta = Math.hypot(gx, gz) / (2 * e), spre = panta > 0.12 ? Math.atan2(-gx, -gz) : Math.atan2(q.p.x - q.x, q.p.z - q.z);
     const unghi = (Math.abs(lateral) > 14 && panta > 0.12 ? spre : Math.atan2(-q.p.tz, q.p.tx)) + 0.5 * (rnd() - 0.5), cu = Math.cos(unghi), su = Math.sin(unghi), sub = (x: number, z: number, r: number) => { let m = 0; for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2; m = Math.max(m, y0 - cota(q.x + x + Math.cos(t) * r, q.z + z + Math.sin(t) * r)); } return m; };
     if (fel === "bloc") bloc(f, { a: lung / 2, b: lat / 2, h, jos: clamp(sub(0, 0, Math.max(lung, lat) * 0.5) + 0.3, 0.3, 6), unghi }, rnd);
+    else if (fel === "plan") plan(f, s, lateral, q, y0, { lung, lat, h, lum: cade || 1, k }, rnd);
     else { // fața ruptă e pe partea dinspre vale a stâncii
       const fata = Math.sin(spre) * su + Math.cos(spre) * cu > 0 ? 1 : -1; strate(f, q, y0, { lung, lat, h, unghi, fata, cade: [0.15 + 0.06 * (rnd() - 0.5) + cade, -0.09 + 0.06 * (rnd() - 0.5)], k }, rnd);
     }
