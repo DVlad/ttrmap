@@ -2,7 +2,7 @@
 // ca să meargă și în lucrător (lucrator.ts), și pe firul principal, dacă lucrătorul nu pornește.
 import { seeded } from "@/three/seeded";
 import { PRIMAVARA } from "./primavara";
-import { CURTI, bucata, FETE, IARBA, PLANTE, SIST, TURNURI, VREME, type FelPlanta } from "./reteta";
+import { CURTI, bucata, FETE, IARBA, PLANTE, reteta, SIST, TURNURI, VREME, type FelPlanta } from "./reteta";
 import { albul, aproape, clamp, cota, CU_PIATRA, cuPiatra, departe, expus, langa, loc, type Loc, NEAR, padure, punct, raul, S_MAX, S_MIN, smooth, toamnaLa, VERDE, zgomot } from "./teren";
 import { traseu } from "./traseu";
 
@@ -99,7 +99,7 @@ export function pietre(k: number): Float32Array {
     // pietrele albe risipite prin iarbă, unde satelitul vede calcar
     if (SIST) for (let i = 0; i < 22; i++) { // grohotiș de lespezi: dese, de la o palmă până la un metru
       const t = s + rnd(), lat = (rnd() - 0.5) * 46, q = langa(t, lat); if (albul(q.x, q.z) < 0.2 && !FETE.some(([a, b, l0, l1, fel]) => fel === "grohotis" && t > a && t < b && lat > l0 && lat < l1)) continue;
-      const l = loc(q.x, q.z), r = 0.12 + 0.6 * rnd() ** 1.9; if (l.albie < 0.12 + 0.5 * rnd() || l.pot > 0.3) continue;
+      const l = loc(q.x, q.z), r = (0.12 + 0.6 * rnd() ** 1.9) * (reteta.lespezi ?? 1); if (l.albie < 0.12 + 0.5 * rnd() || l.pot > 0.3) continue;
       o.push(q.x, l.y + r * 0.05, q.z, (rnd() - 0.5) * 0.9, rnd() * 6.28, (rnd() - 0.5) * 0.9, r * (0.8 + rnd() * 0.5), r * (0.28 + rnd() * 0.4), r * (0.8 + rnd() * 0.5), Math.floor(rnd() * 3), 0.8 + rnd() * 0.5);
     } else if (CU_PIATRA) for (let i = 0; i < 3; i++) { const q = langa(s + rnd(), (rnd() - 0.5) * 42), v = albul(q.x, q.z); if (v > 0.04 && rnd() < v * 0.9 + 0.05 && loc(q.x, q.z).pot < 0.25) una(q.x, q.z, 0.1 + 0.55 * rnd() ** 3); }
   }

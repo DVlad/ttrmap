@@ -36,6 +36,8 @@ export interface Reteta {
   pamantNegru?: [sus: number, jos: number];
   /** munte de șist: ce e alb în poza din satelit (`piatra`) e grohotiș de lespezi cenușii, nu calcar la zi; stâncile sunt stive de lespezi înclinate, iar poteca e de praf deschis */
   sist?: true;
+  /** de câte ori sunt mai mici lespezile din grohotișul de șist decât de obicei (o palmă până la un metru) */
+  lespezi?: number;
   /** aflorimente de șist, stâncă la zi în straturi crăpate, și blocuri mari de lângă ele: [s, laterala mijlocului, lungime de-a lungul potecii, lățime, cât iese din pământ, „bloc” = o piatră dintr-o bucată, cât de tare sunt aplecate straturile în plus]; „plan” = față de stâncă plecată pe spate, spartă în lespezi, cu piciorul la `lateral`, iar ultimul număr e cât de deschisă e piatra (1; șist negru: 0.4) (`aflorimente.ts`) */
   aflorimente?: [s: number, lateral: number, lung: number, lat: number, inalt: number, fel?: "strate" | "bloc" | "plan", cade?: number][];
   /** versanți de iarbă cu pietre răzlețe, pe care poza din satelit și panta îi fac de departe de grohotiș: [x, z, raza, cât (0–1)] */
@@ -196,6 +198,10 @@ export interface Reteta {
   prundis?: number;
   /** de câte ori e mai lat râul decât un pârâu de munte (1,1 m jumătatea albiei la început, 3 m la sfârșit); implicit 1 */
   rauLat?: number;
+  /** Un perete de granit cu ghețari, de departe: tot ce e dincolo de linia prin [x, z], spre direcția dată (grade, 0 = nord, 90 = est), e stâncă cenușie cu coaste și jgheaburi, cu zăpadă pe polițe de la cota scenei în sus; ce e verde în poza din satelit rămâne verde */
+  granit?: [x: number, z: number, spre: number, zapada: number];
+  /** Peste `granit`: unde poza din satelit e arsă de alb e zăpadă și ghețar curat, iar stânca se închide, ca să se vadă unul de alta: [de la ce cotă a scenei, de la cât alb din poză (0–0,5), de câte ori mai închisă e stânca] */
+  neaPoza?: [cota: number, alb: number, stanca: number];
   /** ghețarii și zăpada veșnică din poza din satelit rămân albe pe munții de departe, de la cota asta a scenei în sus */
   gheata?: number;
   /** rădăcini peste potecă: [de la, până la, câte] */
