@@ -58,9 +58,13 @@ const BUCATI: Reteta["bucati"] = [
   { de: 10480, lat: 0.9, pietris: 0.15, bolovani: 0.45, stanca: 0, mal: 0, verde: 0.95 },
   { de: 10820, lat: 0.6, pietris: 0.35, bolovani: 0.7, stanca: 0, mal: 0.1, verde: 0.7 },
   // poteca îngustă de pe versantul abrupt (44:00–46:00)
-  { de: 10930, lat: 0.45, pietris: 0.35, bolovani: 0.55, stanca: 0, mal: 0.55, verde: 0.1 },
-  { de: 11110, lat: 0.45, pietris: 0.3, bolovani: 0.6, stanca: 0, mal: 0.4, verde: 0.45 },
-  { de: 11380, lat: 0.6, pietris: 0.2, bolovani: 0.9, stanca: 0, mal: 0.1, verde: 0.85 },
+  { de: 10930, lat: 0.5, pietris: 0.1, bolovani: 0.3, stanca: 0, mal: 0.1, verde: 0.8 },
+  { de: 10972, lat: 0.42, pietris: 0.25, bolovani: 0.45, stanca: 0, mal: 0.45, verde: 0.15 },
+  // pe cocoașă, prin iarbă, apoi iar pe firul potecii, pe sub muchie (44:38–45:15)
+  { de: 11105, lat: 0.5, pietris: 0.15, bolovani: 0.6, stanca: 0, mal: 0.1, verde: 0.8 },
+  { de: 11222, lat: 0.45, pietris: 0.3, bolovani: 0.7, stanca: 0, mal: 0.4, verde: 0.4 },
+  { de: 11285, lat: 0.5, pietris: 0.15, bolovani: 0.6, stanca: 0, mal: 0.1, verde: 0.85 },
+  { de: 11345, lat: 0.55, pietris: 0.2, bolovani: 0.9, stanca: 0, mal: 0.1, verde: 0.85 },
   { de: 11520, lat: 1, pietris: 0.35, bolovani: 0.4, stanca: 0, mal: 0, verde: 0.85 },
 ];
 
@@ -100,16 +104,52 @@ const STANCI: Reteta["stanci"] = [
   ...camp([[10010, 10390, -1.6, -12, 60, 0.4, 1.9, 0.45], [10010, 10390, 1.6, 11, 44, 0.4, 1.7, 0.45], [10385, 10430, -3, -11, 14, 1.4, 4, 0.55], [10420, 10480, -8, 8, 16, 0.6, 2.2, 0.45]]),
   // Vf. Roșu: lespezile de lângă stâlp (40:30–41:40) și creasta spre miazăzi (41:50–43:50)
   ...camp([[10486, 10512, 3, 9, 14, 1.2, 3, 0.35], [10500, 10560, -4, -10, 9, 0.6, 1.8, 0.4], [10560, 10640, -8, 8, 9, 0.4, 1.4, 0.4], [10630, 10665, -2.6, -8, 10, 1, 2.8, 0.45], [10672, 10690, 3, 7, 7, 0.9, 2.2, 0.5]]), st(10702, 3.4, 2.4, 1.2, 3),
-  ...camp([[10740, 10756, 7, 11, 5, 0.8, 1.8, 0.5], [10760, 10830, -7, 7, 12, 0.5, 1.8, 0.4], [10826, 10888, -3.4, -9, 24, 1.4, 4.4, 0.7], [10830, 10900, 2, 8, 12, 0.5, 2, 0.45], [10890, 10930, -5, 7, 8, 0.7, 2, 0.4]]),
-  // stâncile de deasupra potecii de pe versant (44:00–45:40)
-  ...camp([[10935, 11120, 2, 16, 62, 0.4, 3, 0.55], [10940, 11110, 14, 34, 22, 1.4, 4, 0.6], [10940, 11120, -1.4, -12, 44, 0.3, 1.5, 0.45], [11130, 11290, 2, 14, 48, 0.4, 3, 0.55], [11130, 11300, -1.4, -12, 36, 0.3, 1.4, 0.45], [11300, 11340, -2.4, -6, 8, 1, 2.6, 0.7]]),
-  st(10962, 6, 3.4, 2.2, 4.6), st(10990, 5, 2.6, 1.9, 3.6), st(11022, 7, 4, 2.8, 5.6), st(11051, 5.4, 2.4, 1.7, 3.6), st(11084, 6.4, 3.6, 2.4, 5), st(11150, 5.6, 3, 2, 4.4), st(11186, 6.6, 4.2, 2.6, 6), st(11224, 5.4, 2.8, 1.9, 4), st(11328, -5, 2.6, 2.4, 3.4, 0.3),
-  // ultimul urcuș, printre blocuri (45:55–46:35)
-  ...camp([[11340, 11480, 2, 12, 46, 0.5, 2.8, 0.55], [11340, 11480, -1.5, -10, 34, 0.4, 1.8, 0.5], [11400, 11500, 1.6, 6, 12, 0.8, 2, 0.6], [11440, 11490, -1.8, -9, 18, 0.6, 2.4, 0.45], [11484, 11504, -4.6, -9, 7, 1.6, 3.6, 0.6], [11484, 11520, 3.6, 10, 12, 1.4, 3.6, 0.5], [11530, 11572, -9, 9, 9, 0.3, 1, 0.4]]),
 ];
 
+/** stânca la zi și blocurile mari dintre Vf. Roșu și Iezer (42:40–46:40): [metrul, la stânga (+) sau la dreapta (−) mersului, lungime, lățime, cât iese din pământ, „bloc” = o piatră dintr-o bucată, cât de aplecate sunt straturile în plus] */
+const AFLORIMENTE: Reteta["aflorimente"] = ([
+  // lespezile de pe creastă, după primul stâlp, și colții subțiri, aplecați (42:30–43:20)
+  [10684, 7.4, 8, 4, 0.9], [10713, -3.8, 6, 3, 0.7], [10729, -5.6, 9, 4.4, 1], [10743, -4.2, 5, 2.6, 0.7], [10758, 4.6, 6, 2.6, 0.8, "strate", 0.3], [10774, 6.4, 7, 3, 0.9, "strate", 0.35], [10790, -6, 8, 3, 0.7], [10812, 5, 5, 2.4, 0.6],
+  // colțul mare de pe creastă și cel cu stâlpul (43:26–43:38)
+  [10862, 5.4, 17, 5.6, 2.1], [10860, 11, 15, 4.4, 1.9], [10874, 2.9, 1.7, 1.3, 1.1, "bloc"], [10884, -6.2, 16, 5.6, 1.8], [10878, -11.5, 18, 4.4, 2.4], [10895, 3.6, 6, 2.6, 0.7],
+  // șaua cu pietre (43:50–43:55)
+  [10930, -9, 6, 3, 0.8], [10948, 6, 4, 2.2, 0.7],
+  // brâurile de stâncă de pe cocoașă, văzute din șa (43:55–44:05)
+  [11048, 22, 15, 6, 2.6], [11062, 30, 20, 7, 3.4], [11078, 24, 15, 5, 2.6], [11075, 40, 22, 7, 3.4], [11095, 33, 18, 6, 3.2], [11100, 47, 24, 7, 3.2], [11116, 24, 14, 5, 2.4],
+  // pe lângă bolovani și lespedea cu semn (44:05–44:16)
+  [10972, 3.6, 1.8, 1.3, 0.9, "bloc"], [10978, 6, 2.3, 1.6, 1.2, "bloc"], [10984, 7.4, 9, 3.4, 1.4], [10984, -2.7, 4.6, 1.9, 0.6], [10992, 2.6, 4.4, 2.2, 0.5], [10997, 9, 11, 4, 1.7], [11014, 5, 3.4, 1.6, 0.6],
+  // peretele de lespezi, bolovanul și colțul cu ienupăr (44:18–44:32)
+  [11033, 4.7, 17, 5.2, 5], [11027, 9.4, 14, 5, 4], [11029, -2.6, 6, 1.8, 0.4], [11038, -3.6, 5, 2, 0.6], [11050, 3.3, 2.6, 1.9, 1.5, "bloc"], [11057, -2.7, 2, 1.3, 0.7, "bloc"], [11064, 4, 9, 3.2, 1.5], [11086, 5, 9, 3, 1.2],
+  // urcușul pe cocoașă, printre blocuri, până la stâlp (44:38–44:55)
+  [11106, 8.6, 14, 4.4, 1.8], [11116, -6, 12, 4, 1.2], [11128, 4, 3.4, 2.5, 2, "bloc"], [11134.5, 5.8, 3, 2.3, 1.8, "bloc"], [11152, 6.2, 16, 6.6, 3.4], [11160, -5.6, 14, 4.6, 1.6], [11173, 6, 7, 3, 0.9],
+  // peretele de sub muchie, spre răsărit, văzut din șa (44:55–45:02)
+  [11200, -4.6, 9, 3, 0.6], [11246, 27, 24, 9, 6], [11268, 30, 26, 9, 7], [11290, 26, 24, 9, 6], [11309, 21, 20, 8, 5], [11258, 41, 26, 8, 5], [11284, 40, 26, 8, 5],
+  // pe sub muchie, lipit de lespezi (45:05–45:12)
+  [11236, 4.8, 16, 5.2, 3], [11227, 3, 4.6, 2.4, 0.9], [11231, -2.7, 6, 1.8, 0.5], [11247, 3.4, 1.9, 1.5, 1.1, "bloc"], [11252, 5.6, 2.4, 1.8, 1.3, "bloc"], [11258, 8.4, 12, 4, 1.5], [11268, 5.6, 16, 3.6, 1.4], [11277, 9.4, 14, 4, 1.6],
+  // pe muchie, spre piramidă (45:18–45:37)
+  [11300, 7, 10, 4, 1], [11309, -3, 1.5, 1.1, 0.7, "bloc"], [11328, 16, 16, 7, 3], [11338, 23, 18, 7, 3.4], [11336, 5.8, 2.4, 1.7, 1.3, "bloc"], [11341, 3.4, 1.8, 1.4, 0.9, "bloc"],
+  // printre blocurile mari (45:40–45:53)
+  [11351.5, 4, 3.9, 3, 2.5, "bloc"], [11356, 3.4, 2, 1.7, 1.6, "bloc"], [11349, 9.4, 11, 4.6, 2.2], [11352, -4.4, 11, 3.2, 1.2], [11360, -8, 15, 4.4, 1.7], [11366, 7, 14, 5, 2.4], [11364, -3, 2, 1.5, 1.1, "bloc"], [11368, 3, 5, 2.4, 0.5], [11378, 5.8, 13, 5.4, 3.8], [11376, -2.9, 2.2, 1.5, 0.9, "bloc"], [11385, -6.4, 14, 4.6, 1.8], [11388.5, 3.4, 3.3, 2.4, 2.4, "bloc"],
+  // ultimul urcuș, cu brâuri de amândouă părțile (46:00–46:20)
+  [11400, 3, 1.3, 1, 0.6, "bloc"], [11403, 9, 16, 5, 2.4], [11412, -8.4, 17, 4.6, 1.8], [11432, 5.6, 18, 5, 3.8], [11438, 10.4, 19, 5, 3.2], [11430, -4.8, 14, 4, 1.2], [11445, -7.4, 16, 5, 1.8], [11449, 3.5, 2.9, 2, 1.2, "bloc"], [11455, 7.8, 12, 5, 2.5], [11448, -2.9, 2.3, 1.5, 0.9, "bloc"], [11466, 3.4, 2.3, 1.8, 1.4, "bloc"], [11464, 6.8, 9, 4, 1.6], [11474, -6.8, 20, 6, 2.6], [11480, -13.5, 22, 6, 3.4],
+  // marginea cupolei (46:25–46:40)
+  [11492, -8.6, 15, 5, 2.4], [11493, 8, 9, 3.6, 1.1], [11511, 7, 8, 3.4, 1.2], [11516, -9.4, 12, 4, 1.4], [11528, 5.8, 5, 3, 1.3], [11535, -15, 15, 5, 1.6],
+  // stâncile de pe muchia dinspre răsărit a Iezerului, care îi rup linia de departe (43:26)
+  [11392, 58, 26, 10, 7], [11402, 82, 28, 10, 7], [11398, 112, 30, 10, 7], [11420, 100, 26, 9, 6], [11440, 60, 24, 8, 5],
+] as const).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
+
+// pietrele mici dintre ele; sorții lor sunt separați, ca tufele și pietrele de dinainte să rămână pe locul lor
+samanta = 77;
+STANCI.push(
+  ...camp([[10740, 10756, 7, 11, 5, 0.8, 1.8, 0.5], [10760, 10830, -7, 7, 12, 0.5, 1.8, 0.4], [10846, 10900, -3, -13, 18, 0.4, 1.6, 0.5], [10846, 10900, 2, 10, 14, 0.4, 1.4, 0.45], [10905, 10985, -8, 9, 26, 0.3, 1.5, 0.4]]),
+  ...camp([[10985, 11110, 2, 16, 70, 0.3, 1.5, 0.5], [11000, 11130, 12, 46, 60, 0.6, 2.2, 0.5], [10985, 11130, -1.4, -14, 40, 0.3, 1.2, 0.45], [11110, 11180, 2, 14, 44, 0.3, 1.7, 0.5], [11110, 11200, -1.6, -10, 22, 0.3, 1.3, 0.45]]),
+  ...camp([[11200, 11225, -7, 8, 9, 0.3, 1.1, 0.4], [11225, 11300, 2, 14, 60, 0.3, 1.7, 0.5], [11225, 11330, -1.6, -14, 36, 0.3, 1.2, 0.45], [11300, 11340, 2, 12, 16, 0.4, 1.4, 0.45]]),
+  ...camp([[11340, 11490, 2, 12, 70, 0.3, 1.7, 0.5], [11340, 11490, -1.6, -13, 80, 0.3, 1.7, 0.5], [11480, 11520, -4, -12, 9, 0.5, 1.5, 0.45], [11484, 11520, 3.6, 10, 8, 0.5, 1.5, 0.45], [11530, 11572, -9, 9, 9, 0.3, 1, 0.4]]),
+);
+samanta = 2133522418;
+
 /** ienupăr și afiniș: tufe scunde, în petice, pe unde se văd în video: [de la, până la, laterala de la, până la, câte] */
-const TUFE: Reteta["tufe"] = ([[300, 330, -3, -9, 6], [830, 990, 1.6, 9, 26], [850, 980, -2, -9, 16], [1040, 1130, -3, -9, 6], [1325, 1390, -1.4, -10, 26], [1560, 1700, -9, 9, 5], [2110, 2180, -4, -12, 6], [4365, 4460, -2, -12, 14], [5300, 5400, 2, 9, 5], [7075, 7200, -2, -12, 34], [8480, 8780, -1.4, -14, 110], [8540, 8780, 1.5, 9, 36], [8890, 9050, -2, -12, 40], [8900, 9050, 2, 8, 14], [9680, 9760, -3, -9, 14], [10020, 10390, -1.5, -12, 44], [10020, 10390, 1.5, 9, 18], [10440, 10490, -6, 6, 10], [10940, 11100, 1.8, 11, 24], [11290, 11340, -4, 6, 10], [11360, 11480, 1.8, 9, 14]] as const)
+const TUFE: Reteta["tufe"] = ([[300, 330, -3, -9, 6], [830, 990, 1.6, 9, 26], [850, 980, -2, -9, 16], [1040, 1130, -3, -9, 6], [1325, 1390, -1.4, -10, 26], [1560, 1700, -9, 9, 5], [2110, 2180, -4, -12, 6], [4365, 4460, -2, -12, 14], [5300, 5400, 2, 9, 5], [7075, 7200, -2, -12, 34], [8480, 8780, -1.4, -14, 110], [8540, 8780, 1.5, 9, 36], [8890, 9050, -2, -12, 40], [8900, 9050, 2, 8, 14], [9680, 9760, -3, -9, 14], [10020, 10390, -1.5, -12, 44], [10020, 10390, 1.5, 9, 18], [10440, 10490, -6, 6, 10], [10940, 11100, 1.8, 11, 24], [11056, 11072, 2.6, 6, 8], [11178, 11200, -2, -9, 16], [11360, 11480, 1.8, 9, 14]] as const)
   .flatMap(([a, b, d0, d1, n]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(0.35, 1.25); return [s, pe(s, intre(d0, d1)), +r.toFixed(2), +(0.12 + r * intre(0.12, 0.26)).toFixed(2)]; }));
 
 const FETE: Reteta["fete"] = ([[232, 440, -9, -0.8, "grohotis", 0.55], [446, 512, -8, 22, "grohotis", 1], [508, 610, 4, 24, "grohotis", 1], [606, 704, 7, 26, "grohotis", 0.9], [745, 990, -9, -2, "grohotis", 0.5], [985, 1050, -13, -3, "grohotis", 0.85], [1396, 1446, 2.4, 7.4, "grohotis", 0.8], [1798, 1824, -21, -10, "grohotis", 0.95], [1990, 2030, -12, -3, "grohotis", 0.5], [2064, 2080, -5, 1, "grohotis", 0.5], [2612, 2650, -15, -5, "grohotis", 0.7], [2874, 2888, 4, 10, "grohotis", 0.6],
@@ -118,8 +158,17 @@ const FETE: Reteta["fete"] = ([[232, 440, -9, -0.8, "grohotis", 0.55], [446, 512
   .map(([a, b, d0, d1, fel, tare]) => { const k = semn((a + b) / 2), [u, v] = [d0 * k, d1 * k]; return [a, b, Math.min(u, v), Math.max(u, v), fel, tare]; });
 
 /** stâlpii alb cu negru de pe culme, după locul lor din video */
-const JALOANE: Reteta["jaloane"] = ([[205, 3, 2.6], [452, -6, 2.6], [1660, -2.5, 2.6], [1955, -4, 2.6], [2692, 5, 2.8], [2850, -3.5, 2.7], [3250, 2.4, 2.6], [3955, 4, 2.6], [4180, 2.6, 2.6], [5880, 3, 3], [5985, -8, 2.6], [6800, -7, 2.6], [7262, -2.4, 2.6], [7650, -1.6, 2.6], [7950, 2.2, 2.6], [8158, 2.2, 2.8], [8490, 1.6, 2.8], [8996, -6, 2.6], [9210, 2.4, 2.6], [9408, -14, 2.8], [10680, 4.6, 2.4], [11132, 9, 2.4]] as const).map(([s, d, h]) => [s, pe(s, d), h]);
-const MARCAJE: Reteta["marcaje"] = ([[262, -1.6], [352, -1.8], [462, -1.7], [560, 1.8], [668, 1.5], [782, -1.5], [955, 1.4], [1142, 1.6], [1352, -1.2], [1590, 1.4], [1850, -1.6], [2188, -1.9], [2470, 1.4], [2760, 1.5], [3110, -1.5], [3420, 1.4], [3760, -1.5], [4080, 1.5], [4420, -1.7], [6150, 1.5], [6560, 1.6], [6930, -1.5], [7230, 1.5], [7560, -1.6], [7900, 1.5], [8240, -1.5], [8560, -1.3], [8720, -1.3], [8940, 1.4], [9300, 1.5], [9700, -1.8], [9950, 1.5], [10120, -1.5], [10290, 1.6], [10440, 1.5], [10620, 1.6], [10815, 1.5], [10975, 1.3], [11095, 1.3], [11215, 1.3], [11320, 1.4]] as const).map(([s, d]) => [s, pe(s, d)]);
+const JALOANE: Reteta["jaloane"] = ([[205, 3, 2.6], [452, -6, 2.6], [1660, -2.5, 2.6], [1955, -4, 2.6], [2692, 5, 2.8], [2850, -3.5, 2.7], [3250, 2.4, 2.6], [3955, 4, 2.6], [4180, 2.6, 2.6], [5880, 3, 3], [5985, -8, 2.6], [6800, -7, 2.6], [7262, -2.4, 2.6], [7650, -1.6, 2.6], [7950, 2.2, 2.6], [8158, 2.2, 2.8], [8490, 1.6, 2.8], [8996, -6, 2.6], [9210, 2.4, 2.6], [9408, -14, 2.8], [10680, 4.6, 2.4], [10884, -6, 3.9], [11150, 27, 3]] as const).map(([s, d, h]) => [s, pe(s, d), h]);
+const MARCAJE: Reteta["marcaje"] = ([[262, -1.6], [352, -1.8], [462, -1.7], [560, 1.8], [668, 1.5], [782, -1.5], [955, 1.4], [1142, 1.6], [1352, -1.2], [1590, 1.4], [1850, -1.6], [2188, -1.9], [2470, 1.4], [2760, 1.5], [3110, -1.5], [3420, 1.4], [3760, -1.5], [4080, 1.5], [4420, -1.7], [6150, 1.5], [6560, 1.6], [6930, -1.5], [7230, 1.5], [7560, -1.6], [7900, 1.5], [8240, -1.5], [8560, -1.3], [8720, -1.3], [8940, 1.4], [9300, 1.5], [9700, -1.8], [9950, 1.5], [10120, -1.5], [10290, 1.6], [10440, 1.5], [10620, 1.6], [10815, 1.5], [10975, 1.3], [10994, 1.4], [11095, 1.3]] as const).map(([s, d]) => [s, pe(s, d)]);
+
+/**
+ * Unde poteca e o urmă îngustă tăiată în versantul din dreapta crestei (44:13–44:52 și 45:04–45:17). Nu e perete și nu cere mâini, dar iarba cade drept, la vreo 35°,
+ * fără nicio treaptă, peste 300 m până în vale: pe uscat te oprești de obicei, pe iarbă udă, înghețată sau pe zăpadă o alunecare duce departe.
+ * Între ele e șaua de pe muchie, iar mai sus, spre vârf, sunt blocuri de care te ții și care te opresc: acolo nu e trecut.
+ */
+const PERICULOASE: Reteta["periculoase"] = [[11085, 11185], [11222, 11300]];
+/** versantul drept de iarbă din dreapta potecii: relieful de 30 m îl lasă domol pe primii 30 m, în film cade de la marginea potecii (44:05–44:40, 45:27–45:45) */
+const HAURI: Reteta["hauri"] = [[10966, 11030, 0.7, 24, 0.7, 0, "brau"], [11066, 11124, 0.7, 70, 0.74, 0, "brau"], [11318, 11400, 0.9, 70, 0.72, 0, "brau"]];
 
 const papusaIezer: Reteta = {
   id: "papusa-iezer", nume: "Vf. Păpușa – Vf. Iezerul Mare", descriere: "Toată culmea Munților Iezer, peste Bătrâna și Vf. Roșu",
@@ -130,7 +179,7 @@ const papusaIezer: Reteta = {
   video: "https://youtu.be/TJRaXK9EiHY", autor: "magia muntelui", lungime: 11570, privire: [0.1, 0.1, 0], semn: { forma: "banda", culoare: "#c8202a" }, motor: 2,
   vreme: { toamna: 0.45, nori: 0, pal: 0.8, senin: 1 }, inierbat: 0.35, sist: true,
   lumina: { piatra: 1.6, straturi: 0.7, pietris: 0.88, privireHau: 0, ceata: 0.00012, deJos: 0xa9a27c },
-  ancore: ANCORE, bucati: BUCATI, lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: MARCAJE, stalpi: [], pereti: [], tufe: TUFE, arbori: [], codru: [], sus: SUS,
+  ancore: ANCORE, bucati: BUCATI, lanturi: [], periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: [], pereti: [], tufe: TUFE, pajisti: [[-4330, 1790, 210, 0.95], [-4330, 2010, 230, 0.95], [-4300, 2230, 210, 0.9]], aflorimente: AFLORIMENTE, arbori: [], codru: [], sus: SUS,
   fete: FETE, plante: [], fiare: [[2562, pe(2562, -1.7), 0.6, false]], scari: [], busteni: [], cioturi: [], radacini: [], jaloane: JALOANE,
   stalpiVopsiti: [
     { s: 5, lateral: pe(5, 2.4), h: 2.6, culori: "alb", momaie: 0.45, steag: true },
@@ -150,7 +199,7 @@ const papusaIezer: Reteta = {
     { s: 0, nume: "Vf. Păpușa" }, { s: 40, nume: "Pajiștea de sub vârf" }, { s: 205, nume: "Poteca de pe versant" }, { s: 440, nume: "Grohotișul Păpușii" }, { s: 515, nume: "Coborârea spre șa, pe lângă grohotiș" }, { s: 715, nume: "Spintecătura Păpușii" }, { s: 760, nume: "Creasta cu lespezi" }, { s: 1010, nume: "Culmea de după lespezi" }, { s: 1200, nume: "Pe sub creastă" }, { s: 1480, nume: "Culmea de iarbă" },
     { s: 1790, nume: "Momâia de pe grohotiș" }, { s: 1870, nume: "Culmea de iarbă" }, { s: 3580, nume: "Stâlpul din șaua largă" }, { s: 3760, nume: "Urcușul prin iarbă" }, { s: 4200, nume: "Pe sub creasta albă" }, { s: 4600, nume: "Deasupra căldării" }, { s: 5000, nume: "Stâncile înclinate" }, { s: 5180, nume: "Piscul cu săgeți" }, { s: 5250, nume: "Creasta spre Bătrâna" }, { s: 5585, nume: "Vf. Bătrâna" },
     { s: 5650, nume: "Culmea de după Bătrâna" }, { s: 6320, nume: "Momâia din pajiște" }, { s: 6400, nume: "Coborârea spre șaua joasă" }, { s: 6900, nume: "Șaua joasă" }, { s: 7060, nume: "Pragul cu ienupăr" }, { s: 7140, nume: "Pajiștea mare" }, { s: 8375, nume: "Panta de grohotiș" }, { s: 8540, nume: "Pe versant, prin ienupăr" }, { s: 8880, nume: "Urcușul cu pietre" }, { s: 9090, nume: "Culmea lată" },
-    { s: 9670, nume: "Colțurile de sub Roșu" }, { s: 9860, nume: "Șaua de sub Roșu" }, { s: 9950, nume: "Urcușul pe Vf. Roșu" }, { s: 10500, nume: "Vf. Roșu" }, { s: 10560, nume: "Creasta spre Iezer" }, { s: 10930, nume: "Versantul abrupt de iarbă" }, { s: 11290, nume: "Șaua dintre Roșu și Iezer" }, { s: 11380, nume: "Ultimul urcuș, printre blocuri" }, { s: 11540, nume: "Vf. Iezerul Mare" },
+    { s: 9670, nume: "Colțurile de sub Roșu" }, { s: 9860, nume: "Șaua de sub Roșu" }, { s: 9950, nume: "Urcușul pe Vf. Roșu" }, { s: 10500, nume: "Vf. Roșu" }, { s: 10560, nume: "Creasta spre Iezer" }, { s: 10845, nume: "Colțul cu stâlp" }, { s: 10900, nume: "Șaua cu pietre" }, { s: 10975, nume: "Versantul abrupt de iarbă" }, { s: 11105, nume: "Urcușul pe cocoașă" }, { s: 11190, nume: "Șaua dintre Roșu și Iezer" }, { s: 11225, nume: "Pe sub muchie" }, { s: 11290, nume: "Muchia Iezerului" }, { s: 11345, nume: "Ultimul urcuș, printre blocuri" }, { s: 11540, nume: "Vf. Iezerul Mare" },
   ],
   iarba: [[-20, 200, 0.5, 0, 0], [200, 640, 0.6, 0, 0], [640, 740, 0.95, 0, 0], [740, 1200, 0.65, 0, 0], [1200, 1500, 0.75, 0, 0], [1500, 4470, 0.65, 0, 0], [4470, 5640, 0.55, 0, 0], [5640, 7000, 0.6, 0, 0], [7000, 8450, 0.7, 0, 0], [8450, 9100, 0.7, 0, 0], [9100, 9700, 0.7, 0, 0], [9700, 10500, 0.6, 0, 0], [10500, 10930, 0.55, 0, 0], [10930, 11500, 0.75, 0, 0], [11500, 11620, 0.5, 0, 0]],
 };
