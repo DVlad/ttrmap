@@ -89,6 +89,8 @@ export interface Reteta {
   avize?: [s: number, lateral: number, h: number, randuri: string[]][];
   /** ce trece pe deasupra potecii: buștean sprijinit sau țeavă neagră: [s, unghiul față de potecă (grade), înălțimea deasupra potecii (m), lungime, rază, cât e mai sus capătul dinspre munte (m)] */
   peste?: [s: number, unghi: number, h: number, lung: number, raza: number, ridicat: number, fel: "bustean" | "teava"][];
+  /** conducta mare de fier a unei hidrocentrale (`conducta.ts`): axa ei, din punct în punct [s, lateral, înălțimea axei peste potecă], raza și picioarele de beton [s, lateral] */
+  conducte?: { puncte: [s: number, lateral: number, h: number][]; raza: number; picioare: [s: number, lateral: number][] }[];
   /** munții din jurul punctului [x, z], până la atâția metri, au pereții de stâncă goală: poza din satelit îi arată verzi */
   zareStanca?: [x: number, z: number, raza: number];
   /** munții din jurul punctului [x, z], până la atâția metri, sunt acoperiți de molidiș des */

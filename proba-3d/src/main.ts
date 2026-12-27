@@ -5,6 +5,7 @@ import { colti, marunte, rau } from "./elemente";
 import { avize, dale, peste, piloni } from "./constructii";
 import { refugii } from "./refugii";
 import { pePartie } from "./telescaun";
+import { conducte } from "./conducta";
 import { ARE_ASEZARI, asezari } from "./asezari";
 import { colturi, crucea, jaloane, panouri, surplombe } from "./repere";
 import { drumLung } from "./omu";
@@ -67,7 +68,7 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [...(ARE_ASEZARI ? [["Ridic casele", () => asezari(lume)] as [string, () => void]] : []), ["Așez stâncile", () => { stanci(lume); apropiate(lume).push(...creste(lume)); turnuri(lume); pereti(lume); colturi(lume); surplombe(lume); colti(lume); aflorimente(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); pePartie(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); stalpiAltfel(lume); harti(lume); tabara(lume); drumLung(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
+  const PASI: [string, () => void][] = [...(ARE_ASEZARI ? [["Ridic casele", () => asezari(lume)] as [string, () => void]] : []), ["Așez stâncile", () => { stanci(lume); apropiate(lume).push(...creste(lume)); turnuri(lume); pereti(lume); colturi(lume); surplombe(lume); colti(lume); aflorimente(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); pePartie(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); stalpiAltfel(lume); harti(lume); tabara(lume); drumLung(lume); conducte(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
   await pas(0.46, JNEPENI < Infinity ? "Plantez jnepenii" : "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
