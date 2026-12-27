@@ -136,6 +136,12 @@ export interface Reteta {
   /** versantul abrupt de deasupra potecii, pe care relieful de 30 m îl face coamă: în fiecare loc, de la câți metri începe, cât urcă la metru, la câți metri de acolo e creasta și cât se simte (0–1); începe și se termină cu 0 */
   coasta?: [s: number, picior: number, panta: number, creasta: number, tare: number][];
   turnuri?: [s: number, lateral: number, lung: number, gros: number, h: number, ascutit?: number, fel?: true | "colt" | "perete"][];
+  /** Hornuri (`hornuri.ts`, `pereti.ts`): văi adânci, în V, care pornesc de lângă potecă, între doi pereți de stâncă. Capul e la [s, lateral], iar axa coboară de-a curmezișul potecii, întoarsă cu `spre` radiani înainte. În horn `t` = metri de la cap pe axă, `w` = metri la stânga (−) sau la dreapta (+) axei; cotele sunt față de potecă. `expus` = între ce metri alunecă privirea spre el. */
+  hornuri?: { s: number; lateral: number; spre: number; expus: [de: number, la: number]; fund: [t: number, y: number][]; /** peretele din stânga și cel din dreapta, din punct în punct: piciorul, cota buzei și cât iese ea peste gol (m) */ stanga: [t: number, w: number, sus: number, buza?: number][]; dreapta: [t: number, w: number, sus: number, buza?: number][]; /** zăpada de pe fund: de la t, până la t, de la w, până la w, cât e de groasă */ zapada?: [t0: number, t1: number, w0: number, w1: number, gros: number][]; /** jnepeni pe umeri și pe polițe: [t, w, înălțime] */ jnepeni?: [t: number, w: number, h: number][] }[];
+  /** Ziduri de stâncă de-a lungul potecii, desenate din aproape: [s, laterala piciorului, cota buzei față de potecă, cât iese buza] */
+  ziduri?: { fel: "calcar" | "conglomerat"; puncte: [s: number, lateral: number, sus: number, buza?: number][] }[];
+  /** Pe munții de departe, brâurile de iarbă de pe pantele abrupte se așază după fața muntelui și au culoarea ierbii de la cota lor; fără câmp, versanții care merg pieziș față de axe ies cu dungi drepte, ca un grătar. */
+  brauriZare?: true;
   /** steagul cu tăbliță de pe vârf: [s, lateral, numele, altitudinea] */
   steag?: [s: number, lateral: number, nume: string, alt: string];
   /** rădăcini peste potecă: [de la, până la, câte] */

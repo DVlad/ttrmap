@@ -8,6 +8,7 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { materialStanca, uscatLa } from "./pamant";
 import { type Verdeata } from "./felii";
 import { crengi, fagi, PRIMAVARA, uscat } from "./primavara";
+import { hornurile } from "./hornuri";
 import { culca, lespede as sisturi, stiva } from "./sist";
 import { ARBORI, bucata, CODRU, JNEPENI, LANTURI, MARCAJE, MOLIDIS, type Reteta, reteta, SIST, STALPI, STANCI, TURNURI, VREME } from "./reteta";
 import { aproape, COPACI, cota, fag, langa, lerp, loc, padure, punct, stanga, S_MAX, smooth, stinge, zgomot } from "./teren";
@@ -35,6 +36,7 @@ export function arbori(): TallWoods {
   for (const c of COPACI) pune(c.x, c.z, c.h);
   // larițele și molizii pe lângă care trece poteca în video, pe care harta de 1 m nu îi prinde
   for (const [s, l, h] of ARBORI) { const q = langa(s, l); pune(q.x, q.z, h); }
+  for (const h of hornurile().hornuri) for (const q of h.jnepeni) pune(q.x, q.z, q.h);
   // pădurea în care harta coroanelor are goluri, chiar lângă potecă
   for (const [de, la, cati] of CODRU) for (let s = de; s < la; s += 10 / cati) { const l = (rnd() < 0.5 ? 1 : -1) * (1.6 + 26 * rnd() ** 1.35), q = langa(s + rnd() * 3, l), h = padure(q.x, q.z).h; pune(q.x, q.z, rnd() < 0.2 ? 4 + 4 * rnd() : Math.max(11, h * (0.8 + 0.4 * rnd()), 15 + 9 * rnd() - (MOLIDIS ? 2 : 6) * smooth(-420, -300, q.p.y))); }
   // molidișul bătrân: trunchi lângă trunchi pe amândouă părțile, ca printre ele să nu se vadă cerul

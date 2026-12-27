@@ -1,6 +1,7 @@
 // Terenul: relieful Copernicus (30 m) netezit, adus la cota potecii și tăiat după ea, plus denivelările mici inventate.
 import { BALTI, bucata, COASTA, CODRU, TURNURI, MOLIDIS, SIST, JNEPENI, PUNTI, reteta, FALEZA, FETE, HAURI, PERETI as ZIDURI, SUS, VREME } from "./reteta";
 import { traseu as date } from "./traseu";
+import { taiat } from "./hornuri";
 
 const octeti = (b: string) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }, oct = (b: string) => new Int16Array(octeti(b).buffer);
 /** Locuri din scenă: pe 32 de biți la traseele lungi. */
@@ -193,8 +194,9 @@ const hauri = HAURI.map(([de, la, buza, h, panta, stanca, ravena]) => ({ de, la,
   linie: PUNCTE.map((p, i) => ({ p, s: S_MIN + i * PAS })).filter((q, i) => i % 3 === 0 && q.s >= de && q.s <= la),
   // celelalte bucăți de potecă, pe care hăul nu are voie să le îngroape sau să le lase în aer
   restul: RARE.filter((q) => (q.s > la + (ravena ? 0 : 14) && q.s < la + 320) || (ravena === "brau" && q.s < de && q.s > de - 320)).map((q) => q.p) })).map((h) => ({ ...h, c: cutie(h.linie.map((q) => q.p), 60) }));
+const EXPUSE = [...hauri, ...(reteta.hornuri ?? []).map(({ expus: [de, la] }) => ({ de, la }))], CU_ZIDURI = !!(reteta.hornuri || reteta.ziduri);
 /** Cât de expus e locul din potecă, 0–1. */
-export const expus = (s: number) => hauri.reduce((m, h) => Math.max(m, smooth(h.de, h.de + 9, s) * (1 - smooth(h.la - 9, h.la, s))), 0);
+export const expus = (s: number) => EXPUSE.reduce((m, h) => Math.max(m, smooth(h.de, h.de + 9, s) * (1 - smooth(h.la - 9, h.la, s))), 0);
 /** Cota tăiată a hăului într-un loc dinspre vale, dacă e mai jos decât relieful. */
 function haulBrut(h: (typeof hauri)[number], x: number, z: number, y: number, langa: { s: number; stanga: boolean }, r: ReturnType<typeof raul>): { y: number; k: number; sta: number } | null {
   // râpa e doar în stânga mersului, între lanț și poteca de dincolo de ea
@@ -302,6 +304,7 @@ export function loc(x: number, z: number): Loc {
     const q = sta * smooth(3, 9, d) * (h ? 1 - 0.8 * h.k : 1) * (1 - coloane), v = zgomot(x * 0.16, z * 0.16) * 0.9 + zgomot(x * 0.37 + 9, z * 0.37) * 0.7, t = y / 3.1 + v, e = t - Math.floor(t);
     y += q * ((smooth(0.25, 0.75, e) - e) * 2.6 + (1 - Math.abs(zgomot(x * 0.3, z * 0.3)) * 2) * 0.7);
   }
+  if (CU_ZIDURI) { const q = taiat(x, z, y, d, n?.y ?? y); if (q) { y = q.y; sta = lerp(sta, 0, q.k); albie = Math.max(albie, q.albie); sta = Math.max(sta, q.sta); galben = Math.max(galben, q.zapada); neted = Math.max(neted, q.zapada); if (q.k > 0) p.des *= 1 - q.k; } }
   let vad = 0; // pe unde poteca trece prin apă
   if (r) {
     const w = latRau(r.i), m = zgomot(x * 0.4, z * 0.4), fund = r.y - 0.32 * clamp(1 - (r.d / w) ** 2, 0, 1) + 0.1 * smooth(w, w + 1.6, r.d) + 0.22 * Math.abs(zgomot(x * 0.8, z * 0.8)) * smooth(0.4, 1, r.d / w), mal = clamp(Math.abs(y - fund) * 0.75, 1.6, 13);
