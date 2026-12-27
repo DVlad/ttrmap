@@ -117,7 +117,7 @@ const sectiunea: Reteta = {
   lumina: { piatra: 1.4, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantGalben: [[543, 300], [262, 130]], galbenTon: [1.05, 1.2, 1.4], pamantTon: [0.78, 0.74, 0.68],
   // zăpada din iulie: sub potecă la metrul 640, în jgheabul de deasupra, urma avalanșei, versantul de sub muchie și peticul de lângă potecă, după muchie
   peticeZapada: [[-1637, 567, 15, 7, -45], [-1541, 609, 28, 4, 65], [748, -497, 8, 4, 90], [1957, 41, 9, 3, 30], [2036, -203, 9, 5, 20]],
-  rauRupt: [1.9, 2.8, 5.5], punti: [[436, 449, 1.4, 0, "scandura"], [4157, 4184, 1.2, 0, "scandura"]],
+  rauRupt: [1.9, 2.8, 5.5], punti: [[436, 449, 1.4, 0, "scandura"], [4169, 4181, 1.2, 0, "scandura"]],
   // lacul din dreapta digului și ochiurile de apă din stânga lui
   lacuri: [[90, -364, 24, 20, 54.85], [130, -378, 48, 19, 54.85], [20, -322, 28, 14, 54.4], [40, -374, 20, 28, 54.4], [112, -430, 32, 10, 54.35], [204, -452, 28, 9, 54.35], [264, -494, 24, 8, 54.35]],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
