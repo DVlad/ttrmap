@@ -162,6 +162,7 @@ export function materialPamant() {
           prund = mix(g1, iarba, smoothstep(0.54, 0.66, texture2D(uZ, vW.xz * 0.055 + 0.7).r * 0.7 + a.b * 0.3) * 0.85);
           drum = mix(drum, g1 * vec3(1.0, 0.94, 0.85), 0.2 + 0.7 * smoothstep(0.1, 0.4, vSp.w)); }` : ""}
         ${NEGRU ? `{ float jos = smoothstep(${NEGRU.toFixed(1)}, ${(NEGRU - 90).toFixed(1)}, vW.y) * smoothstep(${(NEGRU_JOS - 12).toFixed(1)}, ${NEGRU_JOS.toFixed(1)}, vW.y); drum *= mix(vec3(0.95, 0.88, 0.80), vec3(0.58, 0.47, 0.38), jos); pam *= mix(vec3(0.85), vec3(0.50, 0.44, 0.38), jos); }` : ""}
+        ${reteta.pamantTon ? `{ vec3 ton = vec3(${reteta.pamantTon.map((v) => v.toFixed(3)).join(", ")}); drum *= ton; pam *= ton; }` : ""}
         ${reteta.pamantGalben ? `{ float gl = max(0.0, ${reteta.pamantGalben.map(([sus, jos]) => `smoothstep(${sus.toFixed(1)}, ${(sus - Math.min(25, (sus - jos) * 0.1)).toFixed(1)}, vW.y) * smoothstep(${(jos - 12).toFixed(1)}, ${jos.toFixed(1)}, vW.y)`).join(" + ")}); vec3 gp = mix(vec3(0.185, 0.115, 0.052), vec3(0.42, 0.278, 0.135), a.r * 0.55 + c.b * 0.45) * (0.78 + 0.44 * b.r); pam = mix(pam, gp, gl * 0.85); drum = mix(drum, mix(gp, pietre * vec3(1.02, 0.92, 0.74), max(p1, p2) * 0.6), gl); }` : ""}
         drum = mix(drum, frunze * 1.05, kF * smoothstep(0.35, 0.7, a.b * 0.6 + c.r * 0.4 + 0.1) * 0.7);
         float drept = smoothstep(0.58, 0.4, normalize(vN).y + mg * 0.12); ${MOLIDIS || reteta.inierbat ? "drept *= smoothstep(0.25, 0.6, vSp.y);" : ""} kS = max(kS, drept); kF *= 1.0 - drept; // pe ce e aproape drept nu stau nici iarba, nici frunzele

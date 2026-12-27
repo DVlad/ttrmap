@@ -44,6 +44,8 @@ export interface Reteta {
   stalpiVopsiti?: { s: number; lateral: number; h: number; culori: "alb" | "galben" | "rosu"; momaie?: number; steag?: true; tablita?: [string, string]; sageti?: [string, string, number][] }[];
   /** momâi, grămezi de lespezi: [s, lateral, rază, înălțime] */
   momai?: [s: number, lateral: number, raza: number, h: number][];
+  /** nuanța potecii și a pământului gol: de câte ori mai mult roșu, verde, albastru (sub șist pământul e cenușiu, nu ruginiu) */
+  pamantTon?: [r: number, g: number, b: number];
   /** între ce cote ale scenei poteca și malurile sunt de pământ galben-ocru, ca un drum forestier spălat de ape: [de sus, până jos] */
   pamantGalben?: [sus: number, jos: number][];
   /** șanțuri săpate de ape în drum: [de la, până la, lateral față de mijloc (+ = la stânga mersului), lățime, adâncime] */
@@ -75,6 +77,10 @@ export interface Reteta {
   rugina?: true;
   /** stâlpi înalți de grinzi, de linie electrică: [s, lateral, înălțime, încotro merg firele, în grade față de mers] */
   piloni?: [s: number, lateral: number, h: number, fire: number][];
+  /** telescaune (`telescaun.ts`): stâlpii pe rând, în metrii scenei, și cât sunt de înalți */
+  telescaune?: { stalpi: [x: number, z: number][]; h: number }[];
+  /** cale ferată îngustă, cu cremalieră, prin punctele astea, în metrii scenei; terasamentul se pune din `fete` */
+  sine?: [x: number, z: number][];
   /** tăblițe albastre de avertizare, pe stâlp: [s, lateral, înălțime, rândurile] */
   avize?: [s: number, lateral: number, h: number, randuri: string[]][];
   /** ce trece pe deasupra potecii: buștean sprijinit sau țeavă neagră: [s, unghiul față de potecă (grade), înălțimea deasupra potecii (m), lungime, rază, cât e mai sus capătul dinspre munte (m)] */
