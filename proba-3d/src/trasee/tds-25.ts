@@ -100,7 +100,7 @@ const TUFE: Reteta["tufe"] = ([
   [2040, 2350, -1.9, -8, 130, 0.7, 1.7, 1.2], [2040, 2350, 1.8, 8, 130, 0.6, 1.6, 1.1], [2350, 2500, -2.1, -8, 60, 0.6, 1.5, 1.2], [2350, 2500, 2.1, 8, 60, 0.6, 1.5, 1.2], [2556, 2606, -2.4, -7, 22, 0.6, 1.4, 1.1], [2556, 2606, 2.4, 7, 20, 0.6, 1.4, 1.1],
   [2509, 2518, -3, -16, 14, 0.7, 1.6, 1.1], [2509, 2518, 3, 16, 14, 0.7, 1.6, 1.1], [2532, 2545, -2.6, -18, 34, 0.7, 1.7, 1.2], [2532, 2545, 2.6, 13, 24, 0.7, 1.7, 1.2],
   [2796, 2860, -1.9, -7, 26, 0.6, 1.4, 1.1], [3215, 3760, -1.6, -7, 110, 0.5, 1.3, 1], [3215, 3760, 1.8, 7, 110, 0.5, 1.3, 1], [3815, 4260, -2, -7, 60, 0.5, 1.2, 0.9], [4452, 4484, -1.6, -5, 14, 0.5, 1.2, 0.9], [4505, 4522, -3, -7, 8, 0.6, 1.4, 0.9],
-] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), d = intre(d0, d1); return [s, pe(s, Math.sign(d) * Math.max(Math.abs(d), r + 0.8)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
+] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), d = intre(d0, d1); return [s, pe(s, Math.sign(d) * Math.max(Math.abs(d), r * 1.3 + 1.1)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
 
 const lat = (s: number, d0: number, d1: number): [number, number] => { const u = pe(s, d0), v = pe(s, d1); return [Math.min(u, v), Math.max(u, v)]; };
 const FETE: Reteta["fete"] = ([
@@ -131,7 +131,7 @@ const sectiunea: Reteta = {
   punti: [[2508, 2543.5, 0.85, 0.5]],
   // calea ferată îngustă pe care o trece poteca, și patul ei de piatră
   sine: [[-564, -1351], [-473, -1332], [-291, -1298], [-155, -1264], [-105, -1252.4], [-71.8, -1244.2], [-38.5, -1235.4], [-5.3, -1227.1], [28, -1218.8], [61, -1214], [129, -1213], [192, -1224], [254, -1217], [323, -1189], [368, -1135]],
-  curti: [[4563, 4577, ...lat(4570, -8, 1.8), "pietris"], [4577, 4616, ...lat(4580, -3, 1.8), "pietris"]],
+  curti: [[4563, 4577, ...lat(4570, -5, 1.8), "pietris"], [4577, 4616, ...lat(4580, -3, 1.8), "pietris"]],
   telescaune: [{ stalpi: [[-2, -1325], [-52, -1372], [-130, -1447], [-230, -1541]], h: 8 }],
   // poarta de lemn de pe balcon, gardul de sus de la trepte, pari pe lângă poteca de la Bellevue
   imprejmuiri: [[3299.7, 3300, pe(3300, 0.85), 1.2, "lemn"], [3299.7, 3300, pe(3300, -0.85), 1.2, "lemn"], [4538, 4562, pe(4550, -3.4), 0.9, "sarma"]],

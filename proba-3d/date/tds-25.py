@@ -44,7 +44,7 @@ def scrie(nume,**k):
     kr=c.cKDTree(np.c_[k['rau'][0],k['rau'][1]]);k['piatra']=piatra;c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
 # puntea și malurile ei: [metrul, altitudinea]; între ele cota merge drept
-COTA=[(2490,1703),(2498,1701.3),(2508,1700),(2546,1700),(2556,1702.6),(2566,1705)]
+COTA=[(2468,1710.6),(2480,1706.8),(2490,1703.4),(2498,1701.4),(2508,1700),(2546,1700),(2556,1702.6),(2566,1705)]
 def cota(s,y):
     t=np.array(COTA);k=np.clip(np.minimum(s-t[0,0]+10,t[-1,0]+10-s)/10,0,1);return y*(1-k)+np.interp(s,t[:,0],t[:,1])*k
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-25",neted=6,cota=cota,rau=("",2526))
