@@ -6,23 +6,28 @@ export interface Bucata { de: number; lat: number; pietris: number; bolovani: nu
 /** [s, lateral (+ sus, − jos), lat, înalt, lung, cât intră în pământ] */
 export type Stanca = [s: number, lateral: number, lat: number, inalt: number, lung: number, ingropat: number, fel?: "neted" | "muschi" | "conglomerat"];
 /** Ce se vede pe o fâșie de teren: lespede netedă, pământ galben spălat de ape, grohotiș, pământ gol. */
-export type FelFata = "neted" | "galben" | "grohotis" | "pamant" | /** petice de zăpadă; cere `vreme.zapada`, iar atunci „galben” nu se mai vede */ "zapada";
+export type FelFata = "neted" | "galben" | "grohotis" | "pamant" | /** petice de zăpadă; cere `vreme.zapada`, iar atunci „galben” nu se mai vede */ "zapada" | /** iarbă sub copaci: nici ace, nici frunze moarte pe jos */ "iarba";
 /** Plante cu frunza mare sau cu flori înalte, care ies din iarbă. */
 export type FelPlanta = "brusture" | "stevie" | "zburatoare" | "feriga";
 /** `capat` și `rest`: ce scrie când ai ajuns la capăt. */
 export interface Sens { nume: string; verb: string; bucata: string; capat: string; rest: string; /** butonul de la capăt, dacă „verb înapoi” nu sună bine */ inapoi?: string }
+export interface Semn { forma: "cruce" | "punct" | "banda" | "triunghi"; culoare: string }
 export interface Reteta {
   id: string; nume: string; descriere: string; video: string; autor: string; lungime: number;
   /** Cabana Caraiman, în metrii scenei: unde e, cota la care stă și spre ce punct se uită */
   cabana?: [x: number, z: number, y: number, spreX: number, spreZ: number];
   /** Crucea Eroilor: [s, lateral] față de potecă; s poate fi și înainte de început */
   crucea?: [s: number, lateral: number];
-  /** refugii și case, în metrii scenei: cupola în dungi, căsuța de lemn cu cerdac, cantonul părăsit de piatră sau coliba cu acoperiș verde; unde e și spre ce punct se uită ușa */
-  refugii?: [fel: "cupola" | "casuta" | "canton" | "coliba", x: number, z: number, spreX: number, spreZ: number, /** ce scrie pe afișul cupolei: numele și altitudinea */ nume?: string, alt?: string][];
+  /** refugii și case, în metrii scenei: cupola în dungi, cupola roșie din panouri (`cupola-rosie.ts`), căsuța de lemn cu cerdac, cantonul părăsit de piatră sau coliba cu acoperiș verde; unde e și spre ce punct se uită ușa */
+  refugii?: [fel: "cupola" | "cupolaRosie" | "casuta" | "canton" | "coliba", x: number, z: number, spreX: number, spreZ: number, /** ce scrie pe afișul cupolei: numele și altitudinea */ nume?: string, alt?: string][];
   /** de la ce cotă a scenei în sus cresc doar tufe de jnepeni, nu arbori */
   jnepeni?: number;
   /** de câte ori sunt tufele de jneapăn mai înalte decât de obicei (1–1,9 m) și cât loc rămâne liber între ele și marginea potecii (m; implicit 1), la fel și pentru molizi; pe jos rămâne verde, nu doar ace moarte */
   jnepenis?: { inalt: number; liber: number };
+  /** Tufele joase dintre molizi sunt ienuperi pitici: de atâtea ori mai mici decât jnepenii (fără câmp = 1); mai jos, puieții sunt de molid, nu de fag. */
+  ienuperi?: number;
+  /** Molizii din poieni au crengi până jos: stau de potecă la atâta parte din înălțime (fără câmp = 0.035, ca în pădure). */
+  coroane?: number;
   /** versanți abrupți, dar plini de verdeață: cu cât trebuie să fie panta mai mare (m pe m) ca să iasă stânca la zi; malurile drepte sunt de pământ */
   inierbat?: number;
   /** între ce cote ale scenei poteca și malurile sunt de pământ maroniu, de pădure, nu de praf deschis la culoare: [de sus, până jos] */
@@ -35,14 +40,12 @@ export interface Reteta {
   stalpiVopsiti?: { s: number; lateral: number; h: number; culori: "alb" | "galben" | "rosu"; momaie?: number; steag?: true; tablita?: [string, string]; sageti?: [string, string, number][] }[];
   /** momâi, grămezi de lespezi: [s, lateral, rază, înălțime] */
   momai?: [s: number, lateral: number, raza: number, h: number][];
-  /** panouri albe cu harta potecilor: [s, lateral, spre ce metru se uită] */
-  harti?: [s: number, lateral: number, spre: number][];
   /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
-  vreme?: { toamna: number; nori: number; /** iarbă de vară uscată, ca paiul: cât de spălăcită e culoarea, 0–1 */ pal?: number; /** cer albastru, cu nori puțini și pufoși, 0–1 */ senin?: number; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
+  vreme?: { toamna: number; nori: number; /** iarbă de vară uscată, ca paiul: cât de spălăcită e culoarea, 0–1 */ pal?: number; /** cer albastru, cu nori puțini și pufoși, 0–1 */ senin?: number; /** primăvara: iarba uscată de anul trecut trece în verde crud între cotele astea ale scenei: [de unde începe, de unde e verde de tot] */ verdeJos?: [sus: number, jos: number]; /** poieni de jos care au rămas pe jumătate uscate, deși sunt sub `verdeJos`: [x, z, raza, cât (0–1)] */ uscatLa?: [x: number, z: number, raza: number, cat: number][]; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number] };
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
   privire: [number, number, number];
   /** semnul pictat pe pietre și pe săgeți */
-  semn: { forma: "cruce" | "punct" | "banda" | "triunghi"; culoare: string; /** pictat direct pe scoarță sau pe piatră, fără pătrat alb */ faraFond?: true; /** al doilea marcaj de pe același drum: fiecare al treilea semn e în culoarea asta */ aDoua?: string };
+  semn: { forma: "cruce" | "punct" | "banda" | "triunghi"; culoare: string; /** pictat direct pe scoarță sau pe piatră, fără pătrat alb */ faraFond?: true; /** al doilea marcaj de pe același drum: fiecare al treilea semn e în culoarea asta */ aDoua?: string; /** forma lui, dacă nu e aceeași */ aDouaForma?: "cruce" | "punct" | "banda" | "triunghi" };
   /** semnul de pe săgeți, când stâlpul e al altui traseu, cu care se întâlnește */
   semnStalpi?: Reteta["semn"];
   /** pădure doar de molid, bătrână și deasă, cu ace pe jos, la orice cotă */
@@ -73,7 +76,14 @@ export interface Reteta {
   /** cu `inaltime`, semnul e pictat direct pe stânca de lângă potecă */
   marcaje: [s: number, lateral: number, inaltime?: number][];
   /** stâlpii cu săgeți și ce scrie pe ele, de sus în jos: [rândul mare, rândul mic, răsucirea față de potecă] */
-  stalpi: [s: number, lateral: number, sageti: [string, string, number][]][]; locuri: { s: number; nume: string }[];
+  stalpi: [s: number, lateral: number, sageti: [string, string, number, /** semnele de pe săgeata asta (doar la „lemn” și „tabla”) */ Semn[]?][], /** săgeți de scândură scrijelită sau de tablă albă cu două vârfuri, pe țeavă vopsită (`sageti.ts`) */ fel?: "lemn" | "tabla"][];
+  /** panouri cu harta zonei, pe două picioare: [s, lateral, spre ce metru din potecă se uită, titlul]; cu titlu e tabla înclinată din parcurile naționale (`sageti.ts`), fără titlu e panoul alb, drept (`sist.ts`) */
+  harti?: [s: number, lateral: number, spre: number, titlu?: string][];
+  /** ce e pe lângă un refugiu: vatra cu pietre albe și masa din trunchiuri: [felul, s, lateral, răsucirea față de potecă] */
+  tabara?: [fel: "vatra" | "masa", s: number, lateral: number, unghi: number][];
+  /** petice de zăpadă pe munții de departe: [de la ce cotă a scenei apar, de unde sunt dese] */
+  zareNinsa?: [de: number, dese: number];
+  locuri: { s: number; nume: string }[];
   pereti: [de: number, la: number, lateral: number, h: number][];
   /** un perete lung cu platou deasupra, dat prin puncte: [s, laterala piciorului, cât de înalt]; la capete înălțimea e 0 */
   faleza?: [s: number, lateral: number, h: number][];
@@ -97,7 +107,7 @@ export interface Reteta {
   /** panouri galbene de avertizare, prinse pe stâncă sau pe stâlpi: [s, lateral, înălțime, spre ce metru din potecă se uită] */
   panouri?: [s: number, lateral: number, h: number, spre: number][];
   /** cât de deschisă e piatra față de calcarul din Jepi, cât de tare i se văd straturile (sub 0,5 e conglomerat), cât de deschis e pietrișul de pe potecă, cât de tare se întoarce privirea spre hău, câtă pâclă e și ce culoare are lumina de jos */
-  lumina?: { piatra: number; straturi: number; pietris: number; privireHau: number; ceata: number; deJos: number };
+  lumina?: { piatra: number; straturi: number; pietris: number; privireHau: number; ceata: number; deJos: number; /** de câte ori e mai multă lumină de la cer când ești în pădure (camera se deschide acolo); implicit 1 */ padure?: number };
   /** jaloane de iarnă: stâlpi înalți, subțiri: [s, lateral, înălțime] */
   jaloane?: [s: number, lateral: number, h: number][];
   /** stânci înalte, cu pereți drepți: [s, lateral, cât de lungă pe direcția potecii, cât de groasă, cât urcă peste potecă (la colt: peste pământul de sub ea), cât de ascuțită 0–1, true = cu zăpadă pe polițe, colt = colțuroasă, tăiată în fețe drepte, perete = la fel, dar cu zăpadă] */
@@ -111,7 +121,7 @@ export interface Reteta {
 }
 export const { reteta } = traseu;
 export const MOLIDIS = !!reteta.molidis, SIST = !!reteta.sist;
-export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], coasta: COASTA = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } } = reteta;
+export const { lungime: LUNGIME, ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU, sus: SUS, fete: FETE, plante: PLANTE, fiare: FIARE, scari: SCARI, busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI, iarba: IARBA, surplombe: SURPLOMBE = [], panouri: PANOURI = [], jaloane: JALOANE = [], turnuri: TURNURI = [], coasta: COASTA = [], faleza: FALEZA = [], jnepeni: JNEPENI = Infinity, vreme: VREME = { toamna: 0, nori: 0 } as NonNullable<Reteta["vreme"]>, lumina: LUMINA = { piatra: 1, straturi: 1, pietris: 1, privireHau: 1, ceata: 0.00017, deJos: 0x74804e } as NonNullable<Reteta["lumina"]> } = reteta;
 
 /** metrul din potecă → secunda din video */
 export function secunda(s: number): number {

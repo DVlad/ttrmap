@@ -75,7 +75,7 @@ export function tufe(g: THREE.Group) {
 }
 /** Momâile și stâlpii vopsiți, cu tricolor, tăbliță și săgeți, după caz. */
 export function semne(g: THREE.Group) {
-  const { stalpiVopsiti = [], momai = [], harti = [] } = reteta; if (!stalpiVopsiti.length && !momai.length && !harti.length) return;
+  const { stalpiVopsiti = [], momai = [] } = reteta, harti = (reteta.harti ?? []).filter((h) => !h[3]); if (!stalpiVopsiti.length && !momai.length && !harti.length) return;
   const piatra = materialStanca(0), mat = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }), negru = mat(0x24221f), alb = mat(0xdedbd2), galben = mat(0xd9a02a), rosu = mat(0xa8322a), tabla = mat(0xcfccc2);
   for (const [k, [s, l, raza, h]] of momai.entries()) { const q = langa(s, l); momaie(g, q.x, q.z, raza, h, k, piatra); }
   for (const [k, o] of stalpiVopsiti.entries()) {

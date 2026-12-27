@@ -41,8 +41,8 @@ def sat(x0,z0,lx,lz,n,m):
 def jpg(a,q=80):
     f=io.BytesIO();Image.fromarray(a).save(f,'JPEG',quality=q);return base64.b64encode(f.getvalue()).decode()
 b64=lambda a:base64.b64encode(a.tobytes()).decode();b16=lambda a,m:b64(np.round(a*m).astype('<i2'))
-def scrie(nume,s0,X,Z,y,rau,near,coroane,cx,poza,golul=None,jnepeni=None,piatra=None,taie=None,lung=False,far=(6000,201),vopsit=None):
-    """near = (x0, z0, nx, nz), relieful fin; coroane = (x0, z0, nx, nz), pe celule de 10 m; cx = mijlocul munților de departe; poza = mărimea pozei apropiate; golul = altitudinea de la care harta coroanelor nu mai are arbori, ci stânci luate drept arbori; jnepeni(x, z) = unde sunt tufe, iar piatra(x, z) = câtă stâncă albă e la zi (0–1), amândouă citite din satelit; taie(x, z, y) = relieful fin, corectat unde se știe că e mai abrupt; lung = traseu de peste 6 km de la un capăt la altul (32 de biți, relieful fin din 20 în 20 m); far = (jumătatea laturii, câte puncte) la munții de departe; vopsit(x, z) = unde poza apropiată se face cenușie, ca grohotișul, fiindcă din satelit nu se vede (0–1)."""
+def scrie(nume,s0,X,Z,y,rau,near,coroane,cx,poza,golul=None,jnepeni=None,piatra=None,taie=None,lung=False,far=(6000,201),vopsit=None,pozaF=768):
+    """near = (x0, z0, nx, nz), relieful fin; coroane = (x0, z0, nx, nz), pe celule de 10 m; cx = mijlocul munților de departe; poza = mărimea pozei apropiate; golul = altitudinea de la care harta coroanelor nu mai are arbori, ci stânci luate drept arbori; jnepeni(x, z) = unde sunt tufe, iar piatra(x, z) = câtă stâncă albă e la zi (0–1), amândouă citite din satelit; taie(x, z, y) = relieful fin, corectat unde se știe că e mai abrupt; lung = traseu de peste 6 km de la un capăt la altul (32 de biți, relieful fin din 20 în 20 m); far = (jumătatea laturii, câte puncte) la munții de departe; vopsit(x, z) = unde poza apropiată se face cenușie, ca grohotișul, fiindcă din satelit nu se vede (0–1); pozaF = câți pixeli are poza munților de departe."""
     NP=20 if lung else 15;b32=lambda a,m:b64(np.round(a*m).astype('<i4'));loc=b32 if lung else b16;R,nf=far;NX0,NZ0,nx,nz=near;CX0,CZ0,cn,cm=coroane
     near=grid((NX0+np.arange(nx)*NP,NZ0+np.arange(nz)*NP))
     if taie:near=taie(*np.meshgrid(NX0+np.arange(nx)*NP,NZ0+np.arange(nz)*NP),near)
@@ -65,7 +65,7 @@ def scrie(nume,s0,X,Z,y,rau,near,coroane,cx,poza,golul=None,jnepeni=None,piatra=
         if occ[a,b]:continue
         pus.append((xx[0,b]+rng.uniform(-1,1),zz[a,0]+rng.uniform(-1,1),2.));occ[max(0,a-1):a+2,max(0,b-1):b+2]=1
     pus=np.array(pus);print('copaci lângă potecă',len(pus),'celule cu pădure',(cor>0).sum())
-    sf=sat(cx-R,-R,2*R,2*R,768,768);sn=sat(NX0,NZ0,(nx-1)*NP,(nz-1)*NP,*poza)
+    sf=sat(cx-R,-R,2*R,2*R,pozaF,pozaF);sn=sat(NX0,NZ0,(nx-1)*NP,(nz-1)*NP,*poza)
     if vopsit:X_,Z_=np.meshgrid(NX0+(np.arange(poza[0])+.5)/poza[0]*(nx-1)*NP,NZ0+(np.arange(poza[1])+.5)/poza[1]*(nz-1)*NP);k=vopsit(X_,Z_)[...,None];sn=(sn*(1-k)+np.array([132,130,118])*k*(.9+.2*rng.random(k.shape))).clip(0,255).astype('u1')
     out=dict(origine=[LON0,LAT0],e0=E0,s0=s0,poteca=loc(np.c_[X,Z,(y-E0)],10),rau=loc(np.c_[rau[0],rau[1],rau[2]-E0],10) if rau else '',near=dict(x0=NX0,z0=NZ0,pas=NP,nx=nx,nz=nz,d=b16(near,10)),far=dict(half=R,n=nf,cx=cx,d=b16(far,4)),
       copaci=loc(pus,10),coroane=dict(x0=CX0,z0=CZ0,pas=10,nx=cn,nz=cm,d=b64(cor)),satF=jpg(sf),satN=jpg(sn,85))
