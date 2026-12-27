@@ -1,5 +1,5 @@
 """TDS, secțiunea 20: Hauteluce – Lacul Girotte. Ce e la fel la toate e în utmb.py.
-Coroanele arborilor vin din LiDAR-ul IGN; lacul de acumulare e netezit la nivelul lui, cu fundul sub apă."""
+Linia comună merge pe drumul din film (răscruci, poduri, case și altitudini verificate), deci a rămas neschimbată. Coroanele arborilor vin din LiDAR-ul IGN, casele din BD TOPO."""
 import math,os
 import utmb
 _mij=utmb.mijlocul('tds-20');ORIGINE=_mij;SATELIT=utmb.SATELIT
@@ -39,17 +39,25 @@ def verde(*a):
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
     return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
 _ape=[np.array([((6.6+u/utmb.KX0-_mij[0])*c.KX,-(45.68+v/utmb.KY0-_mij[1])*c.KY) for u,v in zip(q[4][::2],q[4][1::2])]) for q in citeste('osm-4')['w']]
-def din_harta(x,z,raza):
-    """Apa din hartă care trece prin [x, z], numai cât e la cel mult `raza` metri de el, de sus în jos."""
-    def des(q,p):d=c.dist(q);t=np.arange(0,d[-1]+1,p);return np.c_[np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])]
-    w=min((q for q in _ape if len(q)>1),key=lambda q:np.hypot(*(des(q,4.)-(x,z)).T).min());p=des(w,6.);p=p[np.hypot(p[:,0]-x,p[:,1]-z)<raza]
-    h=c.H(p[[0,-1],0],p[[0,-1],1]);return p if h[0]>h[1] else p[::-1]
-# apele care taie drumul: [metrul la care o caută, câți metri din ea, cât e sub mal]
-APE=[(735,300,.5),(1003,300,.5),(2106,150,.4),(2276,420,1.1)]
+def des(q,p):d=c.dist(q);t=np.arange(0,d[-1]+1,p);return np.c_[np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])]
+def bucati(x,z,raza,liber):
+    """Apele din hartă care trec la cel mult 16 m de [x, z], cât sunt la cel mult `raza` și la cel puțin `liber` metri de el (sub drum trec prin tub), fiecare bucată de sus în jos."""
+    r=[]
+    for q in _ape:
+        if len(q)<2 or c.dist(q)[-1]<100:continue
+        p=des(q,6.);d=np.hypot(*(p-(x,z)).T)
+        if d.min()>16:continue
+        i=np.nonzero((d<raza)&(d>=liber))[0]
+        for b in np.split(i,np.nonzero(np.diff(i)>1)[0]+1):
+            if len(b)<6:continue
+            v=p[b];h=c.H(v[[0,-1],0],v[[0,-1],1]);r.append(v if h[0]>h[1] else v[::-1])
+    return r
+# apele de lângă drum: [metrul la care le caută, câți metri din ele, cât sunt sub mal, cât rămâne liber la drum]
+APE=[(735,300,.5,17),(1003,300,.5,17),(2106,150,.4,17),(2276,420,1.1,0)]
 def scrie(nume,**k):
     s=np.arange(len(k['X']))*2.-40;r=[]
-    for m,raza,jos in APE:
-        p=din_harta(np.interp(m,s,k['X']),np.interp(m,s,k['Z']),raza);r.append((p[:,0],p[:,1],c.iso(c.gaussian_filter1d(c.H(p[:,0],p[:,1],1),1.5))-jos))
+    for m,raza,jos,liber in APE:
+        for p in bucati(np.interp(m,s,k['X']),np.interp(m,s,k['Z']),raza,liber):r.append((p[:,0],p[:,1],c.iso(c.gaussian_filter1d(c.H(p[:,0],p[:,1],1),1.5))-jos));print('  bucata de apă',m,len(p),[round(float(v)) for v in (*p[0],*p[-1])])
     k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3));c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-20",neted=6)
