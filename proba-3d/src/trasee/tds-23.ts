@@ -39,7 +39,7 @@ const BUCATI: Reteta["bucati"] = [
   { de: 1585, lat: 3.4, pietris: 0.85, bolovani: 0.12, stanca: 0, mal: 0.3 }, // drumul forestier, cu bolovani scoși de ape
   { de: 1935, lat: 3.2, pietris: 0.8, bolovani: 0.08, stanca: 0, mal: 0.3 },
   { de: 2345, lat: 1.5, pietris: 0.2, bolovani: 0.08, stanca: 0, mal: 0.5 }, // poteca prin molidiș, cu rădăcini
-  { de: 2535, lat: 1.2, pietris: 0.35, bolovani: 0.2, stanca: 0.3, mal: 0.55 }, // porțiunea cu lespezi
+  { de: 2535, lat: 1.3, pietris: 0.35, bolovani: 0.45, stanca: 0.45, mal: 0.55 }, // porțiunea cu lespezi
   { de: 2602, lat: 1.2, pietris: 0.35, bolovani: 0.4, stanca: 0.1, mal: 0.35 },
   { de: 2690, lat: 1.3, pietris: 0.2, bolovani: 0.1, stanca: 0, mal: 0.45 },
   { de: 2800, lat: 1.1, pietris: 0.3, bolovani: 0.45, stanca: 0.1, mal: 0.45 },
@@ -58,7 +58,7 @@ const LOCURI: Reteta["locuri"] = [
 const STANCI: Reteta["stanci"] = [
   ...camp([[1370, 1580, 1.6, 2.6, 26, 0.15, 0.45], [1585, 1950, 1.8, 2.8, 40, 0.15, 0.5], [1780, 1810, -3.4, -2, 16, 0.25, 0.7], [2000, 2030, 3, 6, 8, 0.6, 1.8, 0.7], [2380, 2540, -3, 3, 24, 0.12, 0.4], [2540, 2600, 0.8, 3, 24, 0.2, 0.6], [2602, 2670, -3, 3, 60, 0.2, 0.7], [2800, 2830, -3, -0.9, 26, 0.35, 1.1], [2800, 2830, 0.9, 2.6, 16, 0.3, 0.8], [2895, 2912, -3.4, -0.8, 34, 0.3, 0.9], [2912, 2945, -2.6, 2.6, 24, 0.2, 0.6], [3150, 3880, 1.8, 2.8, 50, 0.12, 0.4], [3270, 3460, -4, -2.4, 24, 0.3, 0.9], [3900, 3990, -6, 6, 16, 0.15, 0.4]]),
   // stânca mare cu mușchi din dreapta, la capătul lespezilor
-  [2592, pe(2592, -3.2), 2.6, 2.3, 4.2, 0.6, "muschi"], [2597, pe(2597, -3.6), 2.2, 1.6, 2.6, 0.5, "muschi"], [2818, pe(2818, -3.2), 1.6, 1, 1.9, 0.4, "muschi"], [2823, pe(2823, -3.7), 1.7, 1.1, 2.1, 0.4, "muschi"],
+  [2590, pe(2590, -2.9), 2.8, 3, 4.6, 0.5, "muschi"], [2596, pe(2596, -3.4), 2.4, 2, 2.8, 0.5, "muschi"], [2818, pe(2818, -3.2), 1.6, 1, 1.9, 0.4, "muschi"], [2823, pe(2823, -3.7), 1.7, 1.1, 2.1, 0.4, "muschi"],
   [1266, pe(1266, -3), 0.5, 1.1, 0.6, 0.3], // lespedea în picioare de lângă stâlpul din La Frasse
 ];
 
@@ -77,14 +77,14 @@ const sectiunea: Reteta = {
     { nume: "Spre Les Contamines", verb: "Spre Les Contamines", bucata: "De la Chalets du Truc la Les Contamines", capat: "Ai ajuns la Les Contamines", rest: "Aici începe secțiunea 23." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 3986, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.1, inierbat: 0.6, foioase: -190, rauLat: 2, ziduriInLung: true,
+  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.1, inierbat: 0.6, foioase: -60, rauLat: 2, ziduriInLung: true,
   vreme: { toamna: 0, nori: 0, senin: 1 },
-  lumina: { piatra: 1.15, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.35 }, pamantTon: [0.84, 0.86, 0.88], pamantNegru: [-322, -418],
+  lumina: { piatra: 1.15, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.35 }, pamantTon: [0.64, 0.67, 0.72], pamantNegru: [-322, -418],
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, sus: SUS,
   linii: [[-40, 540, 0, true], [-40, 540, -3.4, false]],
   curti: [
     ...mare<[number, number, Curte[4]]>([[-10, 570, -6.3, -3.6, "asfalt"], [-10, 40, 3.6, 5, "asfalt"], [55, 130, 3.6, 7, "asfalt"], [270, 345, 3.6, 7, "asfalt"], [262, 300, -9.5, -6.3, "asfalt"], [325, 385, -8, -6.3, "asfalt"], [420, 452, 3.6, 9, "asfalt"], [500, 570, -8.5, -6.3, "asfalt"]]),
-    ...curte(552, 575, -6, -2, "asfalt"), ...curte(617, 636, -7, -2, "asfalt"), ...curte(695, 712, -9, 9, "asfalt"), ...curte(765, 800, 1.7, 5, "pietris"), ...curte(826, 845, -12, 12, "asfalt"), ...curte(846, 866, -6, -1.7, "pietris"), ...curte(925, 948, 2, 8, "asfalt"), ...curte(1022, 1036, -9, 9, "asfalt"), ...curte(1078, 1092, -9, 9, "asfalt"), ...curte(1230, 1258, 2.2, 12, "asfalt"), ...curte(1290, 1322, -5, -2.2, "asfalt"), ...curte(1322, 1352, -6, 9, "pietris"), ...curte(2068, 2092, -6, -1.6, "pietris"), ...curte(2336, 2348, -4, -1.5, "pietris"),
+    ...curte(552, 575, -6, -2, "asfalt"), ...curte(617, 636, -7, -2, "asfalt"), ...curte(695, 712, -9, 9, "asfalt"), ...curte(765, 800, 1.7, 5, "pietris"), ...curte(826, 845, -12, 12, "asfalt"), ...curte(846, 866, -6, -1.7, "pietris"), ...curte(925, 948, 2, 8, "asfalt"), ...curte(1022, 1036, -9, 9, "asfalt"), ...curte(1078, 1092, -9, 9, "asfalt"), ...curte(1230, 1258, 2.2, 12, "asfalt"), ...curte(1290, 1322, -3.6, -2.2, "pietris"), ...curte(1322, 1352, -6, 9, "pietris"), ...curte(2064, 2092, -3.4, -1.6, "pietris"), ...curte(2336, 2348, -4, -1.5, "pietris"),
   ],
   imprejmuiri: [
     ...mare<[number, number, Gard[4]]>([[132, 262, -6.9, 1.15, "lemn"], [138, 178, 7.4, 1.3, "zid"], [214, 232, 5, 0.8, "zid"], [342, 352, -9, 1.1, "lemn"], [344, 372, 5.4, 1, "zid"], [408, 455, -6.8, 0.8, "zid"], [455, 512, 4.7, 2.4, "zid"], [2, 45, -7.2, 1.3, "viu"]]),
@@ -96,7 +96,7 @@ const sectiunea: Reteta = {
   caseAltfel: [
     ...Array.from({ length: 306 }, (_, k): Casa => [k, { pereti: (["lemn", "crem", "lemn", "alb", "lemn", "lemn"] as const)[k % 6]!, acoperis: (["ardezie", "tabla", "maro", "ardezie"] as const)[k % 4]! }]),
     // strada mare: blocul cu balcoane din dreapta, vilele din stânga
-    [14, { etaje: 5, pereti: "gri", acoperis: "maro" }], [21, { etaje: 4, pereti: "alb", acoperis: "maro" }], [28, { etaje: 4, pereti: "alb", acoperis: "maro" }], [32, { etaje: 4, pereti: "crem", acoperis: "maro" }], [53, { etaje: 3, pereti: "alb", acoperis: "maro" }], [65, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [69, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [74, { etaje: 5, pereti: "alb", acoperis: "maro" }], [79, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [84, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }],
+    [14, { etaje: 5, pereti: "gri", acoperis: "maro" }], [21, { etaje: 4, pereti: "alb", acoperis: "maro" }], [28, { etaje: 4, pereti: "alb", acoperis: "maro" }], [32, { etaje: 4, pereti: "crem", acoperis: "maro" }], [53, { etaje: 3, pereti: "alb", acoperis: "maro" }], [65, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [69, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [73, { fel: -1 }], [74, { etaje: 5, pereti: "alb", acoperis: "maro" }], [79, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }], [84, { etaje: 3, pereti: "lemn", acoperis: "ardezie" }],
     // biserica și ulița
     [122, { fel: 4, etaje: 2, pereti: "crem", acoperis: "ardezie" }], [133, { etaje: 2, pereti: "hambar", acoperis: "ardezie" }], [140, { etaje: 3, pereti: "alb", acoperis: "maro" }], [147, { etaje: 2, pereti: "alb", acoperis: "maro" }], [154, { etaje: 2, pereti: "alb", acoperis: "maro" }], [157, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [159, { etaje: 1, pereti: "alb", acoperis: "maro" }], [166, { etaje: 2, pereti: "alb", acoperis: "maro" }], [178, { etaje: 2, pereti: "crem", acoperis: "maro" }], [182, { etaje: 3, pereti: "alb", acoperis: "ardezie" }], [187, { etaje: 3, pereti: "lemn", acoperis: "maro" }],
     // drumul de pietriș, ulița îngustă
@@ -109,8 +109,9 @@ const sectiunea: Reteta = {
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: [], pereti: [],
   stalpi: [[1308, pe(1308, -3), [["Chalets du Truc", "", 0], ["Les Contamines", "", 3.14]]], [2347, pe(2347, 2.6), [["Chalets du Truc", "", 0], ["La Frasse", "", 3.14]]], [2957, pe(2957, 3), [["Chalets du Truc", "", 0], ["Les Contamines", "", 3.14]]]],
   harti: [[1354, pe(1354, -4), 1342]],
+  faraArbori: [[345, -272, 9], [359, -296, 11], [350, -316, 11], [342, -331, 11], [337, -332, 10], [361, -323, 10], [349, -342, 10]], // tăietura de pădure, la dreapta potecii
   tufe: TUFE, tufeVerzi: true, arbori: [], codru: [[2384, 2600, 3], [2700, 2826, 3]], scari: [], fiare: [],
-  cioturi: ([[2838, -3.4, 0.25, 0.5], [2846, -5, 0.3, 0.6], [2856, -4, 0.25, 0.4], [2866, -7, 0.3, 0.5], [2882, -2.2, 0.38, 0.8], [2888, -5, 0.3, 0.5]] as const).map(([s, d, r, h]) => [s, pe(s, d), r, h]),
+  cioturi: ([[2838, -3.4, 0.25, 0.5], [2846, -5, 0.3, 0.6], [2856, -4, 0.25, 0.4], [2866, -7, 0.3, 0.5], [2882, -2.7, 0.26, 0.5], [2888, -5, 0.3, 0.5]] as const).map(([s, d, r, h]) => [s, pe(s, d), r, h]),
   radacini: [[2384, 2470, 34], [2470, 2505, 60], [2736, 2760, 40], [2760, 2800, 10], [2840, 2890, 44]],
   busteni: ([[2410, -3.4, 18, 8, 0.14], [2416, -4.6, 30, 7, 0.12], [2790, -1.9, 12, 3.4, 0.22], [2892, -3, 60, 5, 0.08], [2896, -4.4, 20, 5, 0.07], [2901, -4, 100, 4, 0.08], [2905, -5.4, 45, 5, 0.09], [2910, -3.8, 130, 4, 0.07], [3098, -4, 10, 6, 0.12]] as const).map(([s, d, u, l, r]) => [s, pe(s, d), u, l, r]),
   fete: [...parti(1400, 2336), ...parti(2950, 3880)].flatMap(([a, b]): Reteta["fete"] => [[a, b, -7, 7, "iarba", 0.8]]).concat([[2470, 2505, 0.8, 5, "pamant", 0.7], [2872, 2915, 0.8, 9, "pamant", 0.8], [2384, 2400, -3, -0.8, "pamant", 0.6]]),

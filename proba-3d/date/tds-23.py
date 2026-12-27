@@ -48,7 +48,7 @@ _scrie,_sat=c.scrie,c.sat
 def verde(*a):
     """Poza e din august, cu fânețele uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
-    return np.stack([r*(1-.14*k)+3*k,g*(1+.2*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
+    return np.stack([r*(1-.14*k)+3*k,g*(1+.28*k)+9*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
 def scrie(nume,**k):
     kt=c.cKDTree(np.c_[k['X'],k['Z']]);C=c.C;c.C=lambda x,z:np.where(kt.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x))<2.6,0,C(x,z)) # pe potecă nu cresc copaci
     c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
