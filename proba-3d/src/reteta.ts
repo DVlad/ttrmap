@@ -68,6 +68,8 @@ export interface Reteta {
   foioase?: number;
   /** sub jnepeni cresc doar molizi, fără larițe */
   molizi?: true;
+  /** cât din pădurea de rășinoase e de larice, 0–1 (fără câmp = 0,38 sus și 0,08 jos; restul sunt molizi) */
+  larice?: number;
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
   privire: [number, number, number];
   /** semnul pictat pe pietre și pe săgeți */
