@@ -146,6 +146,8 @@ export interface Reteta {
   surplombe?: [de: number, la: number, buza: number, h: number][];
   /** punți suspendate, de scânduri pe cabluri, pe sub care trece apa din `rau`: [de la, până la, lățime, cât se lasă la mijloc (m)] */
   punti?: [de: number, la: number, lat: number, sag: number, /** poduri și podețe drepte (`asezari.ts`), cu balustrade; „scandura” nu are; „asfalt” = pod de șosea, cu asfalt și balustrade de fier; fără fel = puntea veche, de lemn */ fel?: "lemn" | "metal" | "piatra" | "scandura" | "asfalt"][];
+  /** acoperiș de lemn, pe rame de grinzi, deasupra unei punți drepte din `punti` (`pod-acoperit.ts`): [de la, până la, lățimea, înălțimea grinzilor] */
+  podAcoperit?: [de: number, la: number, lat: number, h: number][];
   /** bălți în pajiște, cu mal de noroi: [s, lateral, lungime de-a lungul potecii, lățime] */
   balti?: [s: number, lateral: number, lung: number, lat: number][];
   /** cercuri de pietre așezate în iarbă: [s, lateral, raza] */
