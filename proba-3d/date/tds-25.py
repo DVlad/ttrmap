@@ -38,8 +38,10 @@ def scrie(nume,**k):
     X,Z=k['X'],k['Z'];x0,z0,n,m=k['coroane'];kt=c.cKDTree(np.c_[X,Z]);pz=_sat(x0,z0,n*10,m*10,n*10//8,m*10//8).astype(float);din=lambda i,x,z:c.map_coordinates(pz[...,i],[(z-z0)/8-.5,(x-x0)/8-.5],order=1,mode='nearest')
     def piatra(x,z):
         x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float));r,g=din(0,x,z),din(1,x,z);d,i=kt.query(np.c_[x.ravel(),z.ravel()]);s=(i*2.-40).reshape(x.shape);d=d.reshape(x.shape);w=np.clip((d-25)/40,0,1);aproape=np.where((s>2500)&(s<2560),1,.1)
-        return np.clip((r-g+6)/22,0,1)*np.clip((r-62)/50,0,1)*(c.H(x,z,1)>1600)*(aproape*(1-w)+w)
-    k['piatra']=piatra;c.sat=verde;_scrie(nume,**k);c.sat=_sat
+        q=np.clip((r-g+6)/22,0,1)*np.clip((r-62)/50,0,1)*(c.H(x,z,1)>1600)*(aproape*(1-w)+w)
+        # malurile torentului și fața de lespezi din avalul punții, în umbră în poză
+        dr=kr.query(np.c_[x.ravel(),z.ravel()])[0].reshape(x.shape);return np.maximum(q,np.maximum(np.clip((11-dr)/4,0,1)*.9,np.clip((1.15-np.hypot((x-318)/21,(z+172)/52))/.2,0,1)))
+    kr=c.cKDTree(np.c_[k['rau'][0],k['rau'][1]]);k['piatra']=piatra;c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
 # puntea și malurile ei: [metrul, altitudinea]; între ele cota merge drept
 COTA=[(2490,1703),(2498,1701.3),(2508,1700),(2546,1700),(2556,1702.6),(2566,1705)]
