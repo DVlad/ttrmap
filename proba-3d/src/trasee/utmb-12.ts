@@ -1,21 +1,173 @@
-// UTMB, secțiunea 12: Col de la Seigne – Rifugio Elisabetta. Metrii sunt de la Col de la Seigne (s = 0). Secunda din film ↔ metrul vine din kilometrii și altitudinile scrise pe imagine.
-// Lateralul e în metri de la mijlocul potecii: + spre munte, − spre vale (`sus` spune care e muntele, unde relieful nu știe).
-import type { Reteta } from "../reteta";
+// UTMB, secțiunea 12: Col de la Seigne – Rifugio Elisabetta, pe la Col des Pyramides Calcaires. Metrii sunt de la Col de la Seigne (s = 0). Secunda din film ↔ metrul vine din altitudinea scrisă pe imagine (cu 7 m peste relief), din kilometri și din repere.
+// Aici laterala se scrie după mers: + la stânga, − la dreapta; `pe` o întoarce cum o cere motorul.
+import type { Reteta, Stanca } from "../reteta";
 
 /** [secunda din film, metrul din potecă] */
-const ANCORE: Reteta["ancore"] = [[28460, -115], [28580, 65], [28700, 445], [28940, 1025], [29180, 1425], [29540, 1805], [29900, 2285], [30260, 2665], [30380, 2945], [30500, 3145], [30740, 3705], [30980, 4365], [31100, 4665], [31340, 5345], [31460, 5645]];
+const ANCORE: Reteta["ancore"] = [[28510, -30], [28546, 0], [28580, 65], [28600, 123], [28620, 200], [28640, 278], [28660, 340], [28680, 395], [28700, 455], [28720, 515], [28740, 577], [28760, 632], [28780, 683], [28800, 722], [28824, 775], [28840, 812], [28860, 858], [28880, 908], [28900, 962], [28920, 1018], [28940, 1084], [28953, 1107], [28970, 1140], [29000, 1168], [29040, 1200], [29080, 1226], [29140, 1292], [29180, 1335], [29220, 1392], [29280, 1455], [29300, 1498], [29320, 1540], [29360, 1585], [29400, 1620], [29440, 1655], [29480, 1692], [29520, 1780], [29540, 1840], [29580, 1898], [29620, 1945], [29660, 1985], [29700, 2030], [29740, 2068], [29780, 2115], [29800, 2170], [29840, 2240], [29880, 2298], [29940, 2350], [29980, 2385], [30020, 2438], [30060, 2482], [30100, 2520], [30140, 2555], [30180, 2590], [30220, 2622], [30260, 2655], [30300, 2715], [30325, 2795], [30346, 2875], [30362, 2912], [30380, 2945], [30400, 2980], [30420, 3018], [30440, 3058], [30460, 3103], [30500, 3176], [30540, 3232], [30580, 3272], [30620, 3340], [30680, 3465], [30740, 3612], [30780, 3720], [30820, 3835], [30860, 3965], [30880, 4035], [30920, 4120], [30940, 4185], [30960, 4245], [30980, 4295], [31000, 4348], [31020, 4390], [31040, 4445], [31060, 4510], [31070, 4538], [31092, 4598], [31120, 4668], [31160, 4775], [31180, 4835], [31200, 4875], [31240, 4975], [31260, 4997], [31280, 5027], [31300, 5054], [31320, 5087], [31335, 5122]];
+
+/** unde versantul urcă la stânga mersului (+1) sau la dreapta (−1) */
+const SUS: Reteta["sus"] = [[-38, 40, -1], [40, 70, 1], [70, 298, -1], [298, 364, 1], [364, 388, -1], [388, 714, 1], [714, 756, -1], [756, 760, 1], [760, 870, -1], [870, 884, 1], [884, 892, -1], [892, 1112, 1], [1112, 1574, -1], [1574, 1600, 1], [1600, 1658, -1], [1658, 1946, 1], [1946, 1968, -1], [1968, 2018, 1], [2018, 2488, -1], [2488, 2736, 1], [2736, 2744, -1], [2744, 2944, 1], [2944, 2968, -1], [2968, 3018, 1], [3018, 3046, -1], [3046, 3082, 1], [3082, 3112, -1], [3112, 4110, 1], [4110, 4276, -1], [4276, 4334, 1], [4334, 4522, -1], [4522, 4580, 1], [4580, 4750, -1], [4750, 4830, 1], [4830, 4986, -1], [4986, 5052, 1], [5052, 5150, -1], [5150, 5154, 1]];
+const semn = (s: number) => SUS.find(([a, b]) => s >= a && s <= b)![2], pe = (s: number, d: number) => +(d * semn(s)).toFixed(2);
+
+/** sorți care ies mereu la fel */
+let samanta = 7; const sort = () => { samanta = (samanta * 48271) % 2147483647; return samanta / 2147483647; }, intre = (a: number, b: number) => a + (b - a) * sort();
+/** stânci împrăștiate: [de la, până la, laterala de la, până la, câte, de cât de late, până la cât de late, cât de înalte față de lățime] */
+const camp = (l: [number, number, number, number, number, number, number, number?][]) => l.flatMap(([a, b, d0, d1, n, m0, m1, h = 0.6]) => Array.from({ length: n }, (_, i): Stanca => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.7, d = intre(d0, d1); return [+s.toFixed(1), pe(s, Math.sign(d) * Math.max(Math.abs(d), 1 + w * 0.65)), +w.toFixed(2), +(w * h * intre(0.75, 1.25)).toFixed(2), +(w * intre(1, 1.7)).toFixed(2), 0.4]; }));
+
 const BUCATI: Reteta["bucati"] = [
-  // path   mountain_hiking
-  { de: -40, lat: 1, pietris: 0.25, bolovani: 0.5, stanca: 0, mal: 0.4 },
-  // track
-  { de: 5341, lat: 2.6, pietris: 0.7, bolovani: 0.25, stanca: 0, mal: 0.4 },
-  // path   mountain_hiking
-  { de: 5389, lat: 1, pietris: 0.25, bolovani: 0.5, stanca: 0, mal: 0.4 },
+  { de: -40, lat: 3, pietris: 0.75, bolovani: 0.2, stanca: 0, mal: 0 }, // șaua: șist mărunt, cenușiu
+  { de: 60, lat: 2.8, pietris: 0.75, bolovani: 0.25, stanca: 0, mal: 0.1 },
+  { de: 330, lat: 2.5, pietris: 0.7, bolovani: 0.4, stanca: 0, mal: 0.2 },
+  { de: 440, lat: 1.8, pietris: 0.55, bolovani: 0.35, stanca: 0, mal: 0.4 },
+  { de: 690, lat: 2.8, pietris: 0.7, bolovani: 0.4, stanca: 0, mal: 0.3 }, // drumul lat, până la Casermetta și dincolo de ea
+  { de: 880, lat: 2.1, pietris: 0.6, bolovani: 0.2, stanca: 0, mal: 0.2 },
+  { de: 965, lat: 1.6, pietris: 0.6, bolovani: 0.1, stanca: 0, mal: 0.2 },
+  { de: 1070, lat: 1.6, pietris: 0.7, bolovani: 0.6, stanca: 0, mal: 0 },
+  { de: 1112, lat: 0.9, pietris: 0.7, bolovani: 0.8, stanca: 0, mal: 0.6 }, // de la punte urcă prin pietriș negru
+  { de: 1152, lat: 0.55, pietris: 0.15, bolovani: 0.2, stanca: 0, mal: 0.4, verde: 0.1 }, // firul prin iarbă
+  { de: 1310, lat: 0.6, pietris: 0.35, bolovani: 0.4, stanca: 0, mal: 0.5 },
+  { de: 1425, lat: 0.9, pietris: 0.6, bolovani: 0.5, stanca: 0, mal: 0.4 },
+  { de: 1485, lat: 0.6, pietris: 0.3, bolovani: 0.4, stanca: 0, mal: 0.6 },
+  { de: 1640, lat: 0.45, pietris: 0.15, bolovani: 0.4, stanca: 0, mal: 0.3, verde: 0.35 },
+  { de: 1740, lat: 0.6, pietris: 0.4, bolovani: 0.6, stanca: 0, mal: 0.2, verde: 0.2 }, // peste bolovani
+  { de: 1885, lat: 0.6, pietris: 0.35, bolovani: 0.4, stanca: 0, mal: 0.5 },
+  { de: 2000, lat: 0.8, pietris: 0.6, bolovani: 0.3, stanca: 0, mal: 0.5 }, // pe malul de pietriș
+  { de: 2060, lat: 0.6, pietris: 0.4, bolovani: 0.4, stanca: 0, mal: 0.4 },
+  { de: 2232, lat: 0.8, pietris: 0.8, bolovani: 0.9, stanca: 0, mal: 0 }, // intră în grohotiș
+  { de: 2350, lat: 0.7, pietris: 0.6, bolovani: 0.4, stanca: 0, mal: 0.2 },
+  { de: 2388, lat: 0.9, pietris: 0.85, bolovani: 0.6, stanca: 0, mal: 0 }, // morena de sub Pyramides
+  { de: 2640, lat: 0.8, pietris: 0.6, bolovani: 0.5, stanca: 0, mal: 0.3 },
+  { de: 2740, lat: 0.7, pietris: 0.3, bolovani: 0.2, stanca: 0, mal: 0.3 }, // iarba din șa
+  { de: 2830, lat: 1.1, pietris: 0.6, bolovani: 0.2, stanca: 0, mal: 0.3 },
+  { de: 2870, lat: 1.3, pietris: 0.8, bolovani: 0.3, stanca: 0, mal: 0 }, // pe marginea zăpezii
+  { de: 2932, lat: 0.8, pietris: 0.8, bolovani: 0.6, stanca: 0, mal: 0 }, // serpentinele din grohotiș
+  { de: 3158, lat: 0.6, pietris: 0.45, bolovani: 0.3, stanca: 0, mal: 0.3 },
+  { de: 3252, lat: 0.75, pietris: 0.85, bolovani: 0.6, stanca: 0, mal: 0 }, // traversarea grohotișului
+  { de: 3690, lat: 0.7, pietris: 0.6, bolovani: 0.6, stanca: 0, mal: 0.2 },
+  { de: 3745, lat: 0.8, pietris: 0.85, bolovani: 0.9, stanca: 0, mal: 0 },
+  { de: 3930, lat: 0.9, pietris: 0.8, bolovani: 0.5, stanca: 0, mal: 0.1 },
+  { de: 4130, lat: 0.8, pietris: 0.65, bolovani: 0.4, stanca: 0, mal: 0.2 },
+  { de: 4280, lat: 1.3, pietris: 0.75, bolovani: 0.7, stanca: 0, mal: 0 },
+  { de: 4365, lat: 0.8, pietris: 0.6, bolovani: 0.4, stanca: 0, mal: 0.3 },
+  { de: 4600, lat: 0.9, pietris: 0.65, bolovani: 0.7, stanca: 0, mal: 0.4 },
+  { de: 4880, lat: 0.9, pietris: 0.55, bolovani: 0.3, stanca: 0, mal: 0.4 },
+  { de: 5047, lat: 0.9, pietris: 0.5, bolovani: 0.3, stanca: 0, mal: 0.3 },
+  { de: 5100, lat: 1.4, pietris: 0.7, bolovani: 0.2, stanca: 0, mal: 0 },
 ];
-/** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [];
-// poduri pe hartă: 1139–1154  
-const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "Col de la Seigne" }, { s: 5365, nume: "Rifugio Elisabetta" }];
+const LOCURI: Reteta["locuri"] = [
+  { s: 0, nume: "Col de la Seigne" }, { s: 70, nume: "Drumul de sub șa" }, { s: 230, nume: "Pe lângă lespezi" }, { s: 440, nume: "Coborârea spre Casermetta" }, { s: 745, nume: "La Casermetta" }, { s: 880, nume: "Poteca prin pajiște" }, { s: 1080, nume: "Puntea peste torent" }, { s: 1115, nume: "Urcușul cu pietriș negru" },
+  { s: 1155, nume: "Firul prin iarbă" }, { s: 1320, nume: "Pe marginea râpei" }, { s: 1490, nume: "Urcușul prin pajiște" }, { s: 1740, nume: "Câmpul de bolovani" }, { s: 1890, nume: "Pe spinarea morenei" }, { s: 2070, nume: "Lespezile de sub Pyramides" }, { s: 2235, nume: "Grohotișul de blocuri" }, { s: 2390, nume: "Morena cu bolovani ruginii" }, { s: 2580, nume: "Printre blocurile mari" }, { s: 2660, nume: "Ultimul urcuș spre șa" },
+  { s: 2770, nume: "Col des Pyramides Calcaires" }, { s: 2868, nume: "Pe marginea zăpezii" }, { s: 2938, nume: "Serpentinele prin bolovani" }, { s: 3160, nume: "Pragul cu iarbă" }, { s: 3255, nume: "Traversarea grohotișului" }, { s: 3695, nume: "Petecul verde" }, { s: 3750, nume: "Pe sub versantul de bolovani" }, { s: 3940, nume: "Capătul grohotișului" },
+  { s: 4120, nume: "Cotul spre Pyramides" }, { s: 4280, nume: "Tăpșanul cu pietriș" }, { s: 4370, nume: "Coborârea prin iarbă și pietre" }, { s: 4590, nume: "Serpentinele de jos" }, { s: 4885, nume: "Printre tufe de smirdar" }, { s: 4970, nume: "Sub peretele de calcar" }, { s: 5052, nume: "Ultima bucată spre refugiu" }, { s: 5100, nume: "Rifugio Elisabetta" },
+];
+
+/** Stânca la zi: [metrul, la stânga (+) sau la dreapta (−) mersului, lungime, lățime, cât iese din pământ, „bloc” = o piatră dintr-o bucată, „plan” = față plecată pe spate, cât de aplecate sunt straturile sau, la „plan”, cât de deschisă e piatra] */
+type Colt = [s: number, d: number, lung: number, lat: number, h: number, fel?: "strate" | "bloc" | "plan", cade?: number];
+/** colți mai mici, risipiți: [de la, până la, laterala de la, până la, câți, cât de lungi, până la cât, cât ies față de lungime] */
+const risipiti = (l: [number, number, number, number, number, number, number, number][], fel?: "bloc") => l.flatMap(([a, b, d0, d1, n, m0, m1, h]) => Array.from({ length: n }, (_, i): Colt => { const s = a + ((i + sort()) * (b - a)) / n, w = m0 + (m1 - m0) * sort() ** 1.5, lat = w * (fel ? intre(0.6, 0.85) : intre(0.3, 0.45)), d = intre(d0, d1); return [Math.round(s), Math.sign(d) * Math.max(Math.abs(d), 1.4 + lat * 0.7), +w.toFixed(1), +lat.toFixed(1), +(w * h * intre(0.7, 1.3)).toFixed(1), fel]; }));
+const AFLORIMENTE: Reteta["aflorimente"] = ([
+  // lespezile negre din dreapta drumului (28612–28672) și pragul de lespezi albe din stânga (28765)
+  [205, -9, 8, 4, 1.2], [226, -7, 9, 4, 1.6], [248, -9, 12, 5, 2.2], [264, -7, 9, 4, 2], [282, -9, 13, 5, 2.8], [304, -8, 11, 5, 2.4], [322, -9, 9, 4, 1.8], [392, 8, 12, 5, 1.8], [404, 5, 5, 3, 1.1], [634, 3.4, 17, 7, 6, "plan", 1.25], [622, 10, 14, 5, 2.4],
+  // masa de piatră de după Casermetta, stâncile deschise din pajiște (28856–28922)
+  [857, -6, 3.6, 2.6, 0.9, "bloc"], [980, 34, 18, 6, 3.4], [1000, 42, 22, 7, 4], [1016, 30, 9, 4, 1.4], [1030, 14, 4, 2.4, 0.8, "bloc"],
+  // la punte (28938–28950)
+  [1083, -5, 5, 3, 1.4], [1090, -5.5, 7, 4, 2.2], [1097, -7, 8, 5, 2.8], [1104, -5, 4, 3, 1.6, "bloc"], [1111, -6, 4.4, 3, 1.4, "bloc"], [1082, 7, 8, 5, 0.9], [1088, 12, 9, 5, 1], [1118, 4.4, 2, 1.6, 1, "bloc"],
+  // pajiștea cu bolovani albi de licheni (29065–29245)
+  [1212, -5, 2.6, 1.8, 0.9, "bloc"], [1236, -6, 4, 2.6, 1.8, "bloc"], [1262, 9, 6.4, 3, 1.5], [1284, -5, 3, 1.8, 0.8, "bloc"], [1290, 14, 9, 4, 2.2], [1306, 8, 2.6, 2, 1, "bloc"], [1316, 3, 2.4, 1.8, 1.1, "bloc"], [1331, -6, 4.2, 3, 2.4, "bloc"], [1346, 9, 10, 4, 2.4], [1362, -4, 2.2, 1.6, 1.2, "bloc"], [1376, -7, 3, 2.2, 1.4, "bloc"], [1388, 15, 14, 6, 4],
+  ...risipiti([[1190, 1430, -14, 16, 16, 1, 2.6, 0.5], [1530, 1740, -14, 14, 16, 1, 2.8, 0.5]], "bloc"),
+  // câmpurile de bolovani (29470–29560)
+  [1699, -4, 3.2, 2.2, 2, "bloc"], [1762, 4, 3.6, 2.6, 1.6, "bloc"], [1779, 3.4, 4.4, 2.8, 1.8, "bloc"], [1792, -3.8, 4.8, 3.2, 2.3, "bloc"], [1801, -6, 3.4, 2.4, 1.5, "bloc"], [1848, 5, 3.4, 2.6, 2, "bloc"], [1866, -3.8, 3.4, 2.4, 2.3, "bloc"], [1872, 4.6, 2.6, 2, 1.4, "bloc"],
+  ...risipiti([[1745, 1800, -12, 14, 26, 1, 2.8, 0.55], [1832, 1882, 1, 22, 34, 1, 3, 0.55], [1832, 1880, -2, -9, 10, 1, 2.4, 0.5]], "bloc"), [1935, 5, 3, 2.2, 0.8, "bloc"], [1950, -4, 3, 2, 0.9, "bloc"], [1962, 11, 4, 3, 1.8, "bloc"],
+  // lespezile și blocurile deschise de sub Pyramides (29755–29830)
+  [2078, 5, 4.4, 3, 2.4, "bloc"], [2106, 6, 5, 3, 1, "bloc"], [2122, 5, 3.8, 2.4, 0.9, "bloc"], [2128, -4.4, 3.6, 2, 0.9, "bloc"], [2140, 9, 12, 7, 1.6, "strate", 0.2], [2158, 8, 17, 8, 2, "strate", 0.2], [2176, 10, 14, 7, 1.6, "strate", 0.2], [2168, -6, 5, 3.4, 2, "bloc"], [2176, -8, 7, 4, 2.4, "bloc"], [2184, -5, 4, 2.6, 1.7, "bloc"], ...risipiti([[2150, 2235, -4, -18, 22, 1.2, 3.6, 0.5]], "bloc"),
+  // grohotișul de blocuri (29845–29950)
+  [2246, -3.6, 3.2, 2.2, 1.4, "bloc"], [2262, -4, 2.8, 2, 1.5, "bloc"], [2281, -3.4, 3.4, 2.4, 1.3, "bloc"], [2304, -3.6, 3.6, 2.4, 1.5, "bloc"], [2337, -4.4, 5.4, 3, 1.4, "bloc"], [2348, 4, 2.6, 2, 1.4, "bloc"], ...risipiti([[2236, 2350, -3, -22, 40, 1, 3, 0.55], [2330, 2400, 4, 14, 14, 0.8, 2, 0.6]], "bloc"),
+  // morena (29980–30240): câteva blocuri cât o masă, apoi cele cât un om
+  [2389, -3.4, 3.4, 2, 1.7, "bloc"], [2447, -4, 2.8, 2.2, 1.6, "bloc"], [2486, 4, 2.6, 1.8, 1.2, "bloc"], [2556, 3.4, 2, 1.6, 1.3, "bloc"], [2580, 5, 6.4, 2.8, 3.2, "bloc"], [2587, 5.4, 4.2, 3.2, 3.2, "bloc"], [2603, -5, 6.4, 4, 4.6, "bloc"], [2609, -3.8, 3.2, 2.4, 1.8, "bloc"], [2616, 4, 3.8, 3, 2, "bloc"], [2627, -4.6, 6, 2.8, 2.8, "bloc"], ...risipiti([[2395, 2650, -16, 16, 70, 0.6, 1.8, 0.6]], "bloc"),
+  // spre șa: colții din stânga și blocul cât o casă (30265–30318)
+  [2666, 8, 12, 5, 3], [2690, 10, 7.4, 5.4, 6.2, "bloc"], [2701, 9, 4, 2.2, 1.6, "bloc"], [2694, -4, 3, 2.2, 1.4, "bloc"], [2712, -6, 3, 2.2, 1.2, "bloc"], [2776, 7, 4, 2, 1], ...risipiti([[2650, 2725, -3, -16, 26, 1, 2.6, 0.55], [2655, 2700, 2, 7, 10, 0.8, 1.8, 0.6]], "bloc"),
+  // grohotișul de sub șa și traversarea (30381–30880): bolovani ruginii și cenușii
+  [2992, 5, 2.8, 2, 1.3, "bloc"], [3012, 4, 2.4, 1.8, 1.4, "bloc"], [3056, 4, 3, 2, 1.7, "bloc"], ...risipiti([[2945, 3160, -22, 22, 70, 0.5, 1.4, 0.6]], "bloc"),
+  [3347, 4, 4.6, 3.2, 2.5, "bloc"], [3352, 6.4, 3, 2.2, 1.6, "bloc"], [3478, 3.2, 2.6, 2, 1.3, "bloc"], [3554, -4.6, 3.2, 2.4, 1.9, "bloc"], [3640, 5, 3, 2.4, 1.6, "bloc"], ...risipiti([[3258, 3690, 2, 26, 110, 0.6, 2.2, 0.6], [3258, 3690, -3, -26, 60, 0.9, 2.6, 0.5]], "bloc"),
+  [3700, 4, 3, 2.2, 1.4, "bloc"], [3708, -4, 2.8, 2.2, 1.7, "bloc"], [3714, -5, 2.6, 2, 1.4, "bloc"], [3792, -4.4, 6.4, 3.6, 1.3, "bloc"], [3786, 3, 2, 1.6, 1.2, "bloc"], [3838, 3, 2.4, 1.8, 1.3, "bloc"], ...risipiti([[3695, 3900, 2, 24, 50, 0.9, 2.6, 0.6], [3750, 3930, -4, -26, 26, 0.9, 2.6, 0.5]], "bloc"),
+  // jos, spre tăpșan și refugiu (30895–31315)
+  [4066, 8.5, 5, 3.4, 1.2, "bloc"], [4090, 5, 3.4, 2.6, 1.6, "bloc"], [4268, -17, 18, 9, 6], [4284, -14, 10, 6, 4], [4312, 7, 3.4, 2.4, 1.4, "bloc"], [4344, -6, 8, 5, 2.4, "bloc"], [4356, -9, 6, 4, 2.6, "bloc"], [4397, -6, 3, 2.4, 1.7, "bloc"], [4452, -4, 3.4, 2.2, 1.8, "bloc"], [4462, -9, 4, 3, 2.6, "bloc"], [4508, -5, 4.6, 3, 2.2, "bloc"], [4550, 6, 4, 3, 1.3, "bloc"],
+  ...risipiti([[3930, 4110, -16, 20, 34, 0.8, 2, 0.5], [4115, 4330, -16, 16, 36, 0.8, 2.2, 0.55], [4335, 4580, -3, -22, 40, 1, 3, 0.55], [4590, 4760, -3, -18, 26, 0.8, 2, 0.6], [4780, 4880, -9, 9, 18, 0.7, 1.8, 0.6], [4966, 5042, -4, -30, 26, 0.8, 2.4, 0.5]], "bloc"),
+  [4706, -2.8, 3, 2.2, 1.8, "bloc"], [4809, 4, 3, 2.4, 2.4, "bloc"], [4814, -4.4, 6.4, 3.4, 1.3, "bloc"], [4838, 3.6, 2.4, 2, 1.3, "bloc"], [5060, -5.4, 5, 3.4, 1.3, "bloc"], [5066, 6, 4, 2.4, 1.2, "bloc"],
+] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
+
+const STANCI: Reteta["stanci"] = camp([
+  [190, 330, -3, -9, 46, 0.4, 1.6, 0.4], [330, 440, -5, 5, 16, 0.3, 0.9, 0.4], [1060, 1112, -7, 9, 30, 0.3, 1.3], [1112, 1160, -5, 6, 26, 0.3, 1.1], [1190, 1430, -9, 9, 34, 0.3, 1.1], [1430, 1740, -8, 8, 34, 0.3, 1.1], [1740, 1890, -7, 8, 60, 0.3, 1.2],
+  [1930, 2060, 3, 12, 24, 0.3, 1.1], [2060, 2235, -6, 6, 40, 0.3, 1.3], [2650, 2730, -6, 5, 40, 0.3, 1.1], [3160, 3250, -7, 9, 18, 0.3, 1], [3940, 4330, -8, 8, 60, 0.3, 1.1], [4330, 4600, -8, 8, 90, 0.3, 1.2], [4600, 4890, -7, 7, 80, 0.3, 1.1], [4930, 5082, -6, 5, 20, 0.3, 1.1],
+]);
+
+/** smirdar, ienupăr și afin: [de la, până la, laterala de la, până la, câte, raza de la, până la, cât de înalte față de rază] */
+const TUFE: Reteta["tufe"] = ([[560, 740, 3, 12, 20, 0.4, 0.9, 0.4], [1150, 1190, -1.6, -7, 14, 0.5, 1.1, 0.5], [1215, 1250, -2, -8, 12, 0.5, 1.1, 0.5], [1450, 1640, -1.4, -8, 44, 0.4, 1, 0.45], [1500, 1640, 1.6, 7, 14, 0.4, 0.9, 0.45], [2010, 2070, -2, -8, 10, 0.5, 1, 0.45], [4480, 4530, -2, -10, 16, 0.5, 1.1, 0.5], [4735, 4775, -1.6, -9, 26, 0.5, 1.2, 0.5], [4905, 4965, -1.5, -12, 80, 0.4, 1.1, 0.5], [4972, 5032, 2, 9, 14, 0.5, 1, 0.5], [5032, 5100, -1.8, -11, 60, 0.4, 1.1, 0.5]] as const)
+  .flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1); return [s, pe(s, intre(d0, d1)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
+
+const FETE: Reteta["fete"] = ([
+  [180, 330, -12, -1.5, "grohotis", 0.7], [330, 450, -5, 5, "grohotis", 0.4], [690, 745, -5, 3, "grohotis", 0.4], [1060, 1114, -12, 14, "grohotis", 0.95], [1108, 1158, 0.4, 20, "grohotis", 0.95], [1112, 1135, -3, 0.4, "grohotis", 0.7],
+  [1742, 1800, -9, 12, "grohotis", 0.6], [1832, 1884, -2, 22, "grohotis", 0.9], [1935, 2075, 5, 40, "grohotis", 0.9], [1995, 2052, -7, -0.6, "grohotis", 0.85], [2140, 2232, -14, -2, "grohotis", 0.4], [2150, 2235, 5, 26, "grohotis", 0.7],
+  [2232, 2352, -34, 30, "grohotis", 1], [2352, 2386, -30, -7, "grohotis", 1], [2352, 2386, 6, 30, "grohotis", 1], [2352, 2386, -5, 5, "iarba", 0.7], [2386, 2645, -34, 34, "grohotis", 1], [2645, 2720, -26, 2, "grohotis", 0.7],
+  [2925, 3160, -40, 34, "grohotis", 1], [3160, 3252, -40, -10, "grohotis", 0.9], [3160, 3252, -5, 14, "iarba", 0.4], [3252, 3600, -44, 44, "grohotis", 1], [3600, 3665, -44, 2, "grohotis", 1], [3600, 3665, 14, 44, "grohotis", 0.9], [3665, 3695, -44, 44, "grohotis", 1], [3695, 3745, -44, -9, "grohotis", 1], [3745, 3930, -44, 40, "grohotis", 1],
+  [3930, 4112, -30, 30, "grohotis", 0.6], [4112, 4280, -16, 14, "grohotis", 0.4], [4280, 4350, -5, 14, "grohotis", 0.8], [4590, 4660, -6, 8, "grohotis", 0.6], [4776, 4880, -7, 9, "grohotis", 0.5], [4965, 5042, -40, -12, "grohotis", 0.8],
+] as const).map(([a, b, d0, d1, fel, tare]) => { const [u, v] = [pe((a + b) / 2, d0), pe((a + b) / 2, d1)]; return [a, b, Math.min(u, v), Math.max(u, v), fel, tare]; });
+
+/** Zăpada din iulie: limbile din jurul șeii, petele de pe morenă, limba de pe marginea potecii, câmpul mare dintre șa și Pyramides și șirul de pe fundul văii, până jos. */
+const ZAPADA: Reteta["peticeZapada"] = [
+  [-1061, 926, 40, 13, -32], [-985, 838, 38, 11, 10], [-888, 774, 30, 8, -23], [-769, 872, 60, 12, -12], [-628, 848, 45, 9, -30], [-540, 810, 30, 7, -12], [-422, 680, 60, 12, -4], [-342, 560, 14, 26, 10], [-420, 480, 40, 10, -30],
+  [-520, 470, 44, 8, 20], [-684, 423, 50, 9, 60], [-698, 290, 30, 8, 80], [-439, 145, 34, 10, 22], [-417, 129, 34, 14, -27], [-350, 2, 46, 16, 50], [-392, -72, 66, 13, 45], [-398, -224, 9, 4, 60], [-419, -264, 11, 3.5, 70], [-428, -243, 8, 3, 60], [-441, -272, 10, 5, 65],
+  [-363, -552, 15, 52, 2], [-258, -548, 72, 18, 12], [-140, -541, 62, 14, -2], [-10, -546, 62, 12, -3], [115, -548, 60, 11, -8], [232, -570, 52, 11, -12], [330, -594, 40, 9, -12], [430, -622, 34, 6, -24], [520, -650, 28, 5, -20], [-300, -655, 44, 6, 32], [-240, -690, 50, 5, 30],
+  // pe conurile de sub pereți
+  [-180, -485, 10, 40, 8], [-120, -488, 44, 7, 8], [-20, -470, 12, 38, -32], [40, -455, 50, 7, -20], [110, -398, 48, 7, -40], [70, -500, 40, 5, -14], [215, -470, 48, 7, -28], [320, -505, 44, 6, -20], [420, -540, 36, 5, -28],
+  [898, -872, 18, 4, 5], [985, -788, 27, 6, -22],
+];
+
+/** Pyramides Calcaires și zidul care coboară din ele spre refugiu, apoi crestele ghețarilor de peste vale: muchiile sunt luate din relieful de 5 m, în metrii scenei; fețele sunt din ochi, după film. */
+const FETE_A: NonNullable<Reteta["creste"]>[number]["fete"] = [[350, 2.2, 3], [30, 2.4, 3], [310, 1.9, 3], [265, 1.8, 3], [220, 1.7, 3], [180, 1.5, 3], [130, 1.7, 3], [80, 2.2, 3]], FETE_B: typeof FETE_A = [[325, 1.7, 2.5], [355, 1.9, 2.5], [290, 1.7, 2.5], [250, 1.7, 2], [150, 1.05], [115, 1.2], [185, 1.2], [65, 1.4]], FETE_G: typeof FETE_A = [[180, 1.1, 6], [140, 1.1, 6], [220, 1.2, 6], [90, 1.2, 6], [270, 1.2, 6], [0, 0.9, 4], [45, 1, 4], [315, 1, 4]];
+const pyramida = { colti: 1.6, praguri: 0, aplecat: 0, iarba: 0, jnepeni: 0, lespezi: 15, raza: 2400 }, zid = { ...pyramida, fete: FETE_B, margine: 34, pas: 1.9 }, ghetari = { fete: FETE_G, margine: 130, pas: 8, colti: 1.3, praguri: 0, aplecat: 0, iarba: 0, jnepeni: 0, lespezi: 90, raza: 4200 };
+/** pietre mărunte risipite pe grohotiș, lângă potecă, pe bucăți de 80 m; creasta de care țin e îngropată */
+const pietre = (x: number, z: number, pietre: [number, number, number, number, number, number][]): NonNullable<Reteta["creste"]>[number] => ({ linie: [[x, z, -400, 1]], fete: [[0, 1]], margine: 2, pas: 1, colti: 0, praguri: 0, aplecat: 0, iarba: 0, jnepeni: 0, raza: 10, pietre });
+const CRESTE: Reteta["creste"] = [
+  pietre(-251, -28, [[-251, -28, 11, 300, 0.13, 0.8], [-259, -39, 11, 300, 0.13, 0.8], [-266, -52, 11, 300, 0.13, 0.8], [-274, -64, 11, 300, 0.13, 0.8], [-282, -75, 11, 300, 0.13, 0.8], [-292, -85, 11, 300, 0.13, 0.8]]),
+  pietre(-302, -94, [[-302, -94, 11, 300, 0.13, 0.8], [-315, -101, 11, 300, 0.13, 0.8]]),
+  pietre(-358, -134, [[-358, -134, 11, 330, 0.13, 0.8], [-371, -138, 11, 330, 0.13, 0.8], [-376, -150, 11, 330, 0.13, 0.8], [-380, -163, 11, 330, 0.13, 0.8], [-385, -176, 11, 330, 0.13, 0.8], [-391, -189, 11, 330, 0.13, 0.8]]),
+  pietre(-397, -202, [[-397, -202, 11, 330, 0.13, 0.8], [-404, -214, 11, 330, 0.13, 0.8], [-410, -227, 11, 330, 0.13, 0.8], [-416, -239, 11, 330, 0.13, 0.8], [-422, -252, 11, 330, 0.13, 0.8], [-427, -265, 11, 330, 0.13, 0.8]]),
+  pietre(-432, -278, [[-432, -278, 11, 330, 0.13, 0.8], [-437, -291, 11, 330, 0.13, 0.8], [-436, -305, 11, 330, 0.13, 0.8], [-430, -318, 11, 330, 0.13, 0.8], [-422, -330, 11, 330, 0.13, 0.8], [-415, -342, 11, 330, 0.13, 0.8]]),
+  pietre(-343, -605, [[-343, -605, 11, 420, 0.13, 0.8], [-337, -594, 11, 420, 0.13, 0.8], [-332, -589, 11, 420, 0.13, 0.8], [-330, -603, 11, 420, 0.13, 0.8], [-322, -615, 11, 420, 0.13, 0.8], [-317, -628, 11, 420, 0.13, 0.8]]),
+  pietre(-312, -620, [[-312, -620, 11, 420, 0.13, 0.8], [-312, -605, 11, 420, 0.13, 0.8], [-304, -611, 11, 420, 0.13, 0.8], [-301, -625, 11, 420, 0.13, 0.8], [-301, -632, 11, 420, 0.13, 0.8], [-294, -618, 11, 420, 0.13, 0.8]]),
+  pietre(-290, -615, [[-290, -615, 11, 420, 0.13, 0.8], [-280, -614, 11, 420, 0.13, 0.8], [-269, -622, 11, 420, 0.13, 0.8]]),
+  pietre(-178, -607, [[-178, -607, 11, 360, 0.13, 0.8], [-165, -604, 11, 360, 0.13, 0.8], [-152, -598, 11, 360, 0.13, 0.8], [-138, -596, 11, 360, 0.13, 0.8], [-124, -596, 11, 360, 0.13, 0.8], [-110, -598, 11, 360, 0.13, 0.8]]),
+  pietre(-96, -598, [[-96, -598, 11, 360, 0.13, 0.8], [-82, -600, 11, 360, 0.13, 0.8], [-68, -600, 11, 360, 0.13, 0.8], [-55, -598, 11, 360, 0.13, 0.8], [-41, -602, 11, 360, 0.13, 0.8], [-28, -606, 11, 360, 0.13, 0.8]]),
+  pietre(-14, -606, [[-14, -606, 11, 360, 0.13, 0.8], [0, -606, 11, 360, 0.13, 0.8], [14, -606, 11, 360, 0.13, 0.8], [28, -607, 11, 360, 0.13, 0.8], [42, -607, 11, 360, 0.13, 0.8], [56, -607, 11, 360, 0.13, 0.8]]),
+  pietre(70, -605, [[70, -605, 11, 360, 0.13, 0.8], [84, -604, 11, 360, 0.13, 0.8], [97, -607, 11, 360, 0.13, 0.8], [111, -610, 11, 360, 0.13, 0.8], [125, -611, 11, 360, 0.13, 0.8], [139, -611, 11, 360, 0.13, 0.8]]),
+  pietre(153, -611, [[153, -611, 11, 360, 0.13, 0.8], [167, -612, 11, 360, 0.13, 0.8], [181, -614, 11, 360, 0.13, 0.8], [195, -614, 11, 360, 0.13, 0.8], [209, -615, 11, 360, 0.13, 0.8], [222, -618, 11, 360, 0.13, 0.8]]),
+  pietre(236, -616, [[236, -616, 11, 360, 0.13, 0.8]]),
+  pietre(303, -623, [[303, -623, 11, 320, 0.13, 0.8], [317, -627, 11, 320, 0.13, 0.8], [331, -628, 11, 320, 0.13, 0.8], [345, -628, 11, 320, 0.13, 0.8], [359, -628, 11, 320, 0.13, 0.8], [372, -632, 11, 320, 0.13, 0.8]]),
+  pietre(384, -640, [[384, -640, 11, 320, 0.13, 0.8], [397, -645, 11, 320, 0.13, 0.8], [410, -649, 11, 320, 0.13, 0.8], [422, -657, 11, 320, 0.13, 0.8], [434, -663, 11, 320, 0.13, 0.8], [446, -670, 11, 320, 0.13, 0.8]]),
+  pietre(468, -694, [[468, -694, 11, 120, 0.07, 0.4], [477, -704, 11, 120, 0.07, 0.4], [488, -713, 11, 120, 0.07, 0.4], [499, -721, 11, 120, 0.07, 0.4], [510, -730, 11, 120, 0.07, 0.4], [520, -740, 11, 120, 0.07, 0.4]]),
+  pietre(530, -750, [[530, -750, 11, 120, 0.07, 0.4], [541, -760, 11, 120, 0.07, 0.4], [549, -771, 11, 120, 0.07, 0.4], [548, -784, 11, 120, 0.07, 0.4], [553, -797, 11, 120, 0.07, 0.4], [546, -808, 11, 120, 0.07, 0.4]]),
+  pietre(606, -712, [[606, -712, 11, 160, 0.07, 0.4], [620, -718, 11, 160, 0.07, 0.4], [631, -725, 11, 160, 0.07, 0.4], [641, -734, 11, 160, 0.07, 0.4]]),
+  { ...pyramida, linie: [[-297, -263, 683.0, 0.8], [-276, -269, 729.3, 0.8], [-265, -295, 759.8, 0.8], [-242, -297, 792.3, 0.8], [-217, -298, 817.8, 0.8], [-201, -312, 823.3, 0.8], [-184, -326, 807.8, 0.8], [-171, -345, 798.5, 0.8], [-149, -351, 796.5, 0.8], [-141, -367, 791.3, 0.8], [-137, -387, 782.0, 0.8], [-143, -407, 785.2, 0.8], [-129, -425, 777.0, 0.8], [-109, -431, 744.0, 0.8], [-94, -442, 722.2, 0.8], [-71, -444, 670.2, 0.8]], fete: FETE_A, margine: 26, pas: 1.7 },
+  { ...pyramida, linie: [[-175, -330, 803.2, 0.8], [-159, -308, 806.7, 0.8], [-156, -283, 795.1, 0.8], [-159, -259, 779.0, 0.8], [-153, -233, 760.2, 0.8], [-156, -208, 730.5, 0.8], [-162, -183, 708.5, 0.8], [-173, -160, 684.1, 0.8], [-190, -140, 656.4, 0.8]], fete: FETE_A, margine: 18, pas: 1.7 },
+  { ...pyramida, linie: [[-202, -314, 819.3, 0.8], [-214, -293, 817.3, 0.8], [-206, -270, 784.6, 0.8], [-216, -249, 752.0, 0.8], [-213, -226, 746.4, 0.8], [-218, -204, 722.8, 0.8], [-228, -184, 683.8, 0.8]], fete: FETE_A, margine: 18, pas: 1.7 },
+  { ...pyramida, linie: [[-276, -280, 723.8, 0.8], [-267, -263, 721.3, 0.8], [-257, -246, 706.5, 0.8], [-251, -226, 692.6, 0.8], [-248, -206, 673.4, 0.8]], fete: FETE_A, margine: 18, pas: 1.7 },
+  { ...pyramida, linie: [[-224, -332, 789.5, 0.8], [-231, -350, 775.9, 0.8], [-238, -369, 749.0, 0.8], [-238, -390, 733.2, 0.8], [-232, -410, 711.6, 0.8]], fete: FETE_A, margine: 18, pas: 1.7 },
+  { ...zid, linie: [[-100, -45, 642.6, 1], [-93, -68, 683.2, 1], [-87, -92, 708.9, 1], [-77, -113, 730.4, 1], [-66, -135, 743.4, 1], [-56, -157, 757.5, 1], [-51, -177, 787.5, 1], [-42, -185, 784.4, 1], [-20, -189, 790.8, 1]], fete: FETE_A, margine: 26 },
+  { ...zid, linie: [[-20, -189, 790.8, 1], [-1, -209, 785.5, 1], [19, -222, 774.3, 1], [37, -238, 775.3, 1], [58, -250, 766.3, 1], [80, -258, 751.5, 1], [99, -274, 743.1, 1], [121, -285, 740.1, 1], [137, -304, 718.9, 1]] },
+  { ...zid, linie: [[137, -304, 718.9, 1], [155, -319, 715.3, 1], [172, -337, 709.3, 1], [191, -352, 703.9, 1], [209, -367, 699.6, 1], [227, -383, 697.2, 1], [245, -398, 694.3, 1], [262, -416, 697.7, 1], [285, -422, 686.1, 1]] },
+  { ...zid, linie: [[285, -422, 686.1, 1], [307, -433, 684.3, 1], [329, -441, 681.0, 1], [353, -446, 673.8, 1], [377, -452, 662.7, 1], [400, -460, 656.0, 1], [421, -473, 653.8, 1], [444, -482, 648.2, 1], [464, -494, 642.2, 1]] },
+  { ...zid, linie: [[464, -494, 642.2, 1], [485, -506, 642.1, 1], [505, -518, 639.7, 1], [526, -530, 633.7, 1], [547, -542, 633.6, 1], [568, -554, 619.9, 1], [589, -566, 591.1, 1], [609, -578, 575.2, 1], [630, -589, 563.8, 1]] },
+  { ...zid, linie: [[630, -589, 563.8, 1], [651, -598, 556.8, 1], [673, -608, 545.7, 1], [695, -618, 535.9, 1], [717, -628, 515.7, 1], [739, -637, 491.0, 1], [753, -664, 486.6, 1], [777, -670, 475.9, 1], [797, -683, 467.8, 1]] },
+  { ...zid, linie: [[797, -683, 467.8, 1], [819, -693, 463.9, 1], [841, -703, 459.6, 1], [863, -713, 454.5, 1], [887, -719, 449.0, 1], [911, -723, 445.1, 1], [933, -733, 438.8, 1], [955, -741, 422.9, 1], [976, -754, 411.6, 1]] },
+  { ...zid, linie: [[976, -754, 411.6, 1], [997, -764, 390.0, 1], [1019, -774, 376.3, 1], [1040, -783, 361.4, 1], [1062, -793, 348.3, 1], [1086, -799, 324.3, 1]] },
+  { ...ghetari, linie: [[-1409, -1431, 1548.7, 4], [-1408, -1349, 1571.0, 4], [-1351, -1322, 1507.2, 4], [-1317, -1272, 1472.4, 4], [-1270, -1239, 1456.7, 4], [-1233, -1195, 1454.8, 4], [-1223, -1129, 1353.5, 4], [-1185, -1085, 1295.0, 4], [-1133, -1051, 1264.9, 4], [-1091, -1007, 1236.1, 4], [-1066, -953, 1174.1, 4], [-995, -922, 1116.4, 4]] },
+  { ...ghetari, linie: [[-1580, -2346, 1846.6, 4], [-1570, -2279, 1888.8, 4], [-1539, -2216, 1908.2, 4], [-1540, -2147, 1928.0, 4], [-1536, -2071, 1870.2, 4], [-1452, -2062, 1781.6, 4], [-1388, -2059, 1751.3, 4], [-1326, -2034, 1708.9, 4], [-1262, -2009, 1621.7, 4], [-1198, -1981, 1558.2, 4], [-1137, -1951, 1526.6, 4], [-1076, -1922, 1501.1, 4], [-1012, -1891, 1474.2, 4], [-953, -1846, 1409.6, 4], [-896, -1803, 1340.7, 4], [-850, -1752, 1250.7, 4]] },
+  { ...ghetari, linie: [[-875, -1770, 1274.3, 4], [-808, -1732, 1249.5, 4], [-737, -1743, 1243.8, 4], [-672, -1690, 1238.4, 4], [-603, -1670, 1207.8, 4], [-531, -1676, 1162.4, 4], [-461, -1654, 1155.3, 4], [-391, -1682, 1133.5, 4], [-321, -1690, 1145.6, 4], [-251, -1686, 1139.5, 4], [-181, -1684, 1093.0, 4], [-113, -1663, 1042.8, 4], [-48, -1624, 1091.8, 4], [19, -1591, 1066.4, 4], [89, -1582, 1003.6, 4], [153, -1575, 940.5, 4], [205, -1556, 888.5, 4], [258, -1521, 862.0, 4], [325, -1496, 789.3, 4], [379, -1451, 711.9, 4]] },
+];
+
+/** limba de zăpadă de lângă șa: în film se merge pe buza ei, pe pietriș ud, cu panta căzând la dreapta; restul coborârii e grohotiș înclinat, dar fără hău */
+const PERICULOASE: Reteta["periculoase"] = [[2868, 2935]];
 
 const sectiunea: Reteta = {
   id: "utmb-12", nume: "UTMB 12: Col de la Seigne – Rifugio Elisabetta", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 12",
@@ -23,10 +175,22 @@ const sectiunea: Reteta = {
     { nume: "Spre Rifugio Elisabetta", verb: "Spre Rifugio Elisabetta", bucata: "De la Col de la Seigne la Rifugio Elisabetta", capat: "Ai ajuns la Rifugio Elisabetta", rest: "Aici se termină secțiunea 12." },
     { nume: "Spre Col de la Seigne", verb: "Spre Col de la Seigne", bucata: "De la Rifugio Elisabetta la Col de la Seigne", capat: "Ai ajuns la Col de la Seigne", rest: "Aici începe secțiunea 12." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5365, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 130,
-  lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
-  ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
-  lanturi: [], periculoase: [], hauri: [], stanci: [], marcaje: [], stalpi: [], pereti: [], arbori: [], codru: [], sus: [],
-  fete: [], plante: [], fiare: [], scari: [], busteni: [], cioturi: [], radacini: [], iarba: [],
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 5113, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, brauriZare: true, zareStanca: [1100, -2300, 1500], jnepeni: 130,
+  sist: true, inierbat: 0.35, vreme: { toamna: 0, nori: 0, senin: 1, limbi: [660, 0.3] }, peticeZapada: ZAPADA, zapadaCurata: true, creste: CRESTE,
+  lumina: { piatra: 1.5, straturi: 0.7, pietris: 0.6, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantTon: [0.74, 0.7, 0.64],
+  ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
+  punti: [[1079, 1094, 1.2, 0, "scandura"]],
+  // șaua: șist mărunt, fără iarbă; curtea refugiului și capătul drumului de pietriș
+  curti: [[-40, 58, -12, 10, "pietris"], [2866, 2940, 2.2, 26, "pietris"], [5056, 5090, -19, -11, "pietris"], [5090, 5152, -24, -1.6, "pietris"]],
+  // iarbă în poza albă din satelit: lespezile de sub Pyramides, șaua, pragul de după serpentine, petecul verde din traversare
+  iarbaNuPiatra: [[-262, 48, 16], [-214, 14, 17], [-352, -408, 14], [-341, -450, 30], [-338, -490, 30], [-331, -520, 20], [-232, -640, 20], [-200, -622, 17], [250, -616, 15]],
+  caseAltfel: [[0, { etaje: 2, pereti: "piatra", acoperis: "ardezie" }]],
+  casePuse: [[5134, pe(5134, 19), 19, 10, 2, "piatra", 20]],
+  lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, marcaje: [],
+  stalpi: [[4, pe(4, 3.4), [["Rifugio Elisabetta", "", 0], ["Les Mottets", "", 180]]], [2796, pe(2796, 2.4), [["Rifugio Elisabetta", "", 0], ["Col de la Seigne", "", 180]]], [5104, pe(5104, -2.6), [["Courmayeur", "", 0], ["Col de la Seigne", "", 180]]]],
+  momai: [[8, pe(8, -7), 1.6, 2.6], [3246, pe(3246, 3), 0.5, 0.7]],
+  fiare: [], pereti: [], arbori: [], codru: [], plante: [[1110, 1330, "brusture", 0.25, -6, 6], [2060, 2140, "stevie", 0.25, -5, 5]], scari: [], busteni: [], cioturi: [], radacini: [],
+  fete: FETE,
+  iarba: [[-40, 60, 0.15, 0, 0], [60, 440, 0.25, 0.1, 0], [440, 1080, 0.4, 0.2, 0], [1080, 1160, 0.35, 0.2, 0], [1160, 1650, 0.42, 0.5, 0.05], [1650, 2235, 0.38, 0.4, 0], [2235, 2650, 0.25, 0.1, 0], [2650, 2880, 0.3, 0.2, 0], [2880, 3950, 0.25, 0.1, 0], [3950, 4350, 0.3, 0.2, 0], [4350, 5182, 0.4, 0.4, 0]],
 };
 export default sectiunea;
