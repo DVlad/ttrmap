@@ -56,7 +56,7 @@ const LINII: Reteta["linii"] = [[4188, 4312, 2.6, false], [4188, 4512, -2.6, fal
 const IMPREJMUIRI: Reteta["imprejmuiri"] = [
   // plasa și glisiera de pe marginea pârtiei
   [226, 300, -2.7, 0.75, "glisiera"], [230, 298, -2.9, 3.4, "metal"],
-  [1624, 1652, 4, 1, "zid"], [1774, 1824, -3.4, 1.1, "lemn"], [2660, 2676, -1.6, 1, "lemn"],
+  [1624, 1652, 4, 1, "zid"], [1774, 1824, -3.4, 1.1, "lemn"], [2664, 2676, -1.9, 1, "lemn"],
   [3680, 3750, -3, 1, "metal"], [3798, 3812, -2.6, 1, "lemn"], [3818, 3846, 2.8, 0.9, "lemn"], [3828, 3854, -3, 1, "metal"],
   [4160, 4208, -3.2, 1, "lemn"], [4208, 4312, 3.8, 1.7, "zid"], [4312, 4358, 3.6, 2.2, "zid"], [4282, 4312, -3.4, 0.9, "lemn"], [4442, 4500, 3.4, 0.9, "lemn"],
   [4574, 4620, 3.2, 1, "lemn"], [4712, 4802, 3, 1.1, "lemn"], [4720, 4772, -3, 0.7, "zid"], [4860, 4874, -4.8, 1.6, "zid"], [4874, 4896, -4.8, 1.8, "viu"], [4878, 4896, 3.4, 1, "zid"], [4896, 4926, -4.8, 1, "lemn"], [4900, 4930, 3.4, 1.2, "lemn"], [4900, 4930, 3.9, 1.7, "viu"],
@@ -139,7 +139,7 @@ const sectiunea: Reteta = {
     { h: 12, stalpi: [[-368, 25], [-505, 49], [-662, 76], [-810, 102], [-960, 128], [-1120, 156], [-1300, 187]] },
     { h: 15, stalpi: [[-300, 28], [-200, 21], [-20, 3], [160, -12], [380, -31], [640, -54], [925, -79]] },
   ],
-  tufe: TUFE, tufeVerzi: true,
+  tufe: TUFE, tufeVerzi: true, coroane: 0.12,
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: [], stalpi: STALPI, pereti: [], arbori: ARBORI, codru: CODRU, sus: SUS,
   fete: FETE, plante: PLANTE, fiare: [], scari: [], busteni: BUSTENI, cioturi: [[2622, 3, 0.25, 0.5]], radacini: RADACINI, iarba: IARBA,
 };

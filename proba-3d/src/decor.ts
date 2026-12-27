@@ -52,7 +52,7 @@ export function arbori(): TallWoods {
       pune(x, z, c.h * (0.75 + 0.45 * rnd()));
     }
   }
-  const cod = new TallWoods(verdePeCreste(t), { x: 0, z: 0 }, 6, { near: 26, mid: 78, yard: 150, yardNear: 0 }, cota);
+  const scosi = reteta.faraArbori ?? [], cod = new TallWoods(verdePeCreste(scosi.length ? t.filter((q) => !scosi.some(([x, z, r]) => Math.hypot(q.x - x, q.z - z) < r)) : t), { x: 0, z: 0 }, 6, { near: 26, mid: 78, yard: 150, yardNear: 0 }, cota);
   // larița, mai închisă decât în builder, ca în video
   (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[1]!.forEach((m) => m.color.setRGB(0.5, 0.52, 0.5));
   // fagul e crud în builder; aici e sfârșit de vară
@@ -242,7 +242,8 @@ export function marcaje(g: THREE.Group) {
     if (l > TRUNCHI / 2) { // semnul pe trunchi, întors spre cel care coboară
       const q = langa(s, l - TRUNCHI), o = langa(s - 7, 0), d = P.set(o.x - q.x, 0, o.z - q.z).normalize(), f = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), semn); f.position.set(q.x + d.x * 0.36, cota(q.x, q.z) + 1.55, q.z + d.z * 0.36); f.lookAt(f.position.clone().add(d)); g.add(f); apropiate(g).push([f, 90]); continue;
     }
-    const q = langa(s, l), y = cota(q.x, q.z), b = new THREE.Mesh(piatra, mat); b.position.set(q.x, y + 0.18, q.z); b.scale.set(0.62, 0.55, 0.5); b.rotation.y = s; b.castShadow = b.receiveShadow = true; g.add(b); apropiate(g).push([b, 90]);
+    // piatra intră în pământ și pe partea dinspre vale, altfel pare că plutește
+    const q = langa(s, l), y = Math.min(...[[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].map(([u, v]) => cota(q.x + u!, q.z + v!))) - 0.1, b = new THREE.Mesh(piatra, mat); b.position.set(q.x, y + 0.18, q.z); b.scale.set(0.62, 0.55, 0.5); b.rotation.y = s; b.castShadow = b.receiveShadow = true; g.add(b); apropiate(g).push([b, 90]);
     // semnul stă pe piatră, întors spre cel care coboară
     b.updateMatrixWorld(); const ochi = langa(s - 5, 0), o = new THREE.Vector3(ochi.x, ochi.p.y + 1.6, ochi.z), dir = b.position.clone().setY(y + 0.32).sub(o).normalize(), h = new THREE.Raycaster(o, dir).intersectObject(b)[0]; if (!h) continue;
     const n = h.face!.normal.clone().transformDirection(b.matrixWorld), f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), semn); f.position.copy(h.point).addScaledVector(n, 0.05); f.lookAt(f.position.clone().sub(dir).lerp(f.position.clone().add(n), 0.5)); g.add(f);

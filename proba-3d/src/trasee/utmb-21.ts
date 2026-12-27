@@ -108,7 +108,8 @@ const TUFE: Reteta["tufe"] = ([
   [3180, 3212, 5, 16, 22, 0.4, 0.9, 0.7], [3256, 3440, 2, 9, 60, 0.6, 1.3, 0.8], [3486, 3560, 2.6, 5, 16, 0.5, 1, 0.8], [3562, 3650, 2.2, 7, 60, 0.8, 1.7, 1.2], [3570, 3640, -14, -6, 12, 0.5, 1, 0.7], [3828, 3840, -7, -1.7, 14, 0.8, 1.5, 1], [3862, 3905, -6, -1.6, 24, 0.6, 1.3, 0.9], [3862, 3930, 1.6, 7, 46, 0.7, 1.5, 1], [3920, 3936, -7, -1.6, 14, 0.8, 1.5, 1],
   [3990, 4076, -10, -3, 20, 0.5, 1.1, 0.7], [4090, 4170, 4, 14, 26, 0.4, 1, 0.6], [4245, 4420, -8, -3, 60, 0.6, 1.3, 0.85], [4300, 4420, 3.4, 6, 24, 0.5, 1.1, 0.8], [4420, 4600, -8, -2.6, 90, 0.7, 1.5, 1], [4550, 4600, 2.4, 5, 20, 0.5, 1, 0.8], [4600, 5000, -11, -5, 100, 0.7, 1.5, 1],
   [5395, 5560, 5, 13, 90, 0.7, 1.4, 0.8], [5600, 5830, 4.6, 12, 130, 0.6, 1.3, 0.7],
-] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), n0 = Math.min(Math.abs(d0), Math.abs(d1)), n1 = Math.max(Math.abs(d0), Math.abs(d1)), d = Math.max(n0 + (n1 - n0) * sort() ** 1.6, r * 0.75 + 0.75); return [s, pe(s, Math.sign(d1) * d), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
+] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), n0 = Math.min(Math.abs(d0), Math.abs(d1)), n1 = Math.max(Math.abs(d0), Math.abs(d1)), d = Math.max(n0 + (n1 - n0) * sort() ** 1.6, r * 0.75 + 0.75); return [s, pe(s, Math.sign(d1) * d), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }))
+  .filter(([s, d]) => !["4095,10.27", "4093,9.07"].includes(`${s},${d}`)); // cădeau pe celălalt braț al potecii
 
 /** Copacii mari de lângă potecă pe care îi arată filmul: [metrul, laterala după mers, înălțimea] */
 const ARBORI: Reteta["arbori"] = ([
@@ -119,8 +120,6 @@ const ARBORI: Reteta["arbori"] = ([
   [4166, -9, 10], [4176, -8, 13], [4182, 8, 17], [4186, 6, 18], [4190, 8.5, 17], [4194, 7, 16], [4318, 4.6, 16], [4322, 7, 15], [4332, 5, 13], [5146, -12, 14], [5236, -7, 13], [5246, -8, 14], [5330, -6, 14], [5352, -7, 15], [5505, -7, 13],
 ] as [number, number, number][]).map(([s, d, h]) => [s, pe(s, d), h]);
 
-/** Cocioaba joasă de beton de lângă căsuța Pramplo, cu acoperișul într-o apă: felii de zid una lângă alta */
-const COCIOABA: Reteta["imprejmuiri"] = Array.from({ length: 16 }, (_, i): [number, number, number, number, "beton"] => [2400.5, 2407, pe(2404, 1.75 + i * 0.26), +(1.45 + i * 0.07).toFixed(2), "beton"]);
 
 const PERICULOASE: Reteta["periculoase"] = [
   // văiuga neagră: poteca îngustă pe șist sfărâmat, cu râpa în dreapta
@@ -142,13 +141,13 @@ const sectiunea: Reteta = {
   punti: [[3836, 3860, 1.5, 0, "lemn"], [5014, 5034, 3, 0, "lemn"]],
   linii: [[5150, 5400, pe(5200, -2.5), false]],
   curti: ([
-    [2388, 2411, -2, 1.7, "pietris"], [5565, 5628, -11, -2.5, "asfalt"], [5745, 5832, -20, -7, "asfalt"], [5862, 5990, -41, -31, "asfalt"], [5866, 5886, -27, -11, "pavaj"], [5840, 5856, 2, 9, "pietris"], [5868, 5884, 2, 14, "pietris"],
+    [2388, 2411, -2, 1.7, "pietris"], [5565, 5628, -11, -2.5, "asfalt"], [5788, 5832, -20, -11.5, "asfalt"], [5862, 5990, -41, -31, "asfalt"], [5866, 5886, -27, -11, "pavaj"], [5840, 5856, 2, 9, "pietris"], [5868, 5884, 2, 14, "pietris"],
   ] as [number, number, number, number, "asfalt" | "pavaj" | "beton" | "pietris"][]).map(([a, b, d0, d1, fel]) => { const [u, v] = [pe(a, d0), pe(a, d1)]; return [a, b, Math.min(u, v), Math.max(u, v), fel]; }),
-  imprejmuiri: [...COCIOABA, [60, 470, pe(200, 7), 0.9, "sarma"], [5396, 5446, pe(5400, -3.5), 0.75, "glisiera"], [5722, 5746, pe(5730, -5), 1.1, "zid"], [5856, 5890, pe(5870, -10), 1, "lemn"], [5936, 5962, pe(5940, -4), 0.9, "lemn"], [5905, 5935, pe(5920, 3), 0.7, "zid"]],
+  imprejmuiri: [[60, 470, pe(200, 7), 0.9, "sarma"], [5396, 5446, pe(5400, -3.5), 0.75, "glisiera"], [5722, 5746, pe(5730, -5), 1.1, "zid"], [5856, 5890, pe(5870, -10), 1, "lemn"], [5936, 5962, pe(5940, -4), 0.9, "lemn"], [5905, 5935, pe(5920, 3), 0.7, "zid"]],
   // adăpostul lung de la La Peule e ca în secțiunea 20; căsuța Pramplo e pusă mai jos, din film
   caseAltfel: [[0, { fel: -1 }], [1, { etaje: 1, pereti: "alb", acoperis: "tabla" }], [2, { fel: -1 }], [13, { etaje: 3, pereti: "alb", acoperis: "ardezie" }], [14, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], ...[15, 16, 18, 21, 22, 36, 33, 42, 43, 46, 48, 49, 54, 55].map((n): [number, { etaje: number; pereti: "lemn"; acoperis: "ardezie" }] => [n, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }]),
     [17, { etaje: 1, pereti: "lemn" }], [19, { etaje: 1, pereti: "lemn" }], [56, { etaje: 1, pereti: "lemn" }], [20, { etaje: 1, pereti: "lemn" }], [58, { etaje: 1, pereti: "alb", acoperis: "tabla" }], [37, { etaje: 2, pereti: "alb", acoperis: "ardezie" }], [30, { etaje: 2, pereti: "lemn", acoperis: "ardezie" }], [39, { etaje: 2, pereti: "piatra", acoperis: "ardezie" }], [26, { etaje: 2, pereti: "alb", acoperis: "ardezie" }], [57, { etaje: 1, pereti: "lemn" }], [47, { etaje: 2, pereti: "lemn" }], [29, { etaje: 2, pereti: "lemn" }], [27, { etaje: 3, pereti: "alb" }]],
-  casePuse: [[2394, pe(2394, 8), 4.4, 3.4, 1, "lemn", 8], [5897, pe(5897, -20), 18, 15, 2, "lemn", 0]],
+  casePuse: [[2403.7, pe(2403.7, 4), 6.4, 4, 1, "gri", 0], [2394, pe(2394, 8), 4.4, 3.4, 1, "lemn", 8], [5897, pe(5897, -20), 18, 15, 2, "lemn", 0]],
   felinare: [[5440, 5445, 40, pe(5440, -4.4)], [5520, 5525, 40, pe(5520, -4.4)], [5770, 5775, 40, pe(5770, -5.4)], [5850, 5990, 45, pe(5900, -3.2)]],
   stalpi: [[2408, pe(2408, 1.2), [["La Fouly", "", 0], ["La Peule", "", 3.1]]], [3472, pe(3472, 2), [["Ferret", "", -0.7], ["La Fouly", "", 0.9], ["La Peule", "", 3.1]]], [3868, pe(3868, -1.8), [["La Fouly", "", 0]]], [5042, pe(5042, -2.6), [["La Fouly", "", 0], ["Ferret", "", 3]]], [5824, pe(5824, 5), [["La Fouly", "", 0], ["Ferret", "", 3.1]]]],
   busteni: [[3708, pe(3708, 5.2), 4, 7, 0.22], [3806, pe(3806, -5), 70, 8, 0.18], [3824, pe(3824, 2.6), 20, 5, 0.2], [2935, pe(2935, -5), 40, 4, 0.2]], cioturi: [[3722, pe(3722, 6), 0.35, 0.5], [2975, pe(2975, 6), 0.35, 0.4], [3798, pe(3798, -6), 0.4, 0.8]], radacini: [[3300, 3430, 10], [2840, 2900, 5], [3808, 3834, 5]],

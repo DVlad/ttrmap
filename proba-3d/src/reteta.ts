@@ -32,6 +32,8 @@ export interface Reteta {
   ienuperi?: number;
   /** Molizii din poieni au crengi până jos: stau de potecă la atâta parte din înălțime (fără câmp = 0.035, ca în pădure). */
   coroane?: number;
+  /** Arborii de scos, fiindcă crengile lor atârnă drept în ochi pe potecă: [x, z, raza], în metrii scenei. */
+  faraArbori?: [x: number, z: number, raza: number][];
   /** versanți abrupți, dar plini de verdeață: cu cât trebuie să fie panta mai mare (m pe m) ca să iasă stânca la zi; malurile drepte sunt de pământ */
   inierbat?: number;
   /** între ce cote ale scenei poteca și malurile sunt de pământ maroniu, de pădure, nu de praf deschis la culoare: [de sus, până jos] */

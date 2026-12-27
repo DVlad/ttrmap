@@ -161,7 +161,7 @@ const jepiiMari: Reteta = {
   lumina: { piatra: 1, straturi: 0.4, pietris: 0.88, privireHau: 0.45, ceata: 0.00017, deJos: 0x74804e },
   refugii: [["canton", -465, 781, -564, 795], ["coliba", 1068, -1010, 1090, -1000]], piloni: [[950, -6.5, 17, 70]], dale: [[4690, 4764, 1.5]],
   avize: [[4640, 2.7, 1.9, ["Traseul Jepii Mari", "e închis iarna, cât e zăpadă:", "1 noiembrie – 30 aprilie", "ATENȚIE, AVALANȘE!"]]],
-  iarba: [[-99, 20, 0.7, 0.01, 0], [30, 540, 1.1, 0.02, 0.05], [560, 730, 1.25, 0.015, 0], [920, 1060, 1.5, 0.05, 0.02], [1060, 2370, 1.4, 0.04, 0.02]],
+  iarba: [[-99, 20, 0.7, 0.01, 0], [30, 540, 1.1, 0.02, 0.05], [560, 730, 1.25, 0.015, 0], [920, 934, 0.7, 0.02, 0], [934, 1060, 1.5, 0.05, 0.02], [1060, 2370, 1.4, 0.04, 0.02]],
   ancore: ANCORE, bucati: BUCATI, lanturi: LANTURI, periculoase: PERICULOASE, hauri: HAURI, stanci: STANCI, marcaje: MARCAJE, stalpi: STALPI, locuri: LOCURI, pereti: PERETI, arbori: ARBORI, codru: CODRU,
   sus: [[-60, 256, 1], [264, 356, -1], [364, 772, 1], [778, 828, -1], [833, 958, 1], [1060, 1240, 1], [1254, 1452, -1], [1458, 1548, 1], [1632, 1812, -1], [1868, 2028, -1], [2044, 2366, 1], [2540, 2652, -1], [2708, 2846, -1], [2852, 3012, 1], [3046, 3574, 1], [3600, 5128, 1]],
   fete: FETE, plante: PLANTE, fiare: FIARE, scari: [], busteni: BUSTENI, cioturi: CIOTURI, radacini: RADACINI,

@@ -111,6 +111,16 @@ const PERICULOASE: Reteta["periculoase"] = [
   [3122, 3186],
 ];
 
+/** Șoseaua, cu lățimea ei, și cercuri din 4 în 4 m de-a lungul ei, unde nu stau arbori. */
+const SOSELE: NonNullable<Reteta["sosele"]> = [[7.5, [-852, -400], [-875, -380], [-909, -343], [-927, -314], [-941, -284], [-952, -264], [-968, -254], [-986, -250], [-1005, -257], [-1023, -267], [-1050, -283], [-1077, -298], [-1102, -310], [-1118, -309], [-1124, -298], [-1116, -284], [-1102, -268], [-1096, -245], [-1096, -180], [-1093, -80], [-1093, 18], [-1083, 91], [-1091, 175], [-1105, 247], [-1106, 286], [-1104.5, 341], [-1117, 407]], [7.5, [-1533, -340], [-1490, -278], [-1446, -216], [-1413, -177], [-1405, -160], [-1395, -144], [-1388, -131], [-1385, -115], [-1385, -93], [-1387, -62], [-1387, -41], [-1381, -18], [-1371, 31], [-1366, 74], [-1371, 136], [-1380, 198], [-1386, 260]]];
+const PE_SOSEA = SOSELE.flatMap(([, ...p]) => (p as [number, number][]).slice(1).flatMap(([x, z], i) => { const [a, b] = p[i] as [number, number], n = Math.ceil(Math.hypot(x - a, z - b) / 4); return Array.from({ length: n }, (_, k): [number, number, number] => [+(a + ((x - a) * k) / n).toFixed(1), +(b + ((z - b) * k) / n).toFixed(1), 5]); }));
+
+/** tufe care ar cădea pe celălalt braț al potecii, la cotituri: [metrul, laterala], scoase */
+const PE_POTECA: [number, number][] = [[3453, 2.38], [3547, 2.98], [3552, 2.99], [3551, 2.89]];
+
+/** arbori scoși: crengile lor atârnau drept în ochi pe potecă: [x, z, raza], în metrii scenei */
+const GOALE: [number, number, number][] = [[723.7, -34.5, 0.6], [530.7, -97.2, 0.6], [513.7, -112.9, 0.6], [397.8, -155.8, 0.6], [361.9, -194.5, 0.6], [320, -205.4, 0.6], [316.4, -205.7, 0.6], [163.3, -207.2, 0.6], [25.9, -159.5, 0.6], [-404.5, -259.1, 0.6], [-1038.3, 290.8, 0.6], [-1142.7, 261.5, 0.6], [-1171, 277.8, 0.6], [-1181.3, 294.6, 0.6], [-1218.6, 310.3, 0.6], [-1265.5, 313.8, 0.6]];
+
 const sectiunea: Reteta = {
   id: "utmb-26", nume: "UTMB 26: La Giète – Trient", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 26",
   sensuri: [
@@ -123,7 +133,8 @@ const sectiunea: Reteta = {
   ancore: ANCORE, bucati: BUCATI, locuri: LOCURI, sus: SUS,
   drumuri: [[2838, 2886, 3.4, "asfalt"], [4594, 4654, 4.4, "asfalt"], [4652, 4740, 6, "asfalt"]],
   // șoseaua Martigny – Vallorcine: peste șa, pe sub pod și pe deasupra tunelului de la Trient
-  sosele: [[7.5, [-852, -400], [-875, -380], [-909, -343], [-927, -314], [-941, -284], [-952, -264], [-968, -254], [-986, -250], [-1005, -257], [-1023, -267], [-1050, -283], [-1077, -298], [-1102, -310], [-1118, -309], [-1124, -298], [-1116, -284], [-1102, -268], [-1096, -245], [-1096, -180], [-1093, -80], [-1093, 18], [-1083, 91], [-1091, 175], [-1105, 247], [-1107, 286], [-1107, 341], [-1117, 407]], [7.5, [-1533, -340], [-1490, -278], [-1446, -216], [-1413, -177], [-1405, -160], [-1395, -144], [-1388, -131], [-1385, -115], [-1385, -93], [-1387, -62], [-1387, -41], [-1381, -18], [-1371, 31], [-1366, 74], [-1371, 136], [-1380, 198], [-1386, 260]]],
+  sosele: SOSELE,
+  faraArbori: [...PE_SOSEA, ...GOALE],
   punti: [[3133, 3177.5, 1.5, 0, "metal"], [3176.5, 3186, 1.5, 0, "lemn"], [3590, 3612.5, 1.9, -0.7, "metal"], [3611.5, 3624, 1.7, 0, "lemn"]],
   pasaje: [[4500, 4511, 2.8, 2.7]],
   // parcările din șa și de sub casa mare, curtea dintre ele și stradă
@@ -131,8 +142,8 @@ const sectiunea: Reteta = {
   linii: [[4656, 4716, pe(4660, 0.3), true], [4656, 4716, pe(4660, 2.7), false]],
   // canalul, pe lângă drum: șanț înierbat până la pasarelă
   santuri: [[2936, 3104, 2.3, 1.1, 0.55], [3240, 3440, 2.1, 0.8, 0.35]],
-  imprejmuiri: ([[2560, 2690, 3.4, 0.9, "sarma"], [2722, 2745, 3, 1.1, "lemn"], [2792, 2806, 3.2, 1.2, "sarma"], [3096, 3132, 1.5, 1.1, "lemn"], [3188, 3236, -1.5, 0.35, "lemn"], [1698, 1726, 1, 0.22, "lemn"], [3572, 3588, 1.2, 1.1, "lemn"], [3634, 3654, 3.2, 0.8, "glisiera"], [3986, 4120, 2.4, 0.8, "zid"], [4120, 4242, 2.4, 1.1, "zid"], [4218, 4240, -2.6, 1, "zid"], [4536, 4558, 1.6, 0.5, "zid"], [4560, 4592, 1.5, 0.9, "lemn"],
-    [4600, 4620, 2.8, 2.2, "zid"], [4620, 4629, 2.7, 0.9, "zid"], [4606, 4640, -2.8, 0.9, "zid"], [4664, 4690, 3.3, 0.8, "glisiera"], [4690, 4716, 3.3, 1.1, "metal"]] as const).map(([a, b, d, h, f]) => [a, b, pe((a + b) / 2, d), h, f]),
+  imprejmuiri: ([[2560, 2690, 3.4, 0.9, "sarma"], [2722, 2745, 3, 1.1, "lemn"], [2792, 2806, 3.2, 1.2, "sarma"], [3096, 3132, 1.5, 1.1, "lemn"], [3188, 3236, -1.5, 0.35, "lemn"], [1698, 1726, 1, 0.22, "lemn"], [3572, 3588, 1.2, 1.1, "lemn"], [3634, 3654, 1.8, 0.8, "glisiera"], [3986, 4120, 2.4, 0.8, "zid"], [4120, 4242, 2.4, 1.1, "zid"], [4218, 4240, -2.6, 1, "zid"], [4536, 4558, 1.6, 0.5, "zid"], [4560, 4592, 1.5, 0.9, "lemn"],
+    [4600, 4620, 2.8, 2.2, "zid"], [4620, 4629, 2.7, 0.9, "zid"], [4606, 4640, -2.8, 0.9, "zid"], [4670, 4690, 3.3, 0.8, "glisiera"], [4690, 4716, 3.3, 1.1, "metal"]] as const).map(([a, b, d, h, f]) => [a, b, pe((a + b) / 2, d), h, f]),
   caseAltfel: [[2, { etaje: 1, pereti: "lemn", acoperis: "tabla" }], [6, { etaje: 1, pereti: "gri", acoperis: "tabla" }], [8, { etaje: 1, pereti: "alb", acoperis: "maro" }], [7, { etaje: 1, pereti: "crem", acoperis: "ardezie" }], [9, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [53, { pereti: "piatra", acoperis: "rosu" }], [54, { pereti: "piatra", acoperis: "maro" }], [55, { pereti: "gri", acoperis: "tabla" }], [4, { etaje: 1, pereti: "gri" }], [5, { etaje: 1, pereti: "alb" }], [12, { etaje: 1, pereti: "alb" }],
     // Trient: șirul de pe strada mare, casa mare cu obloane roșii, casa albă, casa de piatră și biserica
     [34, { etaje: 3, pereti: "alb", acoperis: "maro" }], [37, { etaje: 3, pereti: "crem", acoperis: "maro" }], [57, { etaje: 3, pereti: "gri", acoperis: "ardezie" }], [56, { etaje: 4, pereti: "piatra", acoperis: "ardezie" }], [49, { etaje: 2, pereti: "piatra", acoperis: "ardezie" }], [20, { etaje: 3, pereti: "alb", acoperis: "ardezie" }], [41, { pereti: "bisericaRoz", acoperis: "ardezie" }], [51, { pereti: "crem", acoperis: "maro" }], [52, { pereti: "crem", acoperis: "maro" }], [19, { etaje: 1, pereti: "lemn", acoperis: "ardezie" }], [47, { etaje: 2, pereti: "gri", acoperis: "ardezie" }]],
@@ -142,7 +153,7 @@ const sectiunea: Reteta = {
   stalpi: [[2836, pe(2836, -2.2), [["Trient", "", 0], ["La Giète", "", 3.14]]], [2912, pe(2912, 2.6), [["Trient", "", 0]]], [4640, pe(4640, -3.6), [["Trient", "1300 m", 0], ["Col de la Forclaz", "", 3.14]]]],
   harti: [[2896, pe(2896, -2.6), 2880]],
   felinare: [[4672, 4712, 40, pe(4660, 4)]],
-  lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, marcaje: [], pereti: [[3126, 3180, 2.2, 5]],
+  lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE.filter(([s, l]) => !PE_POTECA.some(([a, b]) => a === s && b === l)), marcaje: [], pereti: [[3126, 3180, 2.2, 5]],
   arbori: ([[-22, 9, 10], [-14, 12, 12], [190, -6, 8], [214, -9, 14], [226, -11, 13], [236, 9, 14], [244, 11, 16], [262, 2.6, 11], [276, -4, 12], [610, 1.9, 17], [660, 2.4, 15], [700, 3, 14], [1186, 2.2, 20], [1470, 2, 17], [1482, 2.2, 13], [2240, 1.9, 20], [2320, 1.8, 17], [2330, 2.6, 16], [2350, -3, 18], [2380, -3.4, 15], [2532, 1.7, 21], [2612, 3, 15], [2668, 3.2, 14], [2680, -7, 11], [2718, -6, 14], [2724, 3.4, 10], [2900, -4, 12], [2908, 4, 14], [3052, 4, 13], [3060, 5, 16], [3078, 2.8, 15], [3088, -3.4, 14], [3096, 3.4, 16], [3182, 2.6, 15], [3216, 2.4, 19], [3246, 2.6, 18], [3694, 3, 16], [4000, -3, 17], [4156, -7, 15], [4206, -5, 14], [4270, -6, 9], [4420, 5, 13], [4426, 4, 15], [4438, 7, 13], [4522, -2.8, 9], [4530, -2.4, 12], [4540, -2.6, 9], [4624, -5, 8]] as const).map(([s, d, h]) => [s, pe(s, d), h]),
   codru: [[270, 520, 6], [520, 790, 4], [860, 960, 4], [1040, 1130, 3], [1130, 1230, 7], [1380, 1470, 8], [1500, 1650, 9], [1890, 1990, 5], [2080, 2160, 4], [2160, 2220, 6], [2220, 2296, 11], [2330, 2560, 3], [3190, 3300, 5], [3300, 3446, 3], [3456, 3586, 7], [3704, 3742, 6], [3772, 3936, 10], [3990, 4110, 4]],
   plante: ([[300, 560, "brusture", 4, -8, -1.1], [300, 560, "brusture", 1, 1, 6], [560, 960, "brusture", 4, -8, -1.1], [560, 960, "brusture", 1.4, 1, 7], [640, 760, "feriga", 1, -7, 7], [966, 1040, "zburatoare", 3, -12, -1.4], [966, 1040, "brusture", 4, -9, -1], [966, 1040, "brusture", 2, 1, 7], [1040, 1190, "feriga", 4, -8, -1.1], [1040, 1190, "brusture", 3, -7, -1], [1040, 1190, "feriga", 1.6, 1.1, 6], [1236, 1400, "feriga", 3.4, -8, -1.1], [1236, 1400, "brusture", 3, -7, -1], [1400, 1520, "feriga", 1.6, -7, -1.1], [1430, 1520, "brusture", 4, -7, -1], [1430, 1520, "brusture", 1.6, 1, 6], [1520, 1660, "brusture", 2.4, -7, -1.2], [1590, 1660, "feriga", 3, -8, -1.1],

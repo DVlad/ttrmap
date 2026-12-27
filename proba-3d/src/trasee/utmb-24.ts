@@ -46,7 +46,7 @@ const DRUMURI: Reteta["drumuri"] = [[-40, 236, 4, "asfalt"], [236, 412, 2.3, "be
 /** șoseaua de lângă trotuar, parcările, marginile de pietriș */
 const CURTI: Reteta["curti"] = [
   // parcarea nepavată de la început
-  [-60, 34, -56, -2.2, "pietris"], [132, 186, -9, -2, "asfalt"],
+  [-60, 10, -56, -2.2, "pietris"], [132, 186, -9, -2, "asfalt"],
   // răscrucea de la lac, apoi șoseaua, la dreapta aleii
   [188, 238, -13, -2, "asfalt"], [212, 240, 2, 9, "asfalt"],
   [236, 412, -2.6, -1.1, "pietris"], [240, 248, 2.6, 9, "asfalt"], [248, 254, 2.6, 9, "asfalt"], [254, 330, 2.6, 9, "asfalt"], [330, 592, 4.6, 10.2, "asfalt"], [592, 598, 3.6, 9.8, "asfalt"], [598, 604, 2.5, 8.6, "asfalt"], [604, 610, 1.4, 7.4, "asfalt"], [610, 646, 0.7, 6.8, "asfalt"], [646, 706, 0.7, 8, "asfalt"], [706, 962, 0.4, 7.8, "asfalt"], [962, 1188, 0.4, 6.8, "asfalt"], [1188, 1376, 0.4, 4.4, "asfalt"], [1376, 1388, 0.4, 6, "asfalt"], [1388, 1474, 1.7, 7.8, "asfalt"],

@@ -84,7 +84,7 @@ const sectiunea: Reteta = {
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.7, privireHau: 0.6, ceata: 0.00005, deJos: 0x8a9658 }, pamantGalben: [[430, 400], [387, 160]], galbenTon: [1.12, 1.3, 1.6], pamantTon: [0.8, 0.78, 0.74],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS, fete: FETE, stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, periculoase: PERICULOASE,
   // piramida și borna din șa, apoi firul păstorilor, pe marginea dinspre vale
-  curti: [[-41, 14, -8, 8, "pietris"]],
+  curti: [[-22, 4, -8, 8, "pietris"]],
   imprejmuiri: [...PIRAMIDA, [BORNA[0] - 0.13, BORNA[0] + 0.13, pe(-6, BORNA[1]), 2.25, "beton"], [2540, 2700, pe(2600, 3), 0.9, "sarma"], [3290, 3420, pe(3300, 2.4), 0.9, "sarma"]],
   cruci: [[-4, pe(-4, 42), 4]], jaloane: [[1146, pe(1146, -4.5), 1.6], [3578, pe(3578, 14), 6]],
   stalpi: [[-6, pe(-6, -3.35), [["La Peule", "", 1.4], ["Arnouvaz", "", -1.7]]]],

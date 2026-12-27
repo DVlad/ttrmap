@@ -55,7 +55,7 @@ const PUNTI: Reteta["punti"] = [[7198, 7258, 8.5, 0, "piatra"], [7300, 7328, 9, 
 /** trotuare, piața, parcările */
 const CURTI: Reteta["curti"] = [
   [-40, 612, 2.7, 9, "pavaj"], [-40, 612, -9, -2.7, "pavaj"], [55, 140, -34, -9, "pavaj"], [225, 262, -30, -9, "pavaj"],
-  [612, 660, 4.5, 6.5, "asfalt"], [660, 1230, 3, 4.4, "asfalt"], [1310, 1480, 3, 5, "pavaj"], [1360, 1400, 5, 11, "asfalt"], [1745, 1842, -15, -3, "asfalt"], [1905, 1990, -13, -3, "asfalt"],
+  [612, 660, 4.5, 6.5, "asfalt"], [660, 1230, 3, 4.4, "asfalt"], [1310, 1480, 3, 3.8, "pavaj"], [1360, 1400, 5, 11, "asfalt"], [1745, 1842, -15, -3, "asfalt"], [1905, 1990, -13, -3, "asfalt"],
   [2036, 2110, -34, -13, "asfalt"], [2512, 2562, -22, -9, "asfalt"], [6458, 6498, 2, 9, "pietris"], [6790, 6812, -6, -0.6, "asfalt"], [6790, 6812, 0.6, 6, "asfalt"],
   [7350, 7505, -4.9, -3.2, "asfalt"], [7462, 7500, -16, -4.9, "asfalt"], [7560, 7700, 3.2, 4.8, "asfalt"], [7600, 7700, -12, -3.2, "asfalt"]];
 const LINII: Reteta["linii"] = [[665, 2025, 0, true], [800, 1240, -2.7, false], [1255, 1700, -2.7, false], [7095, 7185, 0, false], [7195, 7345, 0, true], [7195, 7345, 3.2, false], [7195, 7345, -3.2, false], [7350, 7462, 0, true], [7350, 7462, 2.9, false], [7350, 7462, -2.9, false], [7540, 7700, 0, true]];
@@ -67,7 +67,7 @@ const IMPREJMUIRI: Reteta["imprejmuiri"] = [
   [714, 736, -4.8, 1.1, "viu"], [738, 757, -4.8, 1.2, "viu"], [1000, 1062, -4.8, 1.5, "viu"], [1195, 1240, -4.4, 1, "lemn"], [1256, 1300, -4.6, 1, "lemn"], [1414, 1442, -4.8, 1, "zid"], [1448, 1472, -4.6, 1, "lemn"], [1614, 1632, -4.8, 2.4, "viu"], [1654, 1672, -4.8, 2.2, "viu"], [1698, 1714, -4.6, 1, "lemn"],
   [2034, 2072, 3.4, 0.9, "lemn"], [2194, 2238, 2.1, 1, "lemn"],
   [6402, 6446, -2.5, 1.9, "viu"], [6700, 6712, 2.8, 1.2, "zid"], [6716, 6746, 2.8, 1.5, "zid"], [6752, 6778, 2.7, 1.2, "beton"],
-  [7086, 7112, -3.4, 1.1, "metal"], [7112, 7182, -3.4, 0.9, "beton"], [7120, 7186, 3.4, 1, "zid"], [7186, 7198, -4.6, 1.8, "metal"], [7258, 7299, -4.7, 0.8, "glisiera"], [7258, 7299, 4.6, 0.8, "beton"],
+  [7086, 7112, -3.4, 1.1, "metal"], [7112, 7182, -3.4, 0.9, "beton"], [7122, 7184, 3, 1, "zid"], [7186, 7198, -4.6, 1.8, "metal"], [7258, 7299, -4.7, 0.8, "glisiera"], [7258, 7299, 4.6, 0.8, "beton"],
   [7341, 7342.4, 4.9, 13, "beton"], [7346, 7362, -5.2, 0.8, "glisiera"], [7360, 7402, -5.4, 2.3, "zid"], [7346, 7446, 3.7, 0.7, "beton"], [7472, 7490, 5.2, 1.7, "viu"], [7498, 7556, 3.6, 0.9, "beton"], [7504, 7560, -3.9, 0.8, "beton"]];
 /** Tufele dese de foioase de pe marginea drumului: [de la, până la, câte la 10 m, lateral de la, până la, înălțimea]; locul fiecăreia iese din numărul ei. */
 const DESIS: [number, number, number, number, number, number][] = [
@@ -85,7 +85,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Les Houches", verb: "Spre Les Houches", bucata: "De la Chamonix la Les Houches", capat: "Ai ajuns la Les Houches", rest: "Aici se termină secțiunea 1." },
     { nume: "Spre Chamonix", verb: "Spre Chamonix", bucata: "De la Les Houches la Chamonix", capat: "Ai ajuns la Chamonix", rest: "Aici începe secțiunea 1." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 7660, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, inierbat: 0.1, rauLat: 2.6, tufeVerzi: true, zareDinPoza: 0.9, jnepeni: 130,
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 7660, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, inierbat: 0.1, ziduriInLung: true, rauLat: 2.6, tufeVerzi: true, zareDinPoza: 0.9, jnepeni: 130,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.75, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, punti: PUNTI, felinare: [[20, 600, 45, 6.4], [670, 1990, 60, -4.4], [7095, 7180, 40, 4.2], [7265, 7295, 30, 4.4], [7360, 7650, 45, 4.4]],

@@ -84,9 +84,9 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
   // la punte și deasupra torentului (9590–9675)
   [1640, 5, 5, 3, 1.6], [1662, 16, 6, 3, 2], [1668, 26, 5, 3, 1.6], [1698, 3.6, 4, 2, 1], [1704, 5.6, 6, 2.6, 1.4], [1712, 3.4, 5, 2, 1.1], [1706, 10, 5, 2.4, 1.2],
   // serpentinele de sus: malul de stâncă (10420) și fețele de șist negru (10670–11160)
-  [2601, -2.8, 7, 2.6, 2.2, "plan", 0.6], [2922, 2.2, 7, 2, 0.6, "strate", 0.3], [2942, 3, 12, 3, 1, "plan", 0.5], [3026, 2.8, 9, 2.6, 1.5, "strate", 0.35], [3044, 2.8, 14, 3, 2, "plan", 0.6], [3078, 3, 9, 3, 1.6, "plan", 0.5],
+  [2601, -2.8, 7, 2.6, 2.2, "plan", 0.6], [2922, 2.2, 7, 2, 0.6, "strate", 0.3], [2942, 3, 12, 3, 1, "plan", 0.5], [3026, 2.8, 9, 2.6, 1.5, "strate", 0.35], [3044, 2.8, 14, 3, 2, "plan", 0.6], [3078, -3, 9, 3, 1.6, "plan", 0.5],
   [3104, 3.4, 12, 4, 1.6, "plan", 0.55], [3122, 3.6, 10, 4, 2, "plan", 0.6], [3148, 3, 14, 3, 1.4, "strate", 0.35], [3168, 4, 12, 5, 2.4, "plan", 0.5], [3188, 4, 16, 6, 3, "plan", 0.42], [3262, 4.4, 9, 3, 1.6, "strate", 0.3], [3276, 3.4, 7, 2.2, 1, "strate", 0.3], [3298, 3, 9, 3, 1.8, "plan", 0.5],
-  [3336, -2.6, 12, 3, 1.8, "plan", 0.6], [3352, -2.8, 9, 2.4, 1.2, "strate", 0.35], [3378, -2.8, 10, 3, 2, "plan", 0.55], [3398, -3, 14, 3.4, 2.4, "plan", 0.75], [3412, -3, 9, 3, 2.2, "plan", 0.6], [3428, 3.4, 13, 4, 2.6, "plan", 0.5], [3440, 3, 10, 3.6, 2, "plan", 0.5], [3458, 3, 9, 3, 1.2, "strate", 0.35],
+  [3336, -2.6, 12, 3, 1.8, "plan", 0.6], [3352, -2.8, 9, 2.4, 1.2, "strate", 0.35], [3378, -2.8, 10, 3, 2, "plan", 0.55], [3398, -3, 14, 3.4, 1.4, "plan", 0.75], [3412, -3, 9, 3, 1.2, "plan", 0.6], [3428, -3.4, 9, 4, 1, "plan", 0.5], [3440, 3, 10, 3.6, 2, "plan", 0.5], [3458, 3, 9, 3, 1.2, "strate", 0.35],
   // drumul lat (11320–11560)
   [3594, -3, 7, 2, 1, "strate", 0.35], [3640, -2.8, 6, 1.8, 0.8, "strate", 0.35], [3694, -3.4, 9, 2.6, 1.6, "plan", 0.65], [3722, -3.6, 14, 3, 1.8, "plan", 0.5], [3752, -3.4, 8, 2.2, 1, "strate", 0.35], [3842, 4, 13, 4, 1.4, "plan", 0.55],
 ] as Colt[]).map(([s, d, lung, lat, h, fel, cade]) => [s, pe(s, d), lung, lat, h, fel, cade]);
@@ -98,7 +98,8 @@ const STANCI: Reteta["stanci"] = camp([
 
 /** afin, smirdar și ienupăr: [de la, până la, laterala de la, până la, câte, raza de la, până la, cât de înalte față de rază] */
 const TUFE: Reteta["tufe"] = ([[1000, 1140, -1.6, -8, 40, 0.5, 1.1, 0.7], [1040, 1140, 1.6, 7, 16, 0.4, 0.9, 0.7], [1500, 1645, -1.6, -9, 50, 0.5, 1.1, 0.6], [2150, 2350, 1.8, 8, 60, 0.4, 0.9, 0.55], [2360, 2470, -1.8, 7, 30, 0.4, 0.9, 0.5], [2478, 2640, -1.8, -9, 60, 0.4, 1, 0.55], [2478, 2640, 1.6, 7, 34, 0.4, 0.9, 0.5], [2640, 2760, 1.6, 8, 34, 0.4, 0.9, 0.5], [2800, 3090, 1.8, 9, 60, 0.4, 0.9, 0.5], [3205, 3330, 1.6, 8, 24, 0.4, 0.8, 0.45], [3340, 3420, -2, -9, 26, 0.4, 0.9, 0.45], [3565, 3770, -2.4, -14, 150, 0.4, 1, 0.42], [4000, 4240, -1.8, -9, 90, 0.35, 0.8, 0.38]] as const)
-  .flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1); return [s, pe(s, intre(d0, d1)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
+  .flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1); return [s, pe(s, intre(d0, d1)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }))
+  .filter(([s, d]) => Math.abs(d) > 1.2); // niciuna pe potecă
 
 const FETE: Reteta["fete"] = ([
   [200, 270, -34, -1.2, "iarba", 0.9], [200, 270, 1.2, 12, "iarba", 0.9],
@@ -134,7 +135,7 @@ const sectiunea: Reteta = {
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
   punti: [[1646, 1656, 1, 0, "metal"]],
   // parcarea de la Arnouvaz, capătul drumului de pietriș, șaua de șist mărunt
-  curti: [[-40, 20, -12, 16, "pietris"], [174, 196, -24, -1, "pietris"], [4258, 4321, -7, 9, "pietris"]],
+  curti: [[-40, 20, -12, 16, "pietris"], [174, 196, -24, -1, "pietris"], [4258, 4284, -7, 9, "pietris"]],
   // jgheabul de beton de lângă potecă și zidurile stânei părăsite
   imprejmuiri: [...PIRAMIDA, [BORNA[0] - 0.13, BORNA[0] + 0.13, pe(4274, BORNA[1]), 2.25, "beton"], [2948, 2960, pe(2950, 5), 0.8, "beton"], [2948, 2960, pe(2950, 6.6), 0.8, "beton"], [848, 866, pe(855, 15), 1.1, "zid"]],
   caseAltfel: [[0, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [1, { fel: -1 }], [2, { fel: -1 }], [3, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [4, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [5, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [6, { fel: -1 }], [7, { fel: -1 }]],

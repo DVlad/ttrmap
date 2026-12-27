@@ -87,6 +87,8 @@ function plan(f: Fete, s: number, lateral: number, q: { x: number; z: number }, 
 export function aflorimente(g: THREE.Group) {
   const { aflorimente: l = [] } = reteta; if (!l.length) return;
   const mat = materialStanca(0.4); mat.vertexColors = true;
+  // Straturile și fețele plecate sunt coji: unde panta din spate cade, li se vede dosul. Cu o singură față desenată, stânca ieșea găurită, cu cerul prin ea.
+  const coaja = materialStanca(0.4); coaja.vertexColors = true; coaja.side = THREE.DoubleSide; coaja.shadowSide = THREE.BackSide;
   l.forEach(([s, lateral, lung, lat, h, fel, cade = 0], k) => {
     const rnd = seeded(1300 + k * 37), q = langa(s, lateral), y0 = cota(q.x, q.z), f = new Fete();
     // fața ruptă e spre vale; lângă potecă stânca merge pe lângă ea, mai departe stă de-a curmezișul pantei
@@ -97,6 +99,6 @@ export function aflorimente(g: THREE.Group) {
     else { // fața ruptă e pe partea dinspre vale a stâncii
       const fata = Math.sin(spre) * su + Math.cos(spre) * cu > 0 ? 1 : -1; strate(f, q, y0, { lung, lat, h, unghi, fata, cade: [0.15 + 0.06 * (rnd() - 0.5) + cade, -0.09 + 0.06 * (rnd() - 0.5)], k }, rnd);
     }
-    const m = new THREE.Mesh(f.gata(), mat); m.position.set(q.x, y0, q.z); m.castShadow = m.receiveShadow = true; m.userData.stanca = true; g.add(m); apropiate(g).push([m, h >= 2.4 ? 1100 : 260]);
+    const m = new THREE.Mesh(f.gata(), fel === "bloc" ? mat : coaja); m.position.set(q.x, y0, q.z); m.castShadow = m.receiveShadow = true; m.userData.stanca = true; g.add(m); apropiate(g).push([m, h >= 2.4 ? 1100 : 260]);
   });
 }

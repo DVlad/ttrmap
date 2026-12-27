@@ -58,7 +58,7 @@ const BUCATI: Reteta["bucati"] = [
   { de: 7786, lat: 4, pietris: 0, bolovani: 0, stanca: 0, mal: 0 },
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [[-40, 50, 4, "asfalt"], [48, 357, 6.2, "asfalt"], [546, 676, 3.6, "asfalt"], [7236, 7786, 3.4, "asfalt"], [7786, 8296, 4, "asfalt"]];
+const DRUMURI: Reteta["drumuri"] = [[-40, 50, 4, "asfalt"], [48, 357, 6.2, "asfalt"], [546, 676, 3.6, "asfalt"], [7236, 7550, 3.4, "asfalt"], [7568, 7786, 3.4, "asfalt"], [7786, 8296, 4, "asfalt"]];
 const PUNTI: Reteta["punti"] = [[496, 546, 2.9, 0, "asfalt"], [1268, 1285, 3, 0, "lemn"], [3947, 3965, 3.4, 0, "lemn"], [7550, 7568, 4, 0, "lemn"]];
 const CURTI: Reteta["curti"] = [
   [66, 112, 3.1, 10, "asfalt"], [150, 176, -7.5, -3.1, "asfalt"], [236, 262, 3.1, 7, "asfalt"], [286, 314, 3.1, 8, "asfalt"],
