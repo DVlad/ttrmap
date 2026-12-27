@@ -26,4 +26,6 @@ def verde(*a):
     return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
 def scrie(nume,**k):c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
-if __name__=='__main__' or globals().get('HARTA'):print('gura străzii',round(GURA));utmb.sectiune("tds-26",neted=5)
+def cota(s,y): # podul peste Nant Noir, imediat după capăt: strada merge drept, nu coboară în albie
+    i=s>GURA-2;return np.where(i,np.interp(s,[GURA-2,GURA+33],np.interp([GURA-2,GURA-1],s,y)),y)
+if __name__=='__main__' or globals().get('HARTA'):print('gura străzii',round(GURA));utmb.sectiune("tds-26",neted=5,cota=cota)
