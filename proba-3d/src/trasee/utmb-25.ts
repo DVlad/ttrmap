@@ -157,7 +157,7 @@ const sectiunea: Reteta = {
     { nume: "Spre La Giète", verb: "Spre La Giète", bucata: "De la Plan de l'Au la La Giète", capat: "Ai ajuns la La Giète", rest: "Aici se termină secțiunea 25." },
     { nume: "Spre Plan de l'Au", verb: "Spre Plan de l'Au", bucata: "De la La Giète la Plan de l'Au", capat: "Ai ajuns la Plan de l'Au", rest: "Aici începe secțiunea 25." },
   ],
-  video: "https://youtu.be/9klxOKLcuQw", autor: "Trail With Ben", lungime: 6529, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/9klxOKLcuQw", autor: "Trail With Ben", lungime: 6413, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, zareDinPoza: 0.9, jnepeni: 300, foioase: -300, larice: 0.4, sist: true, lespezi: 0.5, inierbat: 0.6, tufeVerzi: true, vreme: { toamna: 0, nori: 0, senin: 1 },
   peticeZapada: [[84, 738, 62, 15, 98]],
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.75, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantNegru: [-140, -650], pamantGalben: [[170, -200]], galbenTon: [0.86, 0.86, 0.93], pamantTon: [0.8, 0.87, 0.93],

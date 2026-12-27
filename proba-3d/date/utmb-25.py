@@ -1,6 +1,5 @@
 """UTMB, secțiunea 25: Plan de l'Au – La Giète. Ce e la fel la toate e în utmb.py.
-Linia comună e cea din film (cele opt cotituri de la 3098 la 3488, pâraiele, stâna Bovine și șaua cad unde le arată filmul), afară de ultimii 110 m: filmul trece pe lângă La Giète și coboară mai departe de la metrul 6418,
-iar linia se întoarce până la casele de la La Giète. Capătul a rămas pe loc, ca să se lege cu secțiunea 26.
+Linia comună e cea din film (cele opt cotituri de la 3098 la 3488, pâraiele, stâna Bovine și șaua cad unde le arată filmul). Secțiunea se termină lângă La Giète, unde filmul trece la vreo 110 m de case.
 Altimetrul din film urcă încet față de relief: +0 m la Plan de l'Au, +3 la cotituri, +9 la Bovine, +12 în șa.
 Curg trei ape, scrise una după alta (`rauRupt` în rețetă le desparte): cele două pâraie de sub Bovine și izvorul din pășune."""
 import math
