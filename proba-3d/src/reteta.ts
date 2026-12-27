@@ -52,6 +52,8 @@ export interface Reteta {
   primavara?: { fagi: [y: number, cat: number][]; crud?: [sus: number, jos: number] };
   /** iarbă de toamnă (ocru, fără flori) și cer acoperit: 0–1 */
   vreme?: { toamna: number; nori: number; /** iarbă de vară uscată, ca paiul: cât de spălăcită e culoarea, 0–1 */ pal?: number; /** cer albastru, cu nori puțini și pufoși, 0–1 */ senin?: number; /** primăvara: iarba uscată de anul trecut trece în verde crud între cotele astea ale scenei: [de unde începe, de unde e verde de tot] */ verdeJos?: [sus: number, jos: number]; /** poieni de jos care au rămas pe jumătate uscate, deși sunt sub `verdeJos`: [x, z, raza, cât (0–1)] */ uscatLa?: [x: number, z: number, raza: number, cat: number][]; /** sunt petice de zăpadă (felul „zapada” din `fete`), iar munții din jurul punctului [x, z], până la atâția metri, sunt de stâncă ninsă */ zapada?: [x: number, z: number, raza: number]; /** iarba de toamnă e doar sus: [de la ce cotă a scenei în jos se înverzește, la ce cotă e verde de tot] */ verde?: [sus: number, jos: number]; /** cât e iarba de toamnă de stinsă, cafenie-cenușie în loc de ocru aprins: 0–1 */ stins?: number; /** limbi de zăpadă pe versanții de departe: [de la ce cotă în sus, cât de multe 0–1] */ limbi?: [cota: number, cat: number] };
+  /** cu câți metri mai sus decât de obicei (1.475 m) urcă frunzoasele printre molizi */
+  foioase?: number;
   /** sub jnepeni cresc doar molizi, fără larițe */
   molizi?: true;
   /** încotro te uiți la început: [pe ecran îngust, pe ecran lat, în sus], în radiani față de direcția potecii */
@@ -168,6 +170,8 @@ export interface Reteta {
   caseAltfel?: [nr: number, { etaje?: number; fel?: number; pereti?: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri"; acoperis?: "ardezie" | "maro" | "tabla" | "rosu" }][];
   /** case care nu sunt pe hartă, date față de potecă: [s, lateral, lungime, lățime, etaje, pereți, rotire față de potecă în grade] */
   casePuse?: [s: number, lateral: number, lung: number, lat: number, etaje: number, pereti: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri", rot?: number][];
+  /** pasaje pe sub o șosea (`pasaje.ts`): [de la, până la, lățimea dintre ziduri, înălțimea liberă]; ziduri de piatră, tavan de beton, balustradă deasupra */
+  pasaje?: [de: number, la: number, lat: number, h: number][];
   /** stâlpi de iluminat: [de la, până la, din câți în câți metri, lateral] */
   felinare?: [de: number, la: number, pas: number, lateral: number][];
   /** ghețarii și zăpada veșnică din poza din satelit rămân albe pe munții de departe, de la cota asta a scenei în sus */
