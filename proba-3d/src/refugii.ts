@@ -4,6 +4,7 @@ import { seeded } from "@/three/seeded";
 import { canton, coliba } from "./constructii";
 import { cupolaRosie } from "./cupola-rosie";
 import { apropiate } from "./decor";
+import { OMU } from "./omu";
 import { reteta } from "./reteta";
 import { cota } from "./teren";
 
@@ -55,7 +56,7 @@ function casuta(c: THREE.Group) {
 export function refugii(g: THREE.Group) {
   for (const [fel, x, z, spreX, spreZ, nume, alt] of reteta.refugii ?? []) {
     const c = new THREE.Group(), rotund = fel === "cupola" || fel === "cupolaRosie", r = rotund ? 2.2 : 1.6; c.position.set(x, rotund ? Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => cota(x + a!, z + b!))) - 0.12 : cota(x, z), z); c.rotation.y = Math.atan2(z - spreZ, spreX - x);
-    if (fel === "cupola") cupola(c, nume, alt); else if (fel === "cupolaRosie") cupolaRosie(c); else if (fel === "canton") canton(c); else if (fel === "coliba") coliba(c); else casuta(c); g.add(c); c.updateMatrixWorld();
+    if (fel === "cupola") cupola(c, nume, alt); else if (fel === "cupolaRosie") cupolaRosie(c); else if (fel === "canton") canton(c); else if (fel === "coliba") coliba(c); else if (fel === "casuta") casuta(c); else OMU[fel](c); g.add(c); c.updateMatrixWorld();
     for (const m of c.children) if (m instanceof THREE.Mesh) { m.geometry.computeBoundingSphere(); apropiate(g).push([m, 700]); }
   }
 }
