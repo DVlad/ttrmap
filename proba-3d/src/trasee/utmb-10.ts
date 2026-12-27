@@ -35,7 +35,7 @@ const BUCATI: Reteta["bucati"] = [
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
 const DRUMURI: Reteta["drumuri"] = [[-40, 40, 5, "asfalt"], [38, 154, 3.8, "asfalt"], [166, 1637, 3.8, "asfalt"]];
-const PUNTI: Reteta["punti"] = [[154, 166, 4.4, 0, "lemn"], [2154, 2175, 1.1, 0, "lemn"], [4123, 4131, 1.2, 0, "scandura"], [6055.5, 6062.5, 0.9, 0, "scandura"]];
+const PUNTI: Reteta["punti"] = [[154, 166, 4.4, 0, "lemn"], [2154, 2175, 1.1, 0, "lemn"], [4123, 4132, 1.2, 0, "scandura"], [6055.5, 6062.5, 0.9, 0, "scandura"]];
 const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "Les Chapieux" }, { s: 90, nume: "Capela din Les Chapieux" }, { s: 160, nume: "Podul de lemn" }, { s: 605, nume: "Pe sub stânci" }, { s: 1638, nume: "Poteca lasă șoseaua" }, { s: 2164, nume: "Puntea peste Torrent des Glaciers" }, { s: 2318, nume: "Lunca" }, { s: 2768, nume: "Malul surpat" }, { s: 2913, nume: "Terasa de deasupra apei" }, { s: 4126, nume: "Pârâul cu punte" }, { s: 4784, nume: "La Ville des Glaciers" }, { s: 5958, nume: "Casa de piatră" }, { s: 6059, nume: "Puntea peste Grand Praz" }, { s: 6104, nume: "Răscrucea de deasupra refugiului Les Mottets" }];
 
 /** Tufișurile de anin și salcie de pe marginea drumului: [de la, până la, partea, din câți în câți metri, înălțimea] */
@@ -85,7 +85,7 @@ const sectiunea: Reteta = {
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, punti: PUNTI,
   // muntele e pe stânga până la puntea peste Torrent des Glaciers, apoi pe dreapta
   sus: [[-60, 2165, 1], [2165, 6440, -1]],
-  rauLat: 2.2, prundis: -152, zareStanca: [-640, 260, 720], iarbaNuPiatra: [[790, -1180, 190], [830, -990, 130], [620, -740, 90]], balti: [[2908, -62, 92, 62], [4127, 0, 4.6, 3.6], [6059, 0, 6.4, 4.6]], pamantTon: [0.86, 0.94, 1.06], foioase: 330, tufe: TUFE, tufeVerzi: true,
+  rauLat: 2.2, prundis: -152, zareStanca: [-640, 260, 720], iarbaNuPiatra: [[790, -1180, 190], [830, -990, 130], [620, -740, 90]], balti: [[2908, -62, 84, 42], [4127, 0, 4.6, 3.6], [6059, 0, 6.4, 4.6]], pamantTon: [0.86, 0.94, 1.06], foioase: 330, tufe: TUFE, tufeVerzi: true,
   lanturi: [], periculoase: [[2763, 2830]], hauri: [[2763, 2830, 0.7, 10, 1.5, 0.1, "brau"]], stanci: STANCI, ziduri: ZIDURI, marcaje: [], pereti: [],
   stalpi: [[1641, 1.6, [["Les Mottets", "", 0], ["Les Chapieux", "", 180]]]],
   arbori: [], codru: [],

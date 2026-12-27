@@ -4,8 +4,8 @@ import { seeded } from "@/three/seeded";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { apropiate, placa } from "./decor";
 import { materialStanca } from "./pamant";
-import { reteta } from "./reteta";
-import { cota, langa, punct, zgomot } from "./teren";
+import { bucata, reteta } from "./reteta";
+import { aproape, cota, langa, punct, zgomot } from "./teren";
 
 /** O lespede: un poligon strâmb, gros, cu muchii vii; raza 1, gros de 1, cu mijlocul în origine. */
 export function lespede(k: number): THREE.BufferGeometry {
@@ -15,7 +15,7 @@ export function lespede(k: number): THREE.BufferGeometry {
     jos.push(new THREE.Vector3(x, -0.5 + 0.16 * (rnd() - 0.5), z)); sus.push(new THREE.Vector3(x * s, 0.5 + 0.3 * (rnd() - 0.5), z * s));
   }
   const fata = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => p.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z), mijloc = new THREE.Vector3(0.2 * (rnd() - 0.5), 0.52 + 0.12 * rnd(), 0.2 * (rnd() - 0.5));
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; fata(sus[j]!, sus[i]!, mijloc); fata(jos[i]!, sus[i]!, jos[j]!); fata(sus[i]!, sus[j]!, jos[j]!); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; fata(sus[j]!, sus[i]!, mijloc); fata(jos[i]!, sus[i]!, jos[j]!); fata(sus[i]!, sus[j]!, jos[j]!); if (i > 0 && i < n - 1) fata(jos[0]!, jos[i]!, jos[j]!); } // și talpa: pietrele stau și răsturnate
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
 }
 /** Un colț de șist ieșit din pământ: lespezi culcate una peste alta, toate înclinate la fel; intră într-un cub cu latura de vreo 2. */
@@ -69,7 +69,8 @@ export function tufe(g: THREE.Group) {
   mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", "")); };
   for (const [s, lat, raza, h] of l) {
     const q = langa(s, Math.sign(lat) * Math.max(Math.abs(lat), 1.8 + raza)), y = (a: number, b: number) => cota(q.x + a, q.z + b), e = raza * 0.6, n = P.set((y(-e, 0) - y(e, 0)) / (2 * e), 1, (y(0, -e) - y(0, e)) / (2 * e)).normalize(), k = Math.floor(s / 60) * 3 + Math.floor(rnd() * 3); // culcate după pantă
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(q.x, y(0, 0) - 0.04, q.z), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n).multiply(Q.setFromEuler(E.set(0, rnd() * 6.28, 0))), S.set(raza, h, raza * (0.6 + 0.4 * rnd()))); bucati.get(k)?.push(m) ?? bucati.set(k, [m]);
+    const drum = aproape(q.x, q.z), rotire = rnd() * 6.28, latul = rnd(); if (drum && drum.d < bucata(drum.s).lat / 2 + raza * 0.7) continue; // la cotituri, tufa ar cădea pe celălalt braț al potecii
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(q.x, y(0, 0) - 0.04, q.z), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n).multiply(Q.setFromEuler(E.set(0, rotire, 0))), S.set(raza, h, raza * (0.6 + 0.4 * latul))); bucati.get(k)?.push(m) ?? bucati.set(k, [m]);
   }
   for (const [k, ms] of bucati) { const im = new THREE.InstancedMesh(forme[k % 3]!, mat, ms.length); ms.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, reteta.tufeVerzi ? C.setRGB(0.8 + 0.35 * rnd(), 1.2 + 0.35 * rnd(), 0.7) : C.setRGB(1 + 0.3 * rnd(), 0.95 + 0.2 * rnd(), 1)); }); im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); apropiate(g).push([im, 150]); }
 }

@@ -101,7 +101,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Arête du Mont Favre", verb: "Spre Arête du Mont Favre", bucata: "De la Maison Vieille la Arête du Mont Favre", capat: "Ai ajuns la Arête du Mont Favre", rest: "Aici începe secțiunea 14." },
   ],
   video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 4536, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, granit: [-1100, -1300, 326, 800], neaPoza: [650, 0.36, 1.3], zareDinPoza: 0.9, zarePadure: [2950, -2050, 850], jnepeni: 345, sist: true, lespezi: 0.42, inierbat: 0.35, tufeVerzi: true, vreme: { toamna: 0, nori: 0, senin: 1 }, peticeZapada: ZAPADA,
+  gheata: 700, granit: [-1100, -1300, 326, 800], neaPoza: [650, 0.36, 1.3], zareDinPoza: 0.9, zarePadure: [2950, -2050, 850], jnepeni: 345, sist: true, lespezi: 0.42, inierbat: 0.35, tufeVerzi: true, coroane: 0.2, vreme: { toamna: 0, nori: 0, senin: 1 }, peticeZapada: ZAPADA,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.75, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantGalben: [[465, 425], [313, 256], [241, 30]], galbenTon: [1.12, 1.3, 1.6], pamantTon: [0.82, 0.78, 0.72],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
   // curtea de pietriș de la Maison Vieille

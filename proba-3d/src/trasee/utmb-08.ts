@@ -144,15 +144,15 @@ const sectiunea: Reteta = {
   sist: true, inierbat: 0.35, tufeVerzi: true, vreme: { toamna: 0, nori: 0, senin: 1, limbi: [660, 0.3] }, peticeZapada: ZAPADA,
   lumina: { piatra: 1.5, straturi: 0.7, pietris: 0.6, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantGalben: [[345, 236], [422, 390]], galbenTon: [1.12, 1.36, 1.75], pamantTon: [0.74, 0.68, 0.6],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
-  punti: [[1494.5, 1501.5, 1.1, 0, "scandura"]],
+  punti: [[1492.5, 1501.5, 1.1, 0, "scandura"]],
   // conul de pietriș de lângă punte și șaua: pietriș mărunt, fără iarbă
-  curti: [[1446, 1491, -2.6, 15, "pietris"], [3602, 3664, -5, 8, "pietris"]],
+  curti: [[1446, 1491, -2.6, 15, "pietris"], [3602, 3664, -5, 2.4, "pietris"]],
   imprejmuiri: [[1130, 1440, pe(1200, -3), 0.9, "sarma"]],
   santuri: [[3205, 3292, pe(3240, 1.2), 0.8, 0.4], [3215, 3280, pe(3240, -1.3), 0.7, 0.35], [2440, 2540, pe(2500, -1.2), 0.5, 0.2]],
   caseAltfel: [[1, { etaje: 1, pereti: "piatra", acoperis: "tabla" }], [5, { etaje: 1, pereti: "lemn", acoperis: "tabla" }], [3, { fel: -1 }], [7, { fel: -1 }], [8, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [9, { fel: -1 }], [10, { fel: -1 }]],
   // în film refugiul e la dreapta mersului; linia de pe hartă îl ocolește pe cealaltă parte, așa că stă mutat dincolo de potecă
   casePuse: [[44, pe(44, -11), 4, 3.6, 1, "piatra", 0], [5634, pe(5634, -15), 17, 10, 2, "piatra", 0], [5620, pe(5620, -17), 9, 8, 2, "lemn", 90]],
-  piloni: [[800, pe(800, 14), 20, 70], [1105, pe(1105, -95), 22, 70]],
+  piloni: [[800, pe(800, 14), 20, 260], [1105, pe(1105, -95), 22, 320]],
   lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE,
   marcaje: ([[806, 2.4, 1.2], [4144, 2.4, 1.1], [4345, 2.6, 0.9], [4781, 2.4, 1.3]] as const).map(([s, d, h]) => [s, pe(s, d), h]),
   stalpi: [[62, pe(62, -2.8), [["Col du Bonhomme", "", 0], ["Les Contamines", "", 180]]], [752, pe(752, 2.4), [["Col du Bonhomme", "", 0]]], [868, pe(868, -2), [["Col du Bonhomme", "", 0], ["La Balme", "", 180]]], [3634, pe(3634, 2.6), [["Croix du Bonhomme", "", 0], ["La Balme", "", 180]]], [5372, pe(5372, 2.6), [["Refuge", "", 0], ["Col du Bonhomme", "", 180]]]],

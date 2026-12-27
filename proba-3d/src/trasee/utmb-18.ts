@@ -79,7 +79,8 @@ const TUFE: Reteta["tufe"] = ([
   [3650, 3900, 1.6, 13, 202, 0.5, 1.3, 0.44], [3700, 3900, -2, -8, 31, 0.5, 1.04, 0.4], [3935, 4110, 2, 10, 93, 0.5, 1.17, 0.48], [4190, 4380, 2, 10, 50, 0.4, 0.9, 0.6],
   // arinii și sălciile de pe coborâre, cât un om sau mai înalte
   [4560, 4690, 1.5, 8, 60, 0.6, 1.4, 1], [4640, 4900, 1.7, 9, 170, 0.9, 1.9, 1.15], [4650, 4900, -1.7, -8, 130, 0.7, 1.5, 1.05], [4900, 5060, 1.7, 9, 90, 0.8, 1.8, 1.1], [4900, 5060, -1.8, -8, 60, 0.6, 1.3, 1], [5060, 5140, 1.7, 8, 40, 0.7, 1.6, 1.05], [5140, 5190, 2.4, 9, 26, 0.6, 1.3, 1], [5060, 5190, -2.4, -9, 60, 0.7, 1.5, 1.1], [5226, 5270, -7, -13, 26, 0.8, 1.7, 1.1],
-] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), d = d0 + (d1 - d0) * sort() ** 1.7; return [s, +(Math.sign(d) * Math.max(Math.abs(d), r * 0.75 + 0.75)).toFixed(2), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
+] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1), d = d0 + (d1 - d0) * sort() ** 1.7; return [s, +(Math.sign(d) * Math.max(Math.abs(d), r * 0.75 + 0.75)).toFixed(2), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }))
+  .filter(([s, d]) => !["4672,2.38", "4676,4.18", "4677,1.87", "4683,8.72", "4682,6", "4667,-2.17", "4769,7.37", "4833,6.99", "4827,-1.71", "4824,-6.74", "4763,-7.87", "4829,-3.45", "4979,-4.17", "4971,-7.2", "4975,-1.92", "5093,-2.74", "5098,-6.6"].includes(`${s},${d}`)); // la coturi, tufele astea cădeau pe celălalt braț al potecii
 
 const FETE: Reteta["fete"] = [
   [236, 282, -1.6, 1.8, "grohotis", 0.5], [366, 415, -14, 16, "grohotis", 0.9], [412, 460, 0.6, 2.4, "pamant", 0.4], [505, 545, -2, 3, "pamant", 0.45], [750, 775, -1.6, 3, "pamant", 0.4],
@@ -102,7 +103,7 @@ const sectiunea: Reteta = {
   curti: [[5246, 5330, -5, 9, "pietris"]],
   imprejmuiri: [[466, 700, -1.9, 0.8, "sarma"], [712, 737, 4.4, 1.9, "zid"], [752, 766, 2.6, 0.7, "beton"], [3846, 3862, 2.8, 0.9, "zid"], [5221, 5231, 2.4, 1.1, "lemn"], [5222, 5233, -2.4, 1.1, "lemn"]],
   // refugiul, casele de la Malatra, șirul lung de la Arnouvaz și Arnouva di mezzo: toate de piatră, cu lespezi pe acoperiș
-  caseAltfel: Array.from({ length: 16 }, (_, i) => i === 8 ? [i, { fel: -1 }] : [i, { etaje: i === 0 ? 2 : 1, pereti: "piatra", acoperis: "ardezie" }]),
+  caseAltfel: Array.from({ length: 16 }, (_, i) => i === 8 ? [i, { fel: -1 }] : [i, { etaje: i === 0 || i === 12 ? 2 : 1, pereti: "piatra", acoperis: "ardezie" }]),
   casePuse: [[-13, -15.5, 24, 13, 2, "lemn", 0], [3872, 7.4, 6.4, 4.4, 1, "piatra", 0]],
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE,
   marcaje: [], stalpi: [[449, -2.6, [["Rifugio Bonatti", "", 180], ["Arnouvaz", "", 0]]], [5233, 2.6, [["Rifugio Bonatti", "", 180], ["Grand Col Ferret", "", 0]]]],

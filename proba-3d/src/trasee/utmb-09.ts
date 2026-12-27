@@ -40,12 +40,12 @@ const BUCATI: Reteta["bucati"] = [
   { de: 4991, lat: 4.4, pietris: 0, bolovani: 0, stanca: 0, mal: 0.1 }, // asfalt
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [[2078, 2090, 1.1, "scandura"], [3596, 3612, 4.4, "beton"], [4991, 5041, 4.6, "asfalt"], [5052, 5088, 4.6, "asfalt"], [5099, 5188, 4.6, "asfalt"]];
+const DRUMURI: Reteta["drumuri"] = [[2078, 2090, 1.1, "scandura"], [3596, 3612, 4.4, "beton"], [4991, 5040, 4.6, "asfalt"], [5053, 5088, 4.6, "asfalt"], [5099, 5188, 4.6, "asfalt"]];
 const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "Refugiul Croix du Bonhomme" }, { s: 700, nume: "Ravena de șist" }, { s: 2116, nume: "Albia pârâului" }, { s: 2575, nume: "Stânele din Raja" }, { s: 3605, nume: "Podul de piatră" }, { s: 4070, nume: "Grajdul din pajiște" }, { s: 5148, nume: "Les Chapieux" }];
 
 /** +1 = muntele e la stânga mersului */
 const SUS: Reteta["sus"] = [[60, 130, 1], [680, 725, 1], [1600, 1780, -1], [2100, 2135, 1], [2480, 2640, 1], [3614, 3980, -1], [4995, 5075, -1], [5075, 5195, 1]];
-const AFLORIMENTE: Reteta["aflorimente"] = [[96, 13, 20, 7, 3.5], [1655, 7, 14, 5, 2.5], [1725, 5.5, 18, 6, 3.5], [3698, 6, 8, 3, 3, "bloc"], [3845, 4.6, 5, 2.4, 2.4, "bloc"]];
+const AFLORIMENTE: Reteta["aflorimente"] = [[96, 13, 20, 7, 3.5], [1655, 7, 14, 5, 2.5], [1728, 8, 12, 5, 3], [3698, 6, 8, 3, 3, "bloc"], [3845, 4.6, 5, 2.4, 2.4, "bloc"]];
 /** [s, lateral, lat, înalt, lung, cât intră în pământ] */
 const STANCI: Reteta["stanci"] = [[2716, -2.3, 1.8, 0.8, 2.6, 0.3], [2882, 9, 2, 1.1, 2.4, 0.3], [4279, 4, 3.6, 3, 4, 0.7], [2470, -2.8, 1.2, 0.5, 2.4, 0.2], [2476, 3, 1, 0.7, 1.3, 0.2], [430, 3.2, 1.4, 0.8, 1.8, 0.3], [440, -3, 1.2, 0.7, 1.4, 0.2], [2112, 5, 0.9, 0.6, 1, 0.2], [2116, 7, 1.1, 0.7, 1.2, 0.2], [2122, -4, 1, 0.6, 1.1, 0.2]];
 
@@ -59,8 +59,8 @@ const sectiunea: Reteta = {
   lumina: { piatra: 1.3, straturi: 0.6, pietris: 0.62, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
   foioase: 380, inierbat: 0.08, pamantTon: [0.6, 0.57, 0.52], pamantGalben: [[112, -95], [-157, -345]], sus: SUS,
-  punti: [[3598, 3610, 4.4, 0, "piatra"], [5040, 5053, 5.4, 0, "lemn"], [5087, 5100, 4, 0, "scandura"]],
-  curti: [[5123, 5145, 0, 4.5, "asfalt"], [5055, 5075, 0, 12, "asfalt"], [4993, 5035, -8, 3, "asfalt"]],
+  punti: [[3597, 3610, 4.4, 0, "piatra"], [5040, 5053, 5.4, 0, "lemn"], [5087, 5100, 4, 0, "scandura"]],
+  curti: [[5123, 5145, 0, 4.5, "asfalt"], [5056, 5075, 0, 12, "asfalt"], [4993, 5035, -8, 3, "asfalt"]],
   imprejmuiri: [[2563, 2583, 3, 0.8, "zid"], [5103, 5129, -5, 1, "lemn"], [5031, 5040, 3.6, 1, "lemn"]],
   caseAltfel: [
     [2, { etaje: 2, pereti: "piatra", acoperis: "tabla" }], [3, { etaje: 1, pereti: "piatra", acoperis: "tabla" }],

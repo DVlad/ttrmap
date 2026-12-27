@@ -65,7 +65,7 @@ const DRUMURI: Reteta["drumuri"] = [[5662, 5712, 3.4, "asfalt"], [5764, 5777, 2,
 const PUNTI: Reteta["punti"] = [[5999, 6025, 2.3, 0, "metal"]];
 /** drumul traversat, străzile de lângă potecă, parcarea, trotuarele, piețele */
 const CURTI: Reteta["curti"] = [
-  [100, 196, -9, -3.2, "pietris"], [2083, 2093, -9, 9, "pietris"], [4588, 4604, 1.4, 7, "pietris"],
+  [100, 196, -9, -3.2, "pietris"], [2084, 2092, -2.4, 2.4, "pietris"], [4588, 4604, 1.4, 7, "pietris"],
   [5766, 5775, -10, 10, "asfalt"], [5876, 5889, -9, 9, "asfalt"], [5893, 5945, -6.6, -1.6, "asfalt"], [5945, 5992, -22, -1.8, "asfalt"],
   [6223, 6235, -8, 10, "asfalt"], [6238, 6470, 3.4, 8, "asfalt"], [6522, 6554, 2, 14, "asfalt"], [6554, 6654, -11, -1.6, "asfalt"],
   [6654, 6800, 3, 5.2, "pavaj"], [6654, 6800, -7, -3, "pavaj"], [6654, 6680, 5, 14, "pavaj"], [6796, 6890, -7, -3, "pavaj"], [6800, 6826, 3, 6, "pavaj"], [6830, 6886, 3, 6, "pavaj"], [6890, 6945, 3, 4.5, "pavaj"], [6960, 7012, -10, -3, "pavaj"], [6964, 7012, 3, 9, "pavaj"],
@@ -83,11 +83,15 @@ const DESIS: [number, number, number, number, number, number][] = [
   [4490, 5660, 2.2, -10, -2.6, 1.7], [4490, 5660, 2, 2.6, 10, 1.6], [5662, 5764, 2.6, 2.6, 9, 1.8], [5662, 5764, 2.2, -9, -2.6, 1.8], [5778, 5846, 6, 1.1, 8, 1.5], [5778, 5846, 6, -8, -1.1, 1.5], [5894, 5992, 3.5, 1.3, 6, 1.6], [6040, 6215, 2.6, -8, -2.6, 1.6]];
 const sort = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 const TUFE: Reteta["tufe"] = DESIS.flatMap(([de, la, cate, l0, l1, h], k) => Array.from({ length: Math.round(((la - de) / 10) * cate) }, (_, i, n = k * 5000 + i * 4) => {
-  const r = 0.6 + 1 * sort(n), a = sort(n + 1) ** 1.5; return [de + (la - de) * sort(n + 2), l0 < 0 ? l1 + (l0 - l1) * a : l0 + (l1 - l0) * a, r, h * (0.55 + 0.7 * sort(n + 3))] as [number, number, number, number];
+  const r = 0.6 + 1 * sort(n), a = sort(n + 1) ** 1.5, d = l0 < 0 ? l1 + (l0 - l1) * a : l0 + (l1 - l0) * a; return [de + (la - de) * sort(n + 2), Math.sign(d) * Math.max(Math.abs(d), r + 0.8), r, h * (0.55 + 0.7 * sort(n + 3))] as [number, number, number, number];
 }));
 const LOCURI: Reteta["locuri"] = [{ s: 0, nume: "La Flégère" }, { s: 846, nume: "Intrarea în pădure" }, { s: 2088, nume: "Drumul forestier" }, { s: 3728, nume: "Ceainăria La Floria" }, { s: 5158, nume: "Centrala des Nants" }, { s: 6012, nume: "Pasarela peste Arve" }, { s: 6740, nume: "Strada pietonală" }, { s: 6975, nume: "Place Balmat" }, { s: 7100, nume: "Chamonix" }];
 
+/** arbori scoși: crengile lor atârnau drept în ochi pe potecă: [x, z, raza], în metrii scenei */
+const GOALE: [number, number, number][] = [[538.4, -1177.4, 0.6], [334, -1589.1, 0.6], [399.3, -1551.7, 0.6], [459.4, -1549, 0.6], [488.9, -1552.7, 0.6], [621, -1607, 0.6], [630.7, -1612.5, 0.6], [635.6, -1592.5, 0.6], [601.3, -1528.3, 0.6], [557.2, -1427.2, 0.6], [515.2, -1288.3, 0.6], [507.4, -1266, 0.6], [504.6, -1256.5, 0.6], [542.4, -1226.7, 0.6], [535.4, -1158.3, 0.6], [547.2, -1159.4, 0.6], [413.2, -1050.3, 0.6], [245.7, -830.7, 0.6], [215.8, -709.4, 0.6]];
+
 const sectiunea: Reteta = {
+  faraArbori: GOALE,
   id: "utmb-31", nume: "UTMB 31: La Flégère – Chamonix", descriere: "Tura Mont Blanc pe traseul cursei, secțiunea 31",
   sensuri: [
     { nume: "Spre Chamonix", verb: "Spre Chamonix", bucata: "De la La Flégère la Chamonix", capat: "Ai ajuns la Chamonix", rest: "Aici se închide Tura Mont Blanc." },
@@ -113,10 +117,10 @@ const sectiunea: Reteta = {
   tabara: [["masa", 3716, -4.2, 0.1], ["masa", 3724, -4.4, 0], ["masa", 3734, -4.2, -0.1]],
   arbori: [[6032, -4.5, 9], [6058, -4, 11], [6076, -5, 9], [6092, 4.6, 10], [6104, -4.4, 10], [6118, -5, 9], [6138, -4.6, 12], [6160, -5, 10], [6184, -5.4, 9], [6352, 2.6, 7], [6372, 2.7, 8], [6392, 2.6, 7], [6412, 2.7, 8], [6432, 2.6, 7.5], [6452, 2.7, 8], [6482, 4, 10], [6494, 7, 9], [6508, 4.4, 9], [6950, 5, 6]], codru: [[880, 1700, 3.4], [1745, 1850, 2.6], [1890, 2080, 3], [2096, 2380, 3.4], [2425, 2975, 3.4], [3130, 3690, 3.4], [3760, 4480, 3], [4500, 5640, 1.6], [5778, 5846, 1.2]],
   sus: [[-60, 92, 1], [92, 228, -1], [228, 310, 1], [310, 866, -1], [2588, 5765, -1], [5765, 7200, 1]],
-  fete: [[880, 3700, 1.2, 9, "iarba", 0.25], [3700, 5640, 1.2, 9, "iarba", 0.5], [3700, 5640, -7, -1.2, "iarba", 0.4], [1708, 1732, 1.2, 14, "grohotis", 0.9], [1862, 1884, 1.2, 14, "grohotis", 0.9], [1918, 1940, 1.2, 12, "grohotis", 0.9], [3326, 3346, 1, 6, "pamant", 0.8], [3445, 3466, 1, 5, "grohotis", 0.6], [4196, 4216, 1.4, 6, "grohotis", 0.7], [5662, 6240, -14, 14, "iarba", 1]],
+  fete: [[2083, 2093, -8, 8, "pamant", 0.7], [880, 3700, 1.2, 9, "iarba", 0.25], [3700, 5640, 1.2, 9, "iarba", 0.5], [3700, 5640, -7, -1.2, "iarba", 0.4], [1708, 1732, 1.2, 14, "grohotis", 0.9], [1862, 1884, 1.2, 14, "grohotis", 0.9], [1918, 1940, 1.2, 12, "grohotis", 0.9], [3326, 3346, 1, 6, "pamant", 0.8], [3445, 3466, 1, 5, "grohotis", 0.6], [4196, 4216, 1.4, 6, "grohotis", 0.7], [5662, 6240, -14, 14, "iarba", 1]],
   plante: [[880, 2080, "feriga", 0.6, 1.2, 7], [2100, 2980, "feriga", 0.7, 1.2, 7], [3110, 5640, "feriga", 0.9, 1.6, 8], [3760, 5640, "brusture", 0.2, 1.8, 6], [5780, 5846, "brusture", 0.8, 1, 5]],
   fiare: [], scari: [], cioturi: [[5852, 2.6, 0.35, 0.9], [1062, 2.4, 0.3, 0.7], [2300, 2, 0.25, 0.5]], radacini: [[1060, 1130, 14], [1240, 1290, 10], [2390, 2480, 14], [2840, 2900, 10]],
-  busteni: [[892, 3, 10, 3, 0.18], [1596, 3, 70, 7, 0.14], [2360, 4, 60, 6, 0.13], [5570, 5, 55, 9, 0.12], [1480, -4, 20, 8, 0.15]],
+  busteni: [[892, 3, 10, 3, 0.18], [2360, 4, 60, 6, 0.13], [5570, 5, 55, 9, 0.12], [1480, -4, 20, 8, 0.15]],
   iarba: [[-40, 300, 0.6, 0.3, 0.1], [300, 850, 0.7, 0.3, 0.15], [850, 2980, 0.45, 0.03, 0.03], [2980, 3110, 1.2, 0.3, 0.3], [3110, 4490, 0.55, 0.08, 0.08], [4490, 5765, 0.9, 0.15, 0.25], [5765, 5870, 1, 0.1, 0.3], [5870, 6030, 0.7, 0.1, 0.1], [6030, 6240, 0.45, 0.05, 0], [6240, 6520, 0.35, 0, 0], [6520, 7200, 0.2, 0, 0]],
 };
 /** metrii de mai sus sunt numărați din capătul drumului lateral de la La Flégère; secțiunea începe după el, unde vine cea dinainte */

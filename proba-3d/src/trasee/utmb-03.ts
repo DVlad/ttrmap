@@ -60,8 +60,8 @@ const DRUMURI: Reteta["drumuri"] = [[6570, 7626, 4, "asfalt"], [7626, 7672, 1.9,
 /** trotuarele de piatră, piața și curțile */
 const CURTI: Reteta["curti"] = [
   [7398, 7446, 2, 9, "asfalt"], [7486, 7502, 2, 8, "asfalt"], [7674, 7710, -8, -2, "asfalt"],
-  [7713, 7883, 3.2, 5.2, "pavaj"], [7713, 7883, -5.6, -3.2, "pavaj"],
-  [7898, 8123, 2.6, 5, "pavaj"], [7898, 8123, -5.4, -2.6, "pavaj"],
+  [7713, 7883, 3.2, 5.2, "pavaj"], [7713, 7883, -3.8, -3.2, "pavaj"],
+  [7898, 8123, 2.6, 5, "pavaj"], [7898, 8123, -3.6, -2.6, "pavaj"],
   [8124, 8160, 2.6, 12, "pavaj"], [8124, 8160, -18, -2.6, "pavaj"], [8160, 8293, 3, 11, "pavaj"], [8160, 8293, -7.5, -3, "pavaj"], [8293, 8364, 3, 4.6, "pavaj"], [8293, 8364, -6, -3, "pavaj"],
 ];
 const LINII: Reteta["linii"] = [[7713, 7888, 0, true]];
@@ -135,7 +135,7 @@ const IARBA: Reteta["iarba"] = [
 const PLANTE: Reteta["plante"] = [
   [2798, 2833, "brusture", 0.5, -9, -2], [3238, 3298, "brusture", 0.25, 2, 7], [3833, 3933, "feriga", 0.3, 1, 8], [3998, 4218, "brusture", 0.3, -7, -1.4], [4088, 4218, "feriga", 0.4, 1.4, 7], [4238, 4398, "brusture", 0.25, 1.2, 7], [4768, 5088, "feriga", 0.45, -8, -2], [4768, 5088, "brusture", 0.3, 1.8, 6], [5148, 6218, "brusture", 0.35, -8, -2], [5618, 6218, "feriga", 0.3, -8, -2], [4538, 4758, "brusture", 0.3, 1.8, 6], [5148, 5458, "feriga", 0.3, 2, 6], [5618, 5878, "brusture", 0.35, 1.8, 6], [5933, 6138, "brusture", 0.5, 1.8, 6], [6228, 6378, "feriga", 0.2, 2.6, 6],
 ];
-const CODRU: Reteta["codru"] = [[858, 1338, 2.2], [1418, 1508, 1.4], [2223, 2278, 1.6], [3410, 3428, 2], [3833, 3928, 1.2], [4084, 4198, 1.6], [4768, 6558, 1.4]];
+const CODRU: Reteta["codru"] = [[858, 1338, 2.2], [1418, 1508, 1.4], [2223, 2278, 1.6], [3410, 3428, 2], [3833, 3928, 1.2], [4084, 4198, 1.6], [4768, 6508, 1.4]];
 const BUSTENI: Reteta["busteni"] = [[1433, -6, 12, 6, 0.14], [5148, 5, 50, 5, 0.16], [5458, -3.6, 6, 7, 0.14], [5466, -4.2, 2, 6, 0.12], [5823, -3.2, 8, 7, 0.14], [6376, 3.2, 60, 4, 0.13]];
 const RADACINI: Reteta["radacini"] = [[6243, 6373, 24], [6383, 6538, 26]];
 
@@ -145,7 +145,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Saint-Gervais", verb: "Spre Saint-Gervais", bucata: "De la Col de Voza la Saint-Gervais", capat: "Ai ajuns la Saint-Gervais", rest: "Aici se termină secțiunea 3." },
     { nume: "Spre Col de Voza", verb: "Spre Col de Voza", bucata: "De la Saint-Gervais la Col de Voza", capat: "Ai ajuns la Col de Voza", rest: "Aici începe secțiunea 3." },
   ],
-  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 8324, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 1200, pamantNegru: [-480, -950], pamantTon: [0.84, 1.01, 1.2],
+  video: "https://youtu.be/Je8HgdFJs-k", autor: "Trail With Ben", lungime: 8324, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, jnepeni: 1200, ziduriInLung: true, pamantNegru: [-480, -950], pamantTon: [0.84, 1.01, 1.2],
   lumina: { piatra: 0.95, straturi: 0.6, pietris: 0.62, privireHau: 0, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, caseAltfel: CASE, casePuse: CASE_PUSE,
   felinare: [[6598, 7378, 60, -3], [7718, 7888, 24, -4.6], [7903, 8123, 28, 4.4], [8163, 8293, 24, -4.6]],
