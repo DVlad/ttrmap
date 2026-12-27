@@ -103,7 +103,7 @@ export function colturi(g: THREE.Group) {
       const k = `${i},${j}`; if (vazut.has(k)) continue; vazut.add(k);
       const v = albulDinPoza((i + 0.5) * CEL, (j + 0.5) * CEL); if (v < 0.08) continue;
       for (let c = Math.floor(v * 5 + rnd()); c > 0; c--) {
-        const x = (i + rnd()) * CEL, z = (j + rnd()) * CEL, r = 0.3 + 1.5 * rnd() ** 2.2 * (0.5 + v), a = aproape(x, z); if (a && a.d < 1.4 + r * 1.2) continue;
+        const x = (i + rnd()) * CEL, z = (j + rnd()) * CEL, r = (0.3 + 1.5 * rnd() ** 2.2 * (0.5 + v)) * (reteta.lespezi ?? 1), a = aproape(x, z); if (a && a.d < 1.4 + r * 1.2) continue;
         const l = loc(x, z), t = `${Math.floor(x / 80)},${Math.floor(z / 80)}`, m = new THREE.Matrix4().compose(P.set(x, l.y + r * 0.1, z), Q.setFromEuler(E.set((rnd() - 0.5) * 0.6, rnd() * 6.28, (rnd() - 0.5) * 0.6)), S.set(r * (1 + 0.8 * rnd()), r * (0.6 + 0.5 * rnd()), r * (0.8 + 0.5 * rnd())));
         if (reteta.creste && (peCreasta(x, z) || albul(x, z) < 0.5 * albulDinPoza(x, z))) continue; // creasta își are stâncile ei
         bucati.get(t)?.push(m) ?? bucati.set(t, [m]);
