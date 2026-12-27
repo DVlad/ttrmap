@@ -36,7 +36,7 @@ export const ultimulStart = (p: Plimbare) => p.lungime - 10;
 export const numeleDe = (p: Plimbare, m: number) => p.locuri.filter((x) => m >= x.s - 6).at(-1)?.nume ?? "";
 export const ePericulos = (p: Plimbare, m: number) => p.periculoase.some(([a, b]) => m >= a && m <= b);
 /** Bara glisorului: aceleași culori ca pe hartă. */
-export const culorile = (p: Plimbare) => { const max = ultimulStart(p), la = (m: number) => `${Math.min(100, (m / max) * 100).toFixed(1)}%`; return !p.periculoase.length ? "#ec6a50" : `linear-gradient(90deg, ${p.periculoase.map(([a, b]) => `#ec6a50 ${la(a)}, #ffc53d ${la(a)} ${la(b)}, #ec6a50 ${la(b)}`).join(", ")})`; };
+export const culorile = (p: Plimbare) => { const max = ultimulStart(p), la = (m: number) => `${Math.min(100, (m / max) * 100).toFixed(1)}%`; return !p.periculoase.length ? "linear-gradient(#ec6a50, #ec6a50)" : `linear-gradient(90deg, ${p.periculoase.map(([a, b]) => `#ec6a50 ${la(a)}, #ffc53d ${la(a)} ${la(b)}, #ec6a50 ${la(b)}`).join(", ")})`; };
 
 /** Semnul de start: îl tragi pe hartă și alunecă pe traseu. */
 export function semnStart(h: Harta, p: Plimbare, schimba: (m: number) => void) {
@@ -52,8 +52,9 @@ export const metriPericulosi = (p: Plimbare) => p.periculoase.reduce((s, [a, b])
 /** Plimbările de pe un traseu: cele care merg pe el aproape tot timpul, nu doar îl taie. */
 export function pePotecaAsta(l: readonly Punct[]): Plimbare[] {
   return plimbari().filter((p) => {
-    const probe = p.linie.filter((_, i) => i % 12 === 6);
-    return probe.filter(([lon, lat]) => l.some((a, i) => { const b = l[i + 1]; return !!b && peSegment(lon, lat, a, b).d < 35; })).length >= probe.length * 0.8;
+    // Cele mai multe plimbări sunt în altă parte: după a cincea parte de probe picate, restul nu se mai caută.
+    const probe = p.linie.filter((_, i) => i % 12 === 6); let pot = probe.length * 0.2;
+    return probe.every(([lon, lat]) => l.some((a, i) => { const b = l[i + 1]; return !!b && peSegment(lon, lat, a, b).d < 35; }) || --pot >= 0);
   });
 }
 
@@ -65,9 +66,9 @@ export function arataPlimbari(h: Harta, deschide: (p: Plimbare) => void) {
   const linie = (id: string, c: [number, number][], rau: boolean): GeoJSON.Feature => ({ type: "Feature", properties: { id, rau }, geometry: { type: "LineString", coordinates: c } });
   h.addSource("plimbari", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   const rotund = { "line-join": "round", "line-cap": "round" } as const;
-  const lat = (plus: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 12, 9 + plus, 16, 19 + plus];
-  h.addLayer({ id: "plimbari-contur", type: "line", source: "plimbari", minzoom: 12, layout: rotund, paint: { "line-color": "#14171c", "line-width": lat(3) } }, "marcaje");
-  h.addLayer({ id: "plimbari", type: "line", source: "plimbari", minzoom: 12, layout: rotund, paint: { "line-color": ["case", ["get", "rau"], "#ffc53d", "#ec6a50"], "line-width": lat(0) } }, "marcaje");
+  const lat = (plus: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 10, 6 + plus, 12, 9 + plus, 16, 19 + plus];
+  h.addLayer({ id: "plimbari-contur", type: "line", source: "plimbari", minzoom: 10, layout: rotund, paint: { "line-color": "#14171c", "line-width": lat(3) } }, "marcaje");
+  h.addLayer({ id: "plimbari", type: "line", source: "plimbari", minzoom: 10, layout: rotund, paint: { "line-color": ["case", ["get", "rau"], "#ffc53d", "#ec6a50"], "line-width": lat(0) } }, "marcaje");
   let semne: Marker[] = [], desenat = "";
   const vad = () => { for (const s of semne) s.getElement().style.display = h.getZoom() < 10 ? "none" : ""; };
   h.on("zoom", vad);

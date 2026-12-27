@@ -112,7 +112,7 @@ async function porneste() {
     if (z) return m >= z[1] ? "Zonă periculoasă până aici" : `Zonă periculoasă, încă ${z[1] - m > 10 ? Math.ceil((z[1] - m) / 10) * 10 : z[1] - m} m`;
     if (u && u[0] - m <= 60) return `Zonă periculoasă peste ${Math.max(5, Math.round((u[0] - m) / 10) * 10)} m`;
     if (u) return `Zonă periculoasă peste ${metriRo(Math.round((u[0] - m) / 10) * 10)}`;
-    return `${PERICULOASE.length} zone periculoase, ${metriRo(totRisc)} din ${metriRo(LUNGIME)}`;
+    return `${PERICULOASE.length === 1 ? "O zonă periculoasă" : `${PERICULOASE.length} zone periculoase`}, ${metriRo(totRisc)} din ${metriRo(LUNGIME)}`;
   };
   let scris = "";
   function scrie() {

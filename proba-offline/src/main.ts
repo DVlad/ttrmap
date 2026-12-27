@@ -108,6 +108,7 @@ function foaie(html: string, plin = false, flota = false) {
 }
 /** Ce se vede în jurul foii: butoanele de pe hartă, data zăpezii și meniul. */
 function potriveste() {
+  document.documentElement.classList.toggle("pune-punct", asteaptaPunct());
   const plin = jos.classList.contains("plin"), f = peste || descarc ? null : fila();
   $("#lateral").hidden = plin && !pc(); $("#z-data").hidden = !zapada || $("#lateral").hidden || !cuZapada(); $("#mesaj").classList.toggle("peste-meniu", plin && !!f);
   if (pc()) { meniu.hidden = !h || descarc || mod === "nav" || mod === "gata"; meniu.innerHTML = meniul(FILE_LATE, filaLata()); return; }
@@ -1332,7 +1333,7 @@ let strat3d: ReturnType<typeof arataPlimbari> | null = null, aleasa3d = "";
 function arata3d(aleasa = "") { aleasa3d = aleasa; strat3d?.arata(laIndemana3d, aleasa); }
 const dinOchi = (p: Plimbare) => `Făcută după un video și după relief. ${p.periculoase.length ? "Adâncimile" : "Stâncile"} sunt puse din ochi: nu e pentru orientare pe munte.`;
 function vedePlimbarea(p: Plimbare, de?: number) {
-  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z} zone periculoase, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
+  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z === 1 ? "O zonă periculoasă" : `${z} zone periculoase`}, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
   start3d?.scoate(); start3d = null;
   if (!laIndemana3d(p)) {
     deschide({ pas: "punct" }, `${titlu}<p>Mergi pe potecă la firul ierbii și vezi dinainte ${z ? "locurile expuse" : "cum arată drumul"}. După descărcare merge și fără semnal, iar din Descărcate îl ștergi oricând.</p>
@@ -2179,10 +2180,11 @@ document.addEventListener("pointerout", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f="veziMarcat"]');
   if (b && e.pointerType === "mouse" && !b.contains(e.relatedTarget as Node | null) && rasfoim()) deseneaza(h, "traseu", []);
 });
+/** Harta așteaptă un punct: o apăsare îl pune acolo, orice s-ar afla sub ea. */
+const asteaptaPunct = () => (peste ? peste.pas === "loc" || peste.pas === "adunare" : mod === "editor" || (mod === "ruta" && (!!D.alege || !D.de || !D.la)));
 /** Săgeata mausului spune dacă apăsarea pune un punct sau deschide un loc. */
 function cursorul(x: number, y: number) {
-  const pune = peste ? peste.pas === "loc" || peste.pas === "adunare" : mod === "editor" || (mod === "ruta" && (!!D.alege || !D.de || !D.la));
-  h.getCanvas().style.cursor = pune ? "crosshair" : !ocupat() && h.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ["puncte", "izvoare", "plimbari", ...(rasfoim() && h.getZoom() >= 11 ? ["marcaje"] : [])] }).length ? "pointer" : "";
+  h.getCanvas().style.cursor = asteaptaPunct() ? "crosshair" : !ocupat() && h.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ["puncte", "izvoare", "plimbari", ...(rasfoim() && h.getZoom() >= 11 ? ["marcaje"] : [])] }).length ? "pointer" : "";
 }
 laSchimbare(() => {
   inchideMeniul(); if (!h) return;

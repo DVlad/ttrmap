@@ -180,8 +180,8 @@ const ARBORI: Reteta["arbori"] = [
 const omuPestera: Reteta = {
   id: "omu-pestera", nume: "Vârful Omu – Telecabina Peștera", descriere: "Peste Bucura Dumbravă, Găvanele și Vârful Doamnele, apoi pe Culmea Doamnele, pe punct roșu, și peste punte la telecabină",
   sensuri: [
-    { nume: "La coborâre", verb: "Coboară", bucata: "De la Vârful Omu la Telecabina Peștera", capat: "Ai ajuns la telecabină", rest: "Ești la Telecabina Peștera." },
-    { nume: "La urcare", verb: "Urcă", bucata: "De la Telecabina Peștera la Vârful Omu", capat: "Ai ajuns la Omu", rest: "Ești la cabana de la Vârful Omu." },
+    { nume: "Coborâre", verb: "Coboară", bucata: "De la Vârful Omu la Telecabina Peștera", capat: "Ai ajuns la telecabină", rest: "Ești la Telecabina Peștera." },
+    { nume: "Urcare", verb: "Urcă", bucata: "De la Telecabina Peștera la Vârful Omu", capat: "Ai ajuns la Omu", rest: "Ești la cabana de la Vârful Omu." },
   ],
   video: "https://youtu.be/edH7Xf5qO2U", autor: "magia muntelui", lungime: 7100, privire: [-2.05, -1.95, 0.1], motor: 2,
   semn: { forma: "banda", culoare: "#c8202a" }, semne: [[2700, { forma: "punct", culoare: "#c8202a" }]],
