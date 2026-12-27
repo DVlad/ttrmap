@@ -1,5 +1,6 @@
 // UTMB, secțiunea 31: La Flégère – Chamonix. Metrii sunt de la La Flégère (s = 0). Secunda din film ↔ metrul vine din altitudinile scrise pe imagine și din repere (răscruci, ceainăria, centrala, pasarela, străzile).
 // Lateralul e în metri de la mijlocul potecii: + spre munte, − spre vale; de la 5765 încolo, prin oraș, + = la stânga mersului, − = la dreapta (`sus`).
+import { mutat } from "../mutat";
 import type { Reteta } from "../reteta";
 
 /** [secunda din film, metrul din potecă]; filmul nu trece pe primii 95 m (drum lateral până la punctul comun cu secțiunea 30) și se oprește la 7046, la linia de sosire */
@@ -92,7 +93,7 @@ const sectiunea: Reteta = {
     { nume: "Spre Chamonix", verb: "Spre Chamonix", bucata: "De la La Flégère la Chamonix", capat: "Ai ajuns la Chamonix", rest: "Aici se închide Tura Mont Blanc." },
     { nume: "Spre La Flégère", verb: "Spre La Flégère", bucata: "De la Chamonix la La Flégère", capat: "Ai ajuns la La Flégère", rest: "Aici începe secțiunea 31." },
   ],
-  video: "https://youtu.be/9klxOKLcuQw", autor: "Trail With Ben", lungime: 7100, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, inierbat: 0.1, zareDinPoza: 0.9, jnepeni: 130, apaLaptoasa: true, rauRupt: [6.8, 6.3, 6.6, 3.2, 6], foioase: -230, pamantNegru: [-146, -700], tufeVerzi: true, ziduriInLung: true,
+  video: "https://youtu.be/9klxOKLcuQw", autor: "Trail With Ben", lungime: 7012, /* după mutarea începutului */ privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, inierbat: 0.1, zareDinPoza: 0.9, jnepeni: 130, apaLaptoasa: true, rauRupt: [6.8, 6.3, 6.6, 3.2, 6], foioase: -230, pamantNegru: [-146, -700], tufeVerzi: true, ziduriInLung: true,
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.25 },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, curti: CURTI, linii: LINII, imprejmuiri: IMPREJMUIRI, punti: PUNTI, tufe: TUFE,
   felinare: [[6030, 6215, 45, -2.2], [6250, 6470, 36, 3], [6560, 6650, 30, 1.4], [6690, 6790, 40, 3.4], [6900, 6940, 20, -3], [7090, 7140, 40, 3.2]],
@@ -118,4 +119,5 @@ const sectiunea: Reteta = {
   busteni: [[892, 3, 10, 3, 0.18], [1596, 3, 70, 7, 0.14], [2360, 4, 60, 6, 0.13], [5570, 5, 55, 9, 0.12], [1480, -4, 20, 8, 0.15]],
   iarba: [[-40, 300, 0.6, 0.3, 0.1], [300, 850, 0.7, 0.3, 0.15], [850, 2980, 0.45, 0.03, 0.03], [2980, 3110, 1.2, 0.3, 0.3], [3110, 4490, 0.55, 0.08, 0.08], [4490, 5765, 0.9, 0.15, 0.25], [5765, 5870, 1, 0.1, 0.3], [5870, 6030, 0.7, 0.1, 0.1], [6030, 6240, 0.45, 0.05, 0], [6240, 6520, 0.35, 0, 0], [6520, 7200, 0.2, 0, 0]],
 };
-export default sectiunea;
+/** metrii de mai sus sunt numărați din capătul drumului lateral de la La Flégère; secțiunea începe după el, unde vine cea dinainte */
+export default mutat(sectiunea, 88);

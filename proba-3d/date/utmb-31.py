@@ -83,4 +83,6 @@ def cota(s,y):
     for a,b in((5996,6028),):i=(s>a)&(s<b);y[i]=np.interp(s[i],[a,b],np.interp([a,b],s,y))
     return y
 c.scrie=scrie
-if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("31",neted=5,cota=cota,rau=("L'Arve",6400))
+if globals().get('HARTA') or __name__=='__main__':
+    utmb.sectiune("31",neted=5,cota=cota,rau=("L'Arve",6400))
+    if not globals().get('HARTA'):utmb.fara_inceput('31',88) # drumul lateral de la La Flégère, pe care filmul nu trece

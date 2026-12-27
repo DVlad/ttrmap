@@ -84,6 +84,10 @@ def sectiune(nr,neted=9,cota=None,rau=None,**ce):
     lung=max(near[2],near[3]);k=1150/lung;ce.setdefault('piatra',piatra if y.max()>1900 else None);ce.setdefault('poza',(int(near[2]*k),int(near[3]*k)));ce.setdefault('golul',2050);ce.setdefault('far',(12000,241))
     c.scrie(f'utmb-{nr}',s0=40,X=X,Z=Z,y=y,rau=R,near=near,coroane=coroane,cx=0,case=case,**ce);return L
 
+def fara_inceput(nr,d):
+    """Scoate primii `d` metri din linia scrisă deja (d par); rețeta se mută la fel, cu `mutat` din src/mutat.ts."""
+    import base64;f=f'{AICI}/utmb-{nr}.json';o=json.load(open(f));n=(4 if o.get('lung') else 2)*3*(d//2);o['poteca']=base64.b64encode(base64.b64decode(o['poteca'])[n:]).decode();json.dump(o,open(f,'w'),separators=(',',':'))
+
 def schita(nr):
     """Prima rețetă: felul drumului din OpenStreetMap și potrivirea cu filmul. Ce se vede în film se pune apoi de mână."""
     parte,a,b,de,la=SECTIUNI[nr];L=b-a;A=[(t,m-a) for t,m in citeste(f'film-{parte}') if a-600<m<b+600];R=[(m-a,*q.split('|')) for m,q in citeste(f'osm-{parte}')['r'] if q!='?'];buc=[];dr=[];pun=[]

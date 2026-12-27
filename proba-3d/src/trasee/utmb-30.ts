@@ -55,7 +55,7 @@ const LOCURI: Reteta["locuri"] = [
   { s: 0, nume: "Col des Montets" }, { s: 20, nume: "Aleea prin rezervație" }, { s: la(15345), nume: "Parcarea de pietriș" }, { s: la(15428), nume: "Casa de piatră de la Tré-le-Champ" }, { s: la(15460), nume: "Peste șosea, în pădure" }, { s: la(15560), nume: "Stânca mare de lângă potecă" }, { s: la(15606), nume: "Căsuța de lemn de sub stâncă" }, { s: la(15706), nume: "Podeaua de scânduri" }, { s: la(15790), nume: "Treptele de lespezi" },
   { s: la(16090), nume: "Versantul cu tufe" }, { s: la(16268), nume: "Zidul din cotitură" }, { s: la(16508), nume: "Fereastra spre Aiguille Verte" }, { s: la(16712), nume: "Le Béchar" }, { s: la(16812), nume: "Valea de sub grohotiș" }, { s: la(16980), nume: "Serpentinele din molidiș" }, { s: la(17228), nume: "Pe lângă stânca uriașă" }, { s: la(17450), nume: "Punctul cel mai de jos" }, { s: la(17536), nume: "Grohotișul" },
   { s: la(17682), nume: "Puntea de pe perete" }, { s: la(17732), nume: "Banca de sub stâncă" }, { s: la(17890), nume: "Balconul din pădure" }, { s: la(18048), nume: "Podețul peste torent" }, { s: la(18128), nume: "Bolovanul rotund" }, { s: la(18310), nume: "Grohotișul cu tufe" }, { s: la(18428), nume: "Coasta alunecată" }, { s: la(18500), nume: "Răscrucea din pădure" }, { s: la(18872), nume: "Stâlpul de la cotitură" }, { s: la(19076), nume: "Poiana cu afini" },
-  { s: la(19244), nume: "Torentul secat" }, { s: la(19262), nume: "Pârtia" }, { s: la(19700), nume: "Pe sub telescaun" }, { s: la(19806), nume: "Cotitura de sub stâncă" }, { s: la(19890), nume: "Bifurcația de sub cabană" }, { s: 7305, nume: "La Flégère" },
+  { s: la(19244), nume: "Torentul secat" }, { s: la(19262), nume: "Pârtia" }, { s: la(19700), nume: "Pe sub telescaun" }, { s: la(19806), nume: "Cotitura de sub stâncă" }, { s: la(19890), nume: "Bifurcația de sub cabană" }, { s: 7232, nume: "La Flégère" },
 ];
 
 /** Stânca la zi: [secunda din film, la dreapta (+) sau la stânga (−) mersului, lungime, lățime, cât iese, „bloc” = o piatră, „plan” = față plecată pe spate; la „plan”, ultimul număr e cât de deschisă e] */
@@ -311,7 +311,7 @@ const sectiunea: Reteta = {
     { nume: "Spre La Flégère", verb: "Spre La Flégère", bucata: "De la Col des Montets la La Flégère", capat: "Ai ajuns la La Flégère", rest: "Aici se termină secțiunea 30." },
     { nume: "Spre Col des Montets", verb: "Spre Col des Montets", bucata: "De la La Flégère la Col des Montets", capat: "Ai ajuns la Col des Montets", rest: "Aici începe secțiunea 30." },
   ],
-  video: "https://youtu.be/9klxOKLcuQw", autor: "Trail With Ben", lungime: 7305, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
+  video: "https://youtu.be/9klxOKLcuQw", autor: "Trail With Ben", lungime: 7232, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
   gheata: 700, granit: [2200, 800, 135, 800], neaPoza: [650, 0.36, 1.3], zareDinPoza: 0.9, jnepeni: 130, larice: 0.5, foioase: 30, sist: true, lespezi: 0.5, inierbat: 0.6, ziduriInLung: true, tufeVerzi: true, vreme: { toamna: 0, nori: 0, senin: 1 },
   lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.85, privireHau: 0.8, ceata: 0.00005, deJos: 0x74804e }, pamantNegru: [-150, -560], pamantTon: [0.86, 0.9, 0.93],
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, sus: SUS,
