@@ -26,9 +26,9 @@ const BUCATI: Reteta["bucati"] = [
   { de: 526, lat: 1.3, pietris: 0.35, bolovani: 0.35, stanca: 0, mal: 0.4 }, // intră în pădure
   { de: 700, lat: 1.3, pietris: 0.7, bolovani: 0.12, stanca: 0, mal: 0.3 }, // potecă netedă, cu pietriș mărunt
   { de: 960, lat: 1.3, pietris: 0.65, bolovani: 0.35, stanca: 0, mal: 0.4 }, // cotitura mare
-  { de: 1030, lat: 1.1, pietris: 0.5, bolovani: 0.5, stanca: 0, mal: 0.4 },
-  { de: 1128, lat: 1.1, pietris: 0.45, bolovani: 0.4, stanca: 0, mal: 0.35 }, // serpentinele din pajiște
-  { de: 1196, lat: 0.8, pietris: 0.25, bolovani: 0.2, stanca: 0, mal: 0.3 },
+  { de: 1030, lat: 1.1, pietris: 0.7, bolovani: 0.5, stanca: 0, mal: 0.4 },
+  { de: 1128, lat: 1.1, pietris: 0.65, bolovani: 0.4, stanca: 0, mal: 0.35 }, // serpentinele din pajiște
+  { de: 1196, lat: 0.8, pietris: 0.6, bolovani: 0.2, stanca: 0, mal: 0.3 },
   { de: 1242, lat: 3.6, pietris: 0.8, bolovani: 0.08, stanca: 0, mal: 0 }, // drumul din Miage și podul cu parapete
   { de: 1336, lat: 3.2, pietris: 0.8, bolovani: 0.06, stanca: 0, mal: 0.05 },
   { de: 1600, lat: 2.4, pietris: 0.75, bolovani: 0.25, stanca: 0, mal: 0.1 }, // printre case
@@ -85,7 +85,7 @@ const TUFE: Reteta["tufe"] = ([
 ] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1); return [s, pe(s, intre(d0, d1)), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; })).filter(([, d, r]) => Math.abs(d) > 1.4 + r);
 
 const FETE: Reteta["fete"] = ([
-  [1930, 2130, -3.4, 3, "pamant", 0.4], [2130, 2330, -3, 3, "grohotis", 0.4], [2416, 2440, -2, 3, "grohotis", 0.4], [2545, 2690, -2.6, 2.4, "grohotis", 0.45], [2866, 2930, -2, 2, "grohotis", 0.4], [2930, 2962, -2, 2.4, "pamant", 0.7], [3340, 3500, -2.2, 2.2, "grohotis", 0.5], [3650, 3712, -2, 2, "grohotis", 0.3],
+  [1930, 2130, -3.4, 3, "pamant", 0.4], [2130, 2330, -3, 3, "grohotis", 0.4], [2416, 2440, -2, 3, "grohotis", 0.4], [2545, 2690, -2.6, 2.4, "grohotis", 0.45], [2866, 2930, -2, 2, "grohotis", 0.4], [2930, 2962, -1.4, 1.4, "pamant", 0.5], [3340, 3500, -2.2, 2.2, "grohotis", 0.5], [3650, 3712, -2, 2, "grohotis", 0.3],
 ] as const).map(([a, b, d0, d1, fel, tare]) => { const m = (a + b) / 2, [u, v] = [pe(m, d0), pe(m, d1)]; return [a, b, Math.min(u, v), Math.max(u, v), fel, tare]; });
 const lat2 = (s: number, a: number, b: number): [number, number] => { const [u, v] = [pe(s, a), pe(s, b)]; return [Math.min(u, v), Math.max(u, v)]; };
 
@@ -99,9 +99,9 @@ const sectiunea: Reteta = {
     { nume: "Spre Chalets du Truc", verb: "Spre Chalets du Truc", bucata: "De la Col de Tricot la Chalets du Truc", capat: "Ai ajuns la Chalets du Truc", rest: "Aici începe secțiunea 24." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 3724, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: 300, sist: true, lespezi: 0.5, inierbat: 0.7, rauRupt: [2.2, 3, 1.8], prundis: -300,
+  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, foioase: 170, sist: true, lespezi: 0.5, inierbat: 1.1, rauRupt: [2.2, 3, 1.8], prundis: -300,
   vreme: { toamna: 0, nori: 0, senin: 1 },
-  lumina: { piatra: 1.05, straturi: 0.6, pietris: 1.05, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e }, pamantTon: [0.86, 0.78, 0.68],
+  lumina: { piatra: 1.05, straturi: 0.6, pietris: 1.05, privireHau: 0.6, ceata: 0.00005, deJos: 0x6c844a }, pamantTon: [0.86, 0.78, 0.68], pamantGalben: [[225, 213], [125, -20], [-157, -205], [-252, -298]], galbenTon: [0.8, 0.82, 0.86],
   ancore: ANCORE, bucati: BUCATI, drumuri: [], locuri: LOCURI, sus: SUS,
   punti: [[1249, 1262, 4.2, 0, "piatra"], [1423, 1437, 3.6, 0, "lemn"], [1537, 1549, 4, 0, "piatra"]],
   curti: [[-12, 22, ...lat2(8, 0, 7), "pietris"], [1268, 1316, ...lat2(1300, -8, -1.4), "pietris"], [1556, 1584, ...lat2(1570, 0, 6), "pietris"]],
@@ -113,12 +113,12 @@ const sectiunea: Reteta = {
   caseAltfel: [
     [2, { etaje: 1, pereti: "lemn", acoperis: "tabla" }], [3, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [4, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [5, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [6, { etaje: 1, pereti: "lemn", acoperis: "maro" }],
     [9, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [10, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [11, { etaje: 1, pereti: "hambar", acoperis: "ardezie" }], [14, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [15, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [16, { etaje: 1, pereti: "piatra", acoperis: "maro" }],
-    [17, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [18, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [21, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [13, { etaje: 1, pereti: "lemn", acoperis: "ardezie" }],
+    [17, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], [18, { etaje: 1, pereti: "piatra", acoperis: "maro" }], [21, { etaje: 1, pereti: "hambar", acoperis: "maro" }], [13, { etaje: 1, pereti: "lemn", acoperis: "ardezie" }],
   ],
   lanturi: [], periculoase: PERICULOASE, hauri: [], stanci: STANCI, aflorimente: AFLORIMENTE, tufe: TUFE, tufeVerzi: true, marcaje: [],
   stalpi: [[336, pe(336, -2), [["Chalets de Miage", "", 0], ["Chalets du Truc", "", 3.14]]], [1390, pe(1390, -3), [["Chalets de Miage", "", 0]]], [1750, pe(1750, 2.4), [["Col de Tricot", "", -1.2], ["Chalets de Miage", "", 3.14]]], [3722, pe(3722, -2.4), [["Bellevue", "", 0], ["Chalets de Miage", "", 3.14]]]],
   pereti: [], arbori: [], codru: [], scari: [], cioturi: [], radacini: [[536, 556, 6], [664, 690, 8]], busteni: [[140, 0, 62, 3, 0.09]], fiare: [],
-  plante: [[540, 700, "brusture", 1.2, 1.6, 5], [540, 700, "feriga", 1, 1.4, 6], [1336, 1420, "stevie", 1, -6, 6], [1440, 1536, "stevie", 1, -6, -2.4], [1600, 1650, "brusture", 1.6, -7, -2], [1640, 1700, "stevie", 0.8, -7, -2], [2230, 2420, "brusture", 0.8, 1.6, 7]],
+  plante: [[540, 700, "brusture", 1.2, 1.6, 5], [540, 700, "feriga", 1, 1.4, 6], [1600, 1650, "brusture", 1.6, -7, -2], [2230, 2420, "brusture", 0.8, 1.6, 7]],
   fete: FETE,
   iarba: [[-45, 60, 0.45, 0.2, 0.1], [60, 440, 0.45, 0.35, 0.1], [440, 700, 0.9, 0.4, 0.3], [700, 1000, 0.8, 0.4, 0.2], [1000, 1250, 0.45, 0.35, 0.1], [1250, 1540, 0.8, 0.45, 0.8], [1540, 1610, 0.4, 0.2, 0.1], [1610, 1760, 0.7, 0.5, 0.5], [1760, 2130, 0.55, 0.65, 0.25], [2130, 2560, 0.65, 0.6, 0.2], [2560, 3000, 0.6, 0.9, 0.12], [3000, 3340, 0.6, 0.9, 0.08], [3340, 3700, 0.5, 0.5, 0], [3700, 3800, 0.4, 0.45, 0]],
 };

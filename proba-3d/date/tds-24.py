@@ -57,7 +57,7 @@ _scrie,_sat=c.scrie,c.sat
 def verde(*a):
     """Poza e din august, cu pășunile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
     p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
-    return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
+    return np.stack([r*(1-.22*k)+2*k,g*(1+.2*k)+7*k,b*(1-.12*k)],-1).clip(0,255).astype('u1')
 def scrie(nume,**k):
     X,Z=k['X'],k['Z'];r=[]
     for a,jos in zip(APE,(.4,.5,.4)):
