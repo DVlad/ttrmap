@@ -51,6 +51,8 @@ def scrie(nume,**k):
     s=np.arange(len(k['X']))*2.-40;i=np.hypot(x-np.interp(5370,s,k['X']),z-np.interp(5370,s,k['Z']))<130;x,z=x[i],z[i]
     if c.H(x[:1],z[:1])[0]<c.H(x[-1:],z[-1:])[0]:x,z=x[::-1],z[::-1]
     y=c.iso(c.gaussian_filter1d(c.H(x,z,1),1.5))-.35;print('  torentul',len(x),y[[0,-1]]);k['rau']=tuple(np.concatenate([a,b]) for a,b in zip((x,z,y),k['rau']))
+    pt=k.get('piatra')
+    if pt:k['piatra']=lambda x,z:pt(x,z)*(kt.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x))>70) # lângă drum e pietriș, nu stâncă la zi
     c.sat=verde;_scrie(nume,**k);c.sat,c.C=_sat,C
 c.scrie=scrie
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-22",neted=6,rau=("Le Bon Nant",5806))

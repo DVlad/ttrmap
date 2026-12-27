@@ -72,7 +72,7 @@ const TUFE: Reteta["tufe"] = ([
   [40, 330, -2.8, -13, 150, 0.4, 1, 0.55], [150, 330, 2.6, 7, 40, 0.4, 0.8, 0.5], [340, 480, 2.8, 12, 60, 0.4, 0.9, 0.5], [560, 660, 3, 14, 90, 0.4, 1, 0.6], [670, 1000, -3, -13, 130, 0.4, 0.9, 0.5], [1010, 1100, 2.8, 7, 24, 0.4, 0.9, 0.5],
   [1130, 1262, 3, 12, 100, 0.4, 1.1, 0.6], [1236, 1268, 3.6, 8, 14, 1, 1.9, 1], [1240, 1262, -9, -4, 6, 0.8, 1.4, 1], [1300, 1480, -3.6, -14, 110, 0.5, 1.4, 0.7], [1480, 1960, -3.8, -15, 220, 0.5, 1.2, 0.6], [1560, 1640, 3.6, 7, 26, 0.6, 1.3, 0.8], [1940, 1990, -4, -9, 20, 0.7, 1.4, 0.8],
   [2560, 2760, -2.6, -12, 40, 0.4, 0.9, 0.7], [2985, 3110, -2, -8, 80, 0.8, 1.9, 1], [3040, 3115, 1.8, 6, 34, 0.7, 1.6, 1], [3190, 3260, 1.4, 6, 16, 0.6, 1.3, 0.8], [3380, 3425, 1.6, 5, 12, 0.8, 1.7, 1], [3500, 3560, 3, 8, 14, 0.7, 1.6, 0.9],
-  [3712, 3930, 1.6, 7, 70, 0.4, 1.1, 0.8], [3712, 3930, -1.6, -7, 70, 0.4, 1.1, 0.7], [3930, 4200, 1.6, 6, 80, 0.5, 1.3, 0.9], [4215, 4425, -1.8, -6, 40, 0.5, 1.2, 0.8], [4745, 4790, -1.6, -6, 18, 0.5, 1.2, 0.9], [5386, 5470, -1.9, -6, 34, 0.4, 1.1, 0.8], [5475, 5640, 3.2, 9, 60, 0.5, 1.4, 0.9], [5560, 5640, -2.8, -7, 30, 0.5, 1.2, 0.9],
+  [3712, 3930, 1.6, 7, 70, 0.4, 1.1, 0.8], [3712, 3930, -1.6, -7, 70, 0.4, 1.1, 0.7], [3930, 4200, 1.6, 6, 80, 0.5, 1.3, 0.9], [4215, 4425, -1.8, -6, 40, 0.5, 1.2, 0.8], [4745, 4790, -1.6, -6, 18, 0.5, 1.2, 0.9], [5374, 5388, 6, 14, 26, 1, 1.9, 1], [5380, 5392, -7, -3, 10, 0.8, 1.5, 1], [5386, 5470, -1.9, -6, 34, 0.4, 1.1, 0.8], [5475, 5640, 3.2, 9, 60, 0.5, 1.4, 0.9], [5560, 5640, -2.8, -7, 30, 0.5, 1.2, 0.9],
 ] as const).flatMap(([a, b, d0, d1, n, r0, r1, h]) => Array.from({ length: n }, (): [number, number, number, number] => { const s = Math.round(intre(a, b)), r = intre(r0, r1); return [s, pe(s, Math.sign(d0) * Math.max(Math.abs(d0) + r * 0.6, Math.abs(intre(d0, d1)))), +r.toFixed(2), +(r * h * intre(0.8, 1.2)).toFixed(2)]; }));
 /** tufele rotunde, tunse, din fața bisericii */
 const RONDE: NonNullable<Reteta["tufe"]> = [[5842, -4.4, 1.1, 2], [5847, -5.2, 1, 1.6], [5838, -9, 1.5, 2.8]].map(([s, d, r, h]) => [s!, pe(s!, d!), r!, h!]);
@@ -92,9 +92,9 @@ const sectiunea: Reteta = {
     { nume: "Spre Tête de Roselette", verb: "Spre Tête de Roselette", bucata: "De la Notre-Dame de la Gorge la Tête de Roselette", capat: "Ai ajuns la Tête de Roselette", rest: "Aici începe secțiunea 22." },
   ],
   video: "https://youtu.be/aAD7zj-hG1s", autor: "Trail With Ben", lungime: 5870, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" },
-  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.1, inierbat: 0.6, foioase: -290, rauRupt: [1.3, 3.4],
+  gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, coroane: 0.1, inierbat: 0.6, foioase: -190, rauRupt: [1.3, 3.4],
   vreme: { toamna: 0, nori: 0, senin: 1 },
-  lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.3 }, pamantTon: [0.78, 0.72, 0.64],
+  lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e, padure: 1.3 }, pamantTon: [0.74, 0.76, 0.78], pamantNegru: [-215, -640], larice: 0.03,
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI, sus: SUS,
   lacuri: [[-928, 250, 38, 30]],
   telescaune: [
@@ -112,18 +112,18 @@ const sectiunea: Reteta = {
     [10, { etaje: 2, pereti: "piatra", acoperis: "tabla" }], [7, { etaje: 1, pereti: "lemn", acoperis: "tabla" }], [13, { etaje: 1, pereti: "lemn", acoperis: "maro" }], [22, { etaje: 1, pereti: "lemn", acoperis: "tabla" }],
     [6, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [11, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [18, { etaje: 1, pereti: "hambar", acoperis: "tabla" }], [23, { fel: -1 }],
     // biserica, la fel ca în utmb-06, casele din spatele ei și șura de lângă drum
-    [2, { pereti: "crem", acoperis: "ardezie" }], [3, { etaje: 2 }], [5, { etaje: 2 }], [17, { etaje: 1, pereti: "lemn", acoperis: "maro" }],
+    [2, { fel: 4, pereti: "crem", acoperis: "ardezie" }], [3, { etaje: 2 }], [5, { etaje: 2 }], [17, { etaje: 1, pereti: "lemn", acoperis: "maro" }],
   ],
   oratorii: [[5826, pe(5826, -10.2)], [5852, pe(5852, 8.6)]],
   lanturi: [], periculoase: [], hauri: [], stanci: STANCI, marcaje: [],
   // stânca de lângă drum (23384)
-  aflorimente: [[1632, pe(1632, -5.6), 15, 4, 4.6, "plan", 0.75], [1647, pe(1647, -6), 9, 3, 2.6, "plan", 0.75]],
+  aflorimente: [[1632, pe(1632, -4), 15, 4, 4.6, "plan", 0.75], [1647, pe(1647, -4.2), 9, 3, 2.6, "plan", 0.75]],
   stalpi: [[2168, pe(2168, -3.6), [["Notre-Dame de la Gorge", "", 0]]], [3112, pe(3112, 1.8), [["Notre-Dame de la Gorge", "", 0]]], [3424, pe(3424, 1.8), [["Notre-Dame de la Gorge", "", 0]]], [3698, pe(3698, 2.6), [["Notre-Dame de la Gorge", "", 0]]], [5388, pe(5388, -1.9), [["Notre-Dame de la Gorge", "", 0], ["Tête de Roselette", "", 3.14]]]],
   tufe: [...TUFE, ...RONDE], tufeVerzi: true,
-  pereti: [], arbori: PUSI, codru: [], fiare: [], scari: [], cioturi: [[3800, pe(3800, 2), 0.25, 0.4], [4530, pe(4530, -2.2), 0.3, 0.5], [5190, pe(5190, 2.2), 0.25, 0.4]],
+  pereti: [], arbori: PUSI, codru: [[3730, 3920, 1.5], [4215, 4400, 2], [4495, 4835, 3.5], [4930, 5104, 3], [5176, 5346, 3], [5390, 5465, 2.5], [5478, 5630, 1.5]], fiare: [], scari: [], cioturi: [[3800, pe(3800, 2), 0.25, 0.4], [4530, pe(4530, -2.2), 0.3, 0.5], [5190, pe(5190, 2.2), 0.25, 0.4]],
   radacini: [[3712, 3930, 40], [4215, 4400, 24], [4490, 4840, 60], [4925, 5108, 40], [5172, 5350, 34], [5388, 5440, 14]],
-  busteni: ([[3745, -3, 40, 5, 0.12], [4366, 3, 70, 5, 0.1], [4640, -3, 30, 7, 0.13], [4812, 3.4, 80, 6, 0.1], [5092, 3, 20, 7, 0.13], [5150, 3.6, 75, 8, 0.16], [5156, 5, 40, 6, 0.1], [5207, -1.5, 5, 6, 0.13], [5214, -2, 8, 5, 0.12], [5262, 2.4, 60, 5, 0.12]] as const).map(([s, d, u, l, r]) => [s, pe(s, d), u, l, r]),
-  fete: [...fata(1612, 1652, -9, -2.8, "grohotis", 0.6), ...fata(5108, 5168, 0.8, 24, "grohotis", 1), ...fata(5352, 5384, -30, 30, "grohotis", 1), ...fata(20, 330, -4, -1.8, "pamant", 0.55), ...fata(1140, 1262, 1.8, 3.4, "pamant", 0.5), ...fata(5470, 5640, -8, 8, "iarba", 0.8), ...fata(5640, 5690, 4, 12, "grohotis", 0.7), ...fata(3930, 4215, -10, 10, "iarba", 0.7)],
+  busteni: ([[3745, -3, 40, 5, 0.12], [4366, 3, 70, 5, 0.1], [4640, -3, 30, 7, 0.13], [4812, 3.4, 80, 6, 0.1], [5092, 3, 20, 7, 0.13], [5214, -2, 8, 5, 0.12], [5262, 2.4, 60, 5, 0.12]] as const).map(([s, d, u, l, r]) => [s, pe(s, d), u, l, r]),
+  fete: [...fata(5108, 5168, 0.8, 24, "grohotis", 1), ...fata(5356, 5379, -30, 8, "grohotis", 1), ...fata(3712, 3925, -1.6, 1.6, "pamant", 0.5), ...fata(4490, 4838, -2.4, 2.4, "pamant", 0.6), ...fata(4928, 5105, -2.4, 2.4, "pamant", 0.6), ...fata(5174, 5350, -2, 2, "pamant", 0.5), ...fata(20, 330, -4, -1.8, "pamant", 0.55), ...fata(1140, 1262, 1.8, 3.4, "pamant", 0.5), ...fata(5470, 5640, -8, 8, "iarba", 0.8), ...fata(5640, 5690, 4, 12, "grohotis", 0.7), ...fata(3930, 4215, -10, 10, "iarba", 0.7)],
   plante: [
     ...planta(3125, 3225, "stevie", 3, -7, -0.7), ...planta(3125, 3225, "zburatoare", 1.2, -7, -0.8), ...planta(3275, 3425, "stevie", 1.2, -5, 5), ...planta(3040, 3125, "zburatoare", 0.8, 1.6, 5), ...planta(3690, 3715, "brusture", 1.5, 1.5, 7),
     ...planta(3930, 4215, "brusture", 4, -5, -0.8), ...planta(3930, 4215, "feriga", 1.6, 0.8, 6), ...planta(4110, 4260, "feriga", 3, 0.8, 6), ...planta(4215, 4425, "brusture", 1.4, -5, 5), ...planta(4540, 4650, "feriga", 2.2, 0.8, 5), ...planta(4745, 4830, "brusture", 1.5, -5, 5), ...planta(5260, 5350, "feriga", 1.6, -5, 5), ...planta(5386, 5470, "brusture", 1.6, -6, 6), ...planta(5470, 5640, "brusture", 2.6, -7, 7),
