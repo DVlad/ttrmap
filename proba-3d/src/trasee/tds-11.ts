@@ -76,7 +76,7 @@ const BUCATI: Reteta["bucati"] = [
   { de: 6163, lat: 0.6, pietris: 0.7, bolovani: 0.6, stanca: 0.6, mal: 0.2 }, // coborârea stâncoasă
 ];
 /** îmbrăcămintea drumului: [de la, până la, lățime, felul] */
-const DRUMURI: Reteta["drumuri"] = [];
+const DRUMURI: Reteta["drumuri"] = [[3951, 3963, 0.7, "pavaj"]]; // coronamentul zidului de piatră al lacului
 // poduri pe hartă: 3940–3960  
 const LOCURI: Reteta["locuri"] = [
   { s: 0, nume: "Fort de la Platte" }, { s: 110, nume: "Drumul de la fort" }, { s: 390, nume: "Colții de șist" }, { s: 445, nume: "Pe spinarea înierbată" }, { s: 808, nume: "Drumul de șist" }, { s: 1020, nume: "Cotul lat" }, { s: 1085, nume: "Printre lespezi" }, { s: 1770, nume: "Pajiștea cu două făgașe" }, { s: 1935, nume: "Stâncile albe" }, { s: 2470, nume: "Ruisseau des Vieilles" }, { s: 2715, nume: "Bălțile" }, { s: 2950, nume: "Ravena cu pietre" }, { s: 3100, nume: "Lespedea" }, { s: 3240, nume: "Col de Forclaz" }, { s: 3390, nume: "Ruisseau de Forclaz" }, { s: 3660, nume: "Pajiștea cu indicator" }, { s: 3850, nume: "Lac Esola" }, { s: 3951, nume: "Zidul lacului" }, { s: 4100, nume: "Pe sub stâncă" }, { s: 4275, nume: "Cotiturile spre pârâu" }, { s: 4560, nume: "Le Charbonnet" }, { s: 4690, nume: "Urcușul din fundul văii" }, { s: 5075, nume: "Blocurile de lângă zăpadă" }, { s: 5165, nume: "Piatra în picioare" }, { s: 5283, nume: "Traversarea grohotișului" }, { s: 5352, nume: "Jgheabul negru" }, { s: 5375, nume: "Pe sub pereții de șist" }, { s: 5495, nume: "Pajiștile de sub șa" }, { s: 5930, nume: "Muchia de șist" }, { s: 6110, nume: "Pajiștea cu flori galbene" }, { s: 6158, nume: "Passeur de Pralognan" },
@@ -96,9 +96,9 @@ const AFLORIMENTE: Reteta["aflorimente"] = ([
   [3074, 6, 6, 3.4, 2.4, "strate"], [3104, 3.4, 8, 3, 0.8, "strate"], [3116, -4, 9, 3.6, 0.7, "strate"], [3170, 5, 9, 3, 1.4, "strate"], [3345, -6, 9, 3.4, 1, "strate"], [3392, -12, 18, 7, 3, "strate"], [3622, -5, 5, 2.4, 1.3, "strate"],
   [4108, -4.2, 9, 3.4, 3.2, "strate"], [4122, -4.6, 9, 3.6, 3.8, "strate"], [4146, 4, 8, 3, 2.2, "strate"], [4160, 3.6, 7, 2.6, 1.6, "strate"], [5040, -7, 5, 3, 1.1, "strate"], [5167, 2, 1.3, 0.7, 1.5, "bloc"], [5212, 3.4, 6, 2.4, 1.6, "strate"],
   // jgheabul negru, ud: peretele de la stânga și de peste el
-  [5356, 3.6, 12, 4, 5, "plan", 0.4], [5364, 3.4, 9, 3.4, 4, "plan", 0.42],
+  [5358, 4.2, 13, 4.5, 7.5, "plan", 0.4],
   // pereții de șist drepți, chiar de lângă potecă
-  [5384, 2.8, 9, 2.4, 2.2, "plan", 0.9], [5394, 2.4, 10, 2.4, 2.8, "plan", 0.95], [5406, 2.6, 9, 2.4, 2.4, "plan", 0.85], [5420, 2.8, 9, 2.4, 1.8, "strate"], [5436, 2.6, 9, 2.4, 2.4, "plan", 0.95], [5447, 2, 12, 3, 4.2, "plan", 1.05], [5458, 2.2, 11, 3, 3.8, "plan", 1], [5470, 2.2, 11, 2.8, 3.4, "plan", 0.95], [5481, 2.4, 9, 2.6, 2.8, "plan", 0.95],
+  [5384, 2, 6, 3, 3, "plan", 0.9], [5391, 1.8, 7, 3, 3.6, "plan", 0.95], [5400, 1.9, 7, 3, 3.2, "plan", 0.85], [5408, 2, 6, 3, 2.8, "plan", 0.9], [5434, 2, 6, 3, 3, "plan", 0.95], [5444, 1.8, 7, 3.2, 4, "plan", 1.05], [5452, 1.8, 7, 3.2, 4.2, "plan", 1], [5460, 1.8, 7, 3.2, 4, "plan", 1], [5468, 1.9, 7, 3, 3.6, "plan", 0.95], [5477, 2, 7, 3, 3.2, "plan", 0.95], [5485, 2.2, 5, 2.6, 2.4, "plan", 0.95],
   [5508, 4, 6, 2.6, 0.9, "strate"], [5736, 6, 7, 3, 0.5, "strate"], [5792, -2.6, 4, 1, 1.3, "strate"], [5890, 3.6, 8, 3, 1.8, "strate"], [5936, -2.4, 9, 1.6, 0.9, "strate"], [5984, 5, 5, 1.6, 1.5, "strate"], [5996, 4.6, 4, 1.4, 1.2, "strate"], [6100, 1.8, 6, 1.2, 0.7, "strate"], [6134, -4, 5, 2.4, 0.8, "strate"],
   // colții din șa
   [6156, -5, 5, 2.6, 1.8, "strate"], [6166, -3.4, 6, 2.4, 2.6, "strate"], [6166, 4, 5, 2.4, 1.4, "strate"],
@@ -109,7 +109,7 @@ const TUFE: Reteta["tufe"] = ([[3850, 3950, -12, -2.5, 40, 0.4, 0.9, 0.5], [3985
 const FETE: Reteta["fete"] = ([
   [386, 440, -4, 9, "grohotis", 0.6], [444, 540, 1.2, 4.6, "grohotis", 0.7], [484, 560, -4, -1.2, "grohotis", 0.4], [635, 675, -7, 2, "pamant", 0.7], [815, 900, 1, 5, "pamant", 0.7], [820, 1000, -5, -1, "grohotis", 0.6], [880, 960, 3, 20, "grohotis", 0.55], [1015, 1075, -4, 4, "grohotis", 0.9], [1080, 1150, -6, 6, "grohotis", 0.5], [1690, 1720, -4, -1, "pamant", 0.7], [2045, 2100, -2, 4, "pamant", 0.7], [2670, 2715, -4, 4, "pamant", 0.6],
   [2945, 3000, -3, 3, "grohotis", 0.7], [3098, 3128, -5, 5, "neted", 0.9], [3235, 3300, -9, -1, "grohotis", 0.6], [3300, 3360, -4, 3, "grohotis", 0.8], [3375, 3420, -4, 4, "pamant", 0.6], [3930, 3951, -8, -1, "pamant", 0.4], [4540, 4600, -4, 4, "grohotis", 0.6], [4715, 4780, -3, 3, "pamant", 0.6], [4760, 4960, -7, -2.6, "grohotis", 0.8],
-  [5072, 5108, 3, 34, "zapada", 1], [5070, 5112, -8, 3, "grohotis", 0.7], [5205, 5283, -3, 4, "grohotis", 0.6], [5283, 5352, -34, 40, "grohotis", 1], [5352, 5368, -24, 5, "grohotis", 0.8], [5430, 5490, -6, -0.4, "grohotis", 0.7], [5665, 5700, -3, 3, "pamant", 0.8], [5915, 5960, -3, 2, "grohotis", 0.5], [6040, 6090, -2, 2, "pamant", 0.7], [6150, 6200, -8, 8, "grohotis", 0.7],
+  [5070, 5112, -8, 3, "grohotis", 0.7], [5205, 5283, -3, 4, "grohotis", 0.6], [5283, 5352, -34, 40, "grohotis", 1], [5352, 5368, -24, 5, "grohotis", 0.8], [5430, 5490, -6, -0.4, "grohotis", 0.7], [5376, 5490, 0.5, 9, "grohotis", 0.5], [5665, 5700, -3, 3, "pamant", 0.8], [5915, 5960, -3, 2, "grohotis", 0.5], [6040, 6090, -2, 2, "pamant", 0.7], [6150, 6200, -8, 8, "grohotis", 0.7],
 ] as [number, number, number, number, Reteta["fete"][number][4], number][]).flatMap(([a, b, d0, d1, fel, tare]) => SUS.filter(([u, v]) => v > a && u < b).map(([u, v, k]): Reteta["fete"][number] => [Math.max(a, u), Math.min(b, v), Math.min(d0 * k, d1 * k), Math.max(d0 * k, d1 * k), fel, tare]));
 
 const sectiunea: Reteta = {
@@ -118,17 +118,17 @@ const sectiunea: Reteta = {
     { nume: "Spre Passeur de Pralognan", verb: "Spre Passeur de Pralognan", bucata: "De la Fort de la Platte la Passeur de Pralognan", capat: "Ai ajuns la Passeur de Pralognan", rest: "Aici se termină secțiunea 11." },
     { nume: "Spre Fort de la Platte", verb: "Spre Fort de la Platte", bucata: "De la Passeur de Pralognan la Fort de la Platte", capat: "Ai ajuns la Fort de la Platte", rest: "Aici începe secțiunea 11." },
   ],
-  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 6160, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, sist: true, lespezi: 0.6, inierbat: 0.45, zapadaCurata: true, ziduriInLung: true,
-  vreme: { toamna: 0, nori: 0, senin: 1 }, pamantTon: [0.82, 0.83, 0.8],
+  video: "https://youtu.be/hI3OUj9dBrE", autor: "Trail With Ben", lungime: 6160, privire: [0, 0, 0], motor: 3, semn: { forma: "banda", culoare: "#c8202a" }, gheata: 700, zareDinPoza: 0.9, brauriZare: true, jnepeni: 130, sist: true, lespezi: 0.6, inierbat: 0.45, zapadaCurata: true, peticeZapada: [[-1467, -1094, 20, 11, -73]], ziduriInLung: true,
+  vreme: { toamna: 0, nori: 0, senin: 1 }, pamantTon: [0.68, 0.6, 0.5],
   // zidul fortului și cazarma, ca la capătul secțiunii 10
-  imprejmuiri: [[-28, 40, pe(20, -4.6), 6, "zid"]], punti: [[3951, 3963, 0.7, 0, "piatra"]],
+  imprejmuiri: [[-28, 40, pe(20, -4.6), 6, "zid"]],
   caseAltfel: [[0, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }], ...[1, 2, 3, 4, 5, 6, 7, 8].map((n): [number, { etaje: 1; pereti: "piatra"; acoperis: "ardezie" }] => [n, { etaje: 1, pereti: "piatra", acoperis: "ardezie" }]), [9, { fel: -1 }]],
   // Lac Esola și bălțile dinainte de Col de Forclaz, după poza aeriană
-  lacuri: [[-1128, -378, 48, 30, 417.9], [-1088, -402, 40, 22, 417.9], [-1060, -416, 22, 11, 417.9], [-558, 207, 17, 11, 427.4], [-491, 213, 12, 9, 425.2]],
-  lumina: { piatra: 1.1, straturi: 0.6, pietris: 1, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
+  lacuri: [[-1128, -378, 48, 30, 418.35], [-1088, -402, 40, 22, 418.35], [-1060, -416, 22, 11, 418.35], [-558, 207, 17, 11, 428.2], [-491, 213, 12, 9, 425.8]],
+  lumina: { piatra: 1.1, straturi: 0.6, pietris: 0.6, privireHau: 0.6, ceata: 0.00005, deJos: 0x74804e },
   ancore: ANCORE, bucati: BUCATI, drumuri: DRUMURI, locuri: LOCURI,
-  lanturi: [], aflorimente: AFLORIMENTE, periculoase: [[5283, 5494], [6160, 6200]], hauri: [], stanci: STANCI, tufe: TUFE, tufeVerzi: true, marcaje: [], stalpi: [[3692, pe(3692, 9), [["Passeur de Pralognan", "", 0], ["Fort de la Platte", "", 3.14]]], [6157, pe(6157, -2.6), [["Passeur de Pralognan", "2567 m", 0], ["Cormet de Roselend", "", 0.3], ["Fort de la Platte", "", 3.14]]]],
+  lanturi: [], aflorimente: AFLORIMENTE, periculoase: [[5283, 5494]], hauri: [], stanci: STANCI, tufe: TUFE, tufeVerzi: true, marcaje: [], stalpi: [[3692, pe(3692, 9), [["Passeur de Pralognan", "", 0], ["Fort de la Platte", "", 3.14]]], [6157, pe(6157, -2.6), [["Passeur de Pralognan", "2567 m", 0], ["Cormet de Roselend", "", 0.3], ["Fort de la Platte", "", 3.14]]]],
   momai: [[6157, pe(6157, 4), 0.6, 1.3]], pereti: [], arbori: [], codru: [], sus: SUS,
-  fete: FETE, plante: [[4625, 4715, "stevie", 1.6, -5, 6], [4755, 4800, "stevie", 1.4, 1, 7], [5205, 5300, "brusture", 1, 1, 6]], fiare: [], scari: [], busteni: [], cioturi: [], radacini: [], iarba: [[-40, 1000, 0.7, 0.5, 0.2], [1000, 3300, 0.5, 0.5, 0.15], [3300, 4800, 0.45, 0.5, 0.1], [4800, 6300, 0.35, 0.4, 0.05]],
+  fete: FETE, plante: [[4625, 4715, "brusture", 3, -5, 6], [4755, 4800, "brusture", 2.5, 1, 7], [5205, 5300, "brusture", 1, 1, 6]], fiare: [], scari: [], busteni: [], cioturi: [], radacini: [], iarba: [[-40, 1000, 0.7, 0.5, 0.2], [1000, 3300, 0.5, 0.5, 0.15], [3300, 4800, 0.45, 0.5, 0.1], [4800, 6300, 0.35, 0.4, 0.05]],
 };
 export default sectiunea;
