@@ -97,4 +97,13 @@ describe("hărțile pe telefon", () => {
     expect((await porneste()).p.instalate()).toEqual([]);
     expect(disc.has("pachete/romania.pmtiles")).toBe(true);
   });
+
+  it("sub un traseu alege cele mai puține hărți, iar la egalitate pe cea mai apropiată", async () => {
+    const { p } = await porneste(), harta = (id: string, v: number, e: number) => ({ id, nume: id, bbox: [v, 45, e, 46] as [number, number, number, number], fisiere: [] });
+    const vest = harta("vest", 24, 25), est = harta("est", 25, 26), tot = harta("tot", 20, 26), alege = (...lon: number[]) => p.acopera(lon.map((x) => [x, 45.5] as const), [tot, vest, est]).map((m) => m.id);
+    expect(alege(25.4, 25.5, 25.6)).toEqual(["est"]);
+    expect(alege(24.9, 25.1)).toEqual(["tot"]);
+    expect(p.acopera([[24.5, 45.5], [25.5, 45.5], [30, 45.5]], [vest, est]).map((m) => m.id).sort()).toEqual(["est", "vest"]);
+    expect(alege(30)).toEqual([]);
+  });
 });

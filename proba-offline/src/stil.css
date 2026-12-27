@@ -409,6 +409,10 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--cora
 #start3d:focus-visible { outline: none; }
 #start3d:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--coral); }
 #start3d:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--coral); }
+.pasi { display: grid; gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: pas; }
+.pasi li { counter-increment: pas; display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; align-items: center; padding: 6px 0; color: var(--stins); }
+.pasi li::before { content: counter(pas); grid-row: span 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid currentColor; font-weight: 800; }
+.pasi .acum { color: var(--text); } .pasi .acum::before { background: var(--coral); border-color: var(--coral); color: var(--pe-coral); }
 .pasi3d { display: flex; gap: 8px; } .pasi3d button { flex: 1 1 0; white-space: nowrap; padding: 0 8px; } .pasi3d button[data-v="zona"] { flex: 2.2 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; } .pasi3d svg { width: 18px; height: 18px; flex: none; color: var(--atentie); } .pasi3d button:disabled { opacity: .45; }
 #plimbare { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; border: 0; background: #0d0f12;
   /* Nu derulează nimic: de aici citește plimbare.ts marginile telefonului, ca să le dea paginii din cadru. */

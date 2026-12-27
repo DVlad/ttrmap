@@ -183,6 +183,8 @@ Sunt opționale: în aplicație e doar motorul (`public/plimbare/`, vreo 0,25 MB
 - `harti/3d.json`: lista, cu tot ce trebuie hărții (linia, zonele periculoase, textele, mărimea), cam 3 KB de traseu. Linia e scrisă scurt, doar cu colțurile (`../proba-3d/urma.mjs`), și o reface aplicația, la cel mult jumătate de metru de locul ei. Aplicația o cere la pornire și o ține minte. Fără ea (404) nu se vede nicio plimbare, iar restul merge.
 - `harti/3d-<id>.bin`: lumea unui traseu, JSON comprimat, cam 0,3 MB. Pe telefon se ia din fișa traseului sau din „Descărcate” și apoi merge fără internet; pe calculator vine singură când pornești plimbarea.
 
+Dacă harta zonei nu e pe telefon, fișa traseului o cere întâi pe ea (`pasulHartii` din `src/main.ts`): alege singură cele mai puține hărți care acoperă linia, și din alte țări, iar după descărcare revine la traseu. „Continuă fără hartă” sare pasul. Proba: `node teste/ecran-harta-3d.mjs [telefon|lat]`.
+
 Un traseu nou înseamnă deci două fișiere pe server, fără altă versiune de aplicație. Dacă are nevoie de un motor mai nou, cresc `MOTOR` din `src/plimbari.ts` și `motor` din rețetă: aplicațiile vechi nu îl arată. Pe server se copiază întâi fișierele `.bin`, apoi lista.
 
 Ca să încerci pe telefon trasee care nu sunt încă pe server, `TRASEE_IN_APK=1 npm run build` le pune pe toate din `harti/` în APK (vreo 26 MB în plus). Un astfel de `dist/` nu se pune pe site.

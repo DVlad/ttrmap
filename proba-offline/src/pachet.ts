@@ -79,6 +79,17 @@ export function masive(): Masiv[] {
 export const octeti = (m: Masiv) => m.fisiere.reduce((s, f) => s + f.octeti, 0);
 export const inMasiv = (m: Masiv, lon: number, lat: number) => lon > m.bbox[0] && lon < m.bbox[2] && lat > m.bbox[1] && lat < m.bbox[3];
 export const areHarta = (lon: number, lat: number) => laIndemana().some((m) => inMasiv(m, lon, lat));
+/** Cele mai puține hărți care acoperă punctele. La egalitate, cea cu mijlocul mai aproape de ele. Un punct fără nicio hartă se sare. */
+export function acopera(puncte: readonly (readonly [lon: number, lat: number])[], din: readonly Masiv[]): Masiv[] {
+  const alese: Masiv[] = [];
+  for (let raman = puncte; raman.length;) {
+    const [lon, lat] = raman[raman.length >> 1]!, departe = ({ bbox: [v, s, e, n] }: Masiv) => Math.hypot((v + e) / 2 - lon, (s + n) / 2 - lat);
+    const [bun] = din.map((m) => ({ m, cate: raman.filter(([x, y]) => inMasiv(m, x, y)).length })).filter((x) => x.cate).sort((a, b) => b.cate - a.cate || departe(a.m) - departe(b.m));
+    if (!bun) break;
+    alese.push(bun.m); raman = raman.filter(([x, y]) => !inMasiv(bun.m, x, y));
+  }
+  return alese;
+}
 const deLuat = (m: Masiv) => m.fisiere.filter((f) => scrise[f.nume] !== f.sha256);
 export const areVersiuneNoua = (m: Masiv) => peTelefon(m.id) && deLuat(m).length > 0;
 
