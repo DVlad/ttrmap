@@ -27,5 +27,5 @@ def scrie(nume,**k):
     k['piatra']=lambda x,z:veche(x,z)*np.clip((drum.query(np.stack([x,z],-1))[0]-22)/14,0,1)*np.clip((np.hypot(x+215,z-1040)-150)/40,0,1)
     c.sat=verde;_scrie(nume,**k);c.sat=_sat
 c.scrie=scrie
-def cota(s,y):return y-1*np.exp(-((s-1685)/4.5)**2) # trecerea pârâului Dou: poteca coboară în albie
+def cota(s,y):return y-.7*np.exp(-((s-1685)/7)**2) # trecerea pârâului Dou: poteca coboară în albie
 if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-13",neted=6,cota=cota,rau=("Ruisseau du Dou",1686))
