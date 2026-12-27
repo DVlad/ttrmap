@@ -5,6 +5,7 @@ import { meadowSheet, SHEET_COLS, SHEET_ROWS } from "@/three/meadowSheet";
 import { rockGeometry } from "@/ttr/rockLook";
 import { seeded } from "@/three/seeded";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { verdePeCreste } from "./creste";
 import { materialStanca, uscatLa } from "./pamant";
 import { type Verdeata } from "./felii";
 import { crengi, fagi, PRIMAVARA, uscat } from "./primavara";
@@ -49,7 +50,7 @@ export function arbori(): TallWoods {
       pune(x, z, c.h * (0.75 + 0.45 * rnd()));
     }
   }
-  const cod = new TallWoods(t, { x: 0, z: 0 }, 6, { near: 26, mid: 78, yard: 150, yardNear: 0 }, cota);
+  const cod = new TallWoods(verdePeCreste(t), { x: 0, z: 0 }, 6, { near: 26, mid: 78, yard: 150, yardNear: 0 }, cota);
   // larița, mai închisă decât în builder, ca în video
   (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[1]!.forEach((m) => m.color.setRGB(0.5, 0.52, 0.5));
   // fagul e crud în builder; aici e sfârșit de vară

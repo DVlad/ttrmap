@@ -61,7 +61,7 @@ vec3 netedC(vec3 p, sampler2D z) { float d = texture2D(z, vec2(p.x + p.z, p.y * 
 /** Cât scade verdele de primăvară în poienile din `uscatLa`, ca adaos la o sumă din GLSL. */
 export const uscatLa = (xz: string, semn = "-") => (VREME.uscatLa ?? []).map(([x, z, r, k]) => ` ${semn} ${k.toFixed(2)} * smoothstep(${r.toFixed(1)}, ${(r * 0.7).toFixed(1)}, distance(${xz}, vec2(${x.toFixed(1)}, ${z.toFixed(1)})))`).join("");
 /** Stânca, pentru blocuri: aceeași culoare ca la zi în teren, cu iarbă pe polițe; `neted` = lespezile din chei, `muschi` = blocurile din pădure. */
-export function materialStanca(iarba = 1, fel: "neted" | "muschi" | "nins" | "" = "") {
+export function materialStanca(iarba = 1, fel: "neted" | "muschi" | "nins" | "creasta" | "" = "") {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uZ = { value: zgomotTex };
@@ -76,13 +76,15 @@ export function materialStanca(iarba = 1, fel: "neted" | "muschi" | "nins" | "" 
       .replace("#include <color_fragment>", `#include <color_fragment>
         vec3 nn = normalize(vN); diffuseColor.rgb *= ${fel === "neted" ? "netedC(vW, uZ)" : "stancaC(vW, nn, uZ) * 1.02"};
         ${fel === "muschi" ? `diffuseColor.rgb = mix(diffuseColor.rgb * ${VREME.verdeJos ? "0.36, vec3(0.045, 0.064, 0.016)" : "0.8, vec3(0.085, 0.13, 0.03)"} * (0.6 + 0.9 * texture2D(uZ, vW.xz * 0.8 + vW.y).b), smoothstep(0.05, 0.6, nn.y + (texture2D(uZ, vW.xz * 0.3 + vW.y * 0.2).r - 0.5) * 1.5) * 0.92);` : ""}
-        float prins = smoothstep(0.72, 0.9, nn.y + (texture2D(uZ, vW.xz * 0.21).r - 0.5) * 0.7) * ${iarba.toFixed(2)};
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${PRIMAVARA ? "vec3(0.10, 0.115, 0.035)" : VREME.verdeJos && fel === "muschi" ? "vec3(0.040, 0.054, 0.016)" : VREME.toamna > 0 ? (VREME.verde ? `mix(vec3(0.075, 0.095, 0.03), vec3(0.16, 0.115, 0.032), 1.0${SUS})` : "vec3(0.16, 0.115, 0.032)") : "vec3(0.075, 0.095, 0.03)"} * (0.6 + 0.8 * texture2D(uZ, vW.xz * 0.9).b), prins);${VREME.stins ? ` { vec3 sc = diffuseColor.rgb;${stinge("sc", SUS)} diffuseColor.rgb = mix(diffuseColor.rgb, sc, prins); }` : ""}
+        float prins = smoothstep(${fel === "creasta" ? "0.86, 0.95" : "0.72, 0.9"}, nn.y + (texture2D(uZ, vW.xz * 0.21).r - 0.5) * 0.7) * ${iarba.toFixed(2)};
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${fel === "creasta" ? "mix(vec3(0.165, 0.118, 0.05), vec3(0.33, 0.25, 0.125), texture2D(uZ, vW.xz * 0.31).r)" : PRIMAVARA ? "vec3(0.10, 0.115, 0.035)" : VREME.verdeJos && fel === "muschi" ? "vec3(0.040, 0.054, 0.016)" : VREME.toamna > 0 ? (VREME.verde ? `mix(vec3(0.075, 0.095, 0.03), vec3(0.16, 0.115, 0.032), 1.0${SUS})` : "vec3(0.16, 0.115, 0.032)") : "vec3(0.075, 0.095, 0.03)"} * (0.6 + 0.8 * texture2D(uZ, vW.xz * 0.9).b), prins);${VREME.stins ? ` { vec3 sc = diffuseColor.rgb;${stinge("sc", SUS)} diffuseColor.rgb = mix(diffuseColor.rgb, sc, prins); }` : ""}
         ${fel === "nins" ? "{ float zp = smoothstep(0.42, 0.62, nn.y * 0.85 + (texture2D(uZ, vW.xz * 0.11 + vW.y * 0.05).r - 0.5) * 0.9 + (texture2D(uZ, vW.xz * 0.6 + vW.y * 0.3).b - 0.5) * 0.35); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.72), zp); }" : ""}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         ${SIST ? `// lespezi de șist: asprime mică, așezată pe fața pietrei, ca să nu iasă dungi pieziș
         #define HF(p) (abs(nn.y) > 0.6 ? (p).xz : abs(nn.x) > abs(nn.z) ? (p).zy : (p).xy)
-        #define HS(p) (texture2D(uZ, HF(p) * 0.55).b * 0.014 + texture2D(uZ, HF(p) * 0.14 + 0.3).r * 0.07)` : LUMINA.straturi < 0.5 ? `// conglomerat: pietre rotunde prinse în stâncă, nu straturi
+        #define HS(p) (texture2D(uZ, HF(p) * 0.55).b * 0.014 + texture2D(uZ, HF(p) * 0.14 + 0.3).r * 0.07)` : fel === "creasta" ? `// calcar rupt: asprimea stă pe fața pietrei
+        #define HF(p) (abs(nn.y) > 0.6 ? (p).xz : abs(nn.x) > abs(nn.z) ? (p).zy : (p).xy)
+        #define HS(p) (texture2D(uZ, HF(p) * 0.8).b * 0.03 + texture2D(uZ, HF(p) * 0.13).r * 0.16)`: LUMINA.straturi < 0.5 ? `// conglomerat: pietre rotunde prinse în stâncă, nu straturi
         #define HF(p) (nn.y > 0.6 || nn.y < -0.6 ? (p).xz : abs(nn.x) > abs(nn.z) ? (p).zy : (p).xy)
         #define HS(p) (texture2D(uZ, HF(p) * 0.5).g * 0.022 + texture2D(uZ, HF(p) * 0.4).b * 0.05 + texture2D(uZ, HF(p) * 0.12).r * 0.2)` : `#define HS(p) (texture2D(uZ, (p).xz * 0.45 + (p).y * vec2(0.37, 0.61)).b * 0.035 + texture2D(uZ, (p).xy * 0.13 + (p).z * 0.09).r * 0.22)`}
         normal = relief(normal, vViewPosition, HS(vW), HS(vW + dFdx(vW)), HS(vW + dFdy(vW)));`);
@@ -241,6 +243,9 @@ export async function zare(grup: THREE.Group): Promise<Cerere[]> {
           vec4 g = texture2D(uZ, vW.xz * 0.0047), k = texture2D(uZ, vec2(vW.x + vW.z * 0.8, vW.y * 1.7 + g.r * 60.0) * 0.0071); float aici = smoothstep(${(reteta.zareStanca[2] * 1.15).toFixed(1)}, ${(reteta.zareStanca[2] * 0.85).toFixed(1)}, distance(vW.xz, vec2(${reteta.zareStanca[0].toFixed(1)}, ${reteta.zareStanca[1].toFixed(1)})));
           float pr = smoothstep(0.84, 0.70, nn.y + (g.b - 0.5) * 0.16 + (a.r - 0.5) * 0.16) * smoothstep(-420.0, -250.0, vW.y + (g.r - 0.5) * 220.0) * (1.0 - 0.75 * smoothstep(0.55, 0.66, k.r * 0.7 + a.b * 0.3));
           diffuseColor.rgb = mix(diffuseColor.rgb, stancaC(vW * vec3(0.22, 0.34, 0.22), nn, uZ) * mix(0.62, 1.0, smoothstep(0.34, 0.6, g.r * 0.5 + k.b * 0.5)), aici * pr * 0.92); }` : ""}
+        ${reteta.zarePadure ? `{ // molidiș închis, unde poza din satelit, întinsă pe pante, iese dungată
+          vec4 g = texture2D(uZ, vW.xz * 0.0031), k = texture2D(uZ, vW.xz * 0.019); float aici = smoothstep(${(reteta.zarePadure[2] * 1.1).toFixed(1)}, ${(reteta.zarePadure[2] * 0.75).toFixed(1)}, distance(vW.xz, vec2(${reteta.zarePadure[0].toFixed(1)}, ${reteta.zarePadure[1].toFixed(1)})) + (g.r - 0.5) * 500.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.055, 0.023) * (0.55 + 0.9 * k.g * k.a + 0.5 * g.b), aici * 0.94); }` : ""}
         ${reteta.zareNinsa ? `{ // primăvara: zăpada rămasă pe crestele de departe, în petice
           vec4 g = texture2D(uZ, vW.xz * 0.00093), k = texture2D(uZ, vW.xz * 0.0031 + 0.3); float sus = smoothstep(${reteta.zareNinsa[0].toFixed(1)}, ${reteta.zareNinsa[1].toFixed(1)}, vW.y + (g.r - 0.5) * 260.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.84, 0.90), smoothstep(0.62, 0.50, k.r * 0.6 + g.b * 0.4 - (sus - 0.5) * 0.45) * smoothstep(0.02, 0.3, sus) * smoothstep(3500.0, 6000.0, length(vW.xz))); }` : ""}

@@ -4,10 +4,11 @@ import { rockGeometry } from "@/ttr/rockLook";
 import { seeded } from "@/three/seeded";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { apropiate, peStanca } from "./decor";
+import { peCreasta } from "./creste";
 import { materialStanca } from "./pamant";
-import { JALOANE, PANOURI, SIST, SURPLOMBE } from "./reteta";
+import { JALOANE, PANOURI, reteta, SIST, SURPLOMBE } from "./reteta";
 import { lespede, stiva } from "./sist";
-import { albul, aproape, cota, langa, lerp, loc, punct, S_MAX, smooth, zgomot } from "./teren";
+import { albul, albulDinPoza, aproape, cota, langa, lerp, loc, punct, S_MAX, smooth, zgomot } from "./teren";
 
 const pune = (g: THREE.Group, m: THREE.Mesh, raza: number) => { m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); g.add(m); apropiate(g).push([m, raza]); };
 const imagine = (w: number, h: number, f: (x: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -100,10 +101,11 @@ export function colturi(g: THREE.Group) {
     const p = punct(s), n = 13;
     for (let j = Math.floor(p.z / CEL) - n; j <= Math.floor(p.z / CEL) + n; j++) for (let i = Math.floor(p.x / CEL) - n; i <= Math.floor(p.x / CEL) + n; i++) {
       const k = `${i},${j}`; if (vazut.has(k)) continue; vazut.add(k);
-      const v = albul((i + 0.5) * CEL, (j + 0.5) * CEL); if (v < 0.08) continue;
+      const v = albulDinPoza((i + 0.5) * CEL, (j + 0.5) * CEL); if (v < 0.08) continue;
       for (let c = Math.floor(v * 5 + rnd()); c > 0; c--) {
         const x = (i + rnd()) * CEL, z = (j + rnd()) * CEL, r = 0.3 + 1.5 * rnd() ** 2.2 * (0.5 + v), a = aproape(x, z); if (a && a.d < 1.4 + r * 1.2) continue;
         const l = loc(x, z), t = `${Math.floor(x / 80)},${Math.floor(z / 80)}`, m = new THREE.Matrix4().compose(P.set(x, l.y + r * 0.1, z), Q.setFromEuler(E.set((rnd() - 0.5) * 0.6, rnd() * 6.28, (rnd() - 0.5) * 0.6)), S.set(r * (1 + 0.8 * rnd()), r * (0.6 + 0.5 * rnd()), r * (0.8 + 0.5 * rnd())));
+        if (reteta.creste && (peCreasta(x, z) || albul(x, z) < 0.5 * albulDinPoza(x, z))) continue; // creasta își are stâncile ei
         bucati.get(t)?.push(m) ?? bucati.set(t, [m]);
       }
     }
