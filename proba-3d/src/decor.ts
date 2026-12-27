@@ -5,10 +5,14 @@ import { meadowSheet, SHEET_COLS, SHEET_ROWS } from "@/three/meadowSheet";
 import { rockGeometry } from "@/ttr/rockLook";
 import { seeded } from "@/three/seeded";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { materialStanca } from "./pamant";
+import { verdePeCreste } from "./creste";
+import { materialStanca, uscatLa } from "./pamant";
 import { type Verdeata } from "./felii";
-import { ARBORI, bucata, CODRU, JNEPENI, LANTURI, MARCAJE, MOLIDIS, reteta, STALPI, STANCI, TURNURI, VREME } from "./reteta";
-import { aproape, COPACI, cota, fag, langa, lerp, loc, padure, punct, stanga, S_MAX, smooth, zgomot } from "./teren";
+import { crengi, fagi, PRIMAVARA, uscat } from "./primavara";
+import { hornurile } from "./hornuri";
+import { culca, lespede as sisturi, stiva } from "./sist";
+import { ARBORI, bucata, CODRU, JNEPENI, LANTURI, MARCAJE, MOLIDIS, type Reteta, reteta, SIST, STALPI, STANCI, TURNURI, VREME } from "./reteta";
+import { aproape, COPACI, cota, fag, langa, lerp, loc, padure, punct, stanga, S_MAX, smooth, stinge, zgomot } from "./teren";
 
 const Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 /** Ce se vede doar de aproape: [obiectul, până la câți metri]. */
@@ -20,19 +24,20 @@ export function arbori(): TallWoods {
   const rnd = seeded(77), t: TallTree[] = [], CEL = 4, pusi = new Map<string, [number, number][]>(), mari = STANCI.filter(([, , w]) => w > 1.5).map(([s, l, w, , b]) => ({ ...langa(s, l), r: Math.max(w, b) * 0.6 }));
   const liber = (x: number, z: number, r: number) => { const i = Math.floor(x / CEL), j = Math.floor(z / CEL); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const [u, v] of pusi.get(`${a},${b}`) ?? []) if ((u - x) ** 2 + (v - z) ** 2 < r * r) return false; return true; };
   const pune = (x: number, z: number, h: number, sigur = false) => {
-    const d = aproape(x, z); if (!sigur && ((d && d.d < bucata(d.s).lat / 2 + (reteta.jnepenis && (h <= 3.4 || fag(d.y) < 0.6) ? reteta.jnepenis.liber : 1) + h * 0.035) || !liber(x, z, d ? 2.3 : MOLIDIS ? 3 : 4))) return;
+    const d = aproape(x, z); if (!sigur && ((d && d.d < bucata(d.s).lat / 2 + (reteta.jnepenis && (h <= 3.4 || fag(d.y) < 0.6) ? reteta.jnepenis.liber : 1) + h * (reteta.coroane && padure(x, z).des <= 0.5 ? reteta.coroane : 0.035)) || !liber(x, z, d ? 2.3 : MOLIDIS ? 3 : 4))) return;
     if (mari.some((q) => Math.hypot(q.x - x, q.z - z) < q.r)) return;
     const l = loc(x, z); if (l.sta > 0.7 || l.albie > 0.35) return; // pe stâncă goală și în albie nu crește nimic înalt
-    const id = rnd(), tufa = l.y > JNEPENI, jos = tufa || (h <= 3.4 && id < 0.65), p = padure(x, z).des, f = fag(l.y), des = sigur || !d ? p : Math.max(p, 0.5 * f);
-    const kind: TallTree["kind"] = jos ? (l.y < -330 && !tufa ? "youngBeech" : "mugo") : MOLIDIS ? (h < 6 ? "youngSpruce" : des > 0.5 ? "spruceDeep" : "spruceEdge") : id < f ? (h < 7 ? "youngBeech" : des > 0.55 ? "beechDeep" : "beechEdge") : (id - f) / (1 - f) < (l.y > -430 ? 0.38 : 0.08) ? "larch" : h < 6 ? "youngSpruce" : (des > 0.6 && l.y < -430) || (reteta.jnepenis && d && d.d < 9 && h > 9) ? "spruceDeep" : "spruceEdge";
+    const id = rnd(), tufa = l.y > JNEPENI, jos = tufa || (h <= 3.4 && id < 0.65), p = padure(x, z).des, f = PRIMAVARA ? fagi(l.y) : fag(l.y), des = sigur || !d ? p : Math.max(p, 0.5 * f);
+    const kind: TallTree["kind"] = PRIMAVARA && jos ? (rnd() < f ? "youngBeech" : "youngSpruce") : jos ? (l.y < -330 && !tufa ? (reteta.ienuperi ? "youngSpruce" : "youngBeech") : "mugo") : MOLIDIS && !(PRIMAVARA && id < f) ? (h < 6 ? "youngSpruce" : des > 0.5 ? "spruceDeep" : "spruceEdge") : id < f ? (h < 7 ? "youngBeech" : des > 0.55 ? "beechDeep" : "beechEdge") : !reteta.molizi && (id - f) / (1 - f) < (l.y > -430 ? 0.38 : 0.08) ? "larch" : h < 6 ? "youngSpruce" : (des > 0.6 && l.y < -430) || (reteta.jnepenis && d && d.d < 9 && h > 9) ? "spruceDeep" : "spruceEdge";
     const k = `${Math.floor(x / CEL)},${Math.floor(z / CEL)}`; pusi.get(k)?.push([x, z]) ?? pusi.set(k, [[x, z]]);
-    t.push({ x, z, h: tufa ? (1 + 0.9 * id) * (reteta.jnepenis?.inalt ?? 1) : jos ? 1.5 + id : h * (0.92 + 0.25 * rnd()), y: l.y, kind, deep: Math.max(0.15, Math.min(0.85, des * 0.9 * (MOLIDIS ? 1 : smooth(-300, -450, l.y)))), id: rnd() });
+    t.push({ x, z, h: tufa ? (1 + 0.9 * id) * (reteta.jnepenis?.inalt ?? 1) : jos ? (1.5 + id) * (kind === "mugo" ? reteta.ienuperi ?? 1 : 1) : h * (0.92 + 0.25 * rnd()), y: l.y - (PRIMAVARA ? 0.3 : 0), kind, deep: Math.max(0.15, Math.min(0.85, des * (PRIMAVARA ? 0.5 : 0.9) * (MOLIDIS ? 1 : smooth(-300, -450, l.y)))), id: rnd() });
   };
   // arborii cu semn stau exact unde se vede marcajul în video
   for (const [s, l] of MARCAJE) if (l > TRUNCHI / 2) { const q = langa(s, l - TRUNCHI); pune(q.x, q.z, 17, true); }
   for (const c of COPACI) pune(c.x, c.z, c.h);
   // larițele și molizii pe lângă care trece poteca în video, pe care harta de 1 m nu îi prinde
   for (const [s, l, h] of ARBORI) { const q = langa(s, l); pune(q.x, q.z, h); }
+  for (const h of hornurile().hornuri) for (const q of h.jnepeni) pune(q.x, q.z, q.h);
   // pădurea în care harta coroanelor are goluri, chiar lângă potecă
   for (const [de, la, cati] of CODRU) for (let s = de; s < la; s += 10 / cati) { const l = (rnd() < 0.5 ? 1 : -1) * (1.6 + 26 * rnd() ** 1.35), q = langa(s + rnd() * 3, l), h = padure(q.x, q.z).h; pune(q.x, q.z, rnd() < 0.2 ? 4 + 4 * rnd() : Math.max(11, h * (0.8 + 0.4 * rnd()), 15 + 9 * rnd() - (MOLIDIS ? 2 : 6) * smooth(-420, -300, q.p.y))); }
   // molidișul bătrân: trunchi lângă trunchi pe amândouă părțile, ca printre ele să nu se vadă cerul
@@ -40,24 +45,27 @@ export function arbori(): TallWoods {
   // mai departe, după cât de deasă e pădurea; în codru nu se vede dincolo de primii arbori, în gol da
   const vazut = new Set<string>();
   for (let s = 0; s < S_MAX; s += 24) {
-    const p = punct(s), R = MOLIDIS ? (padure(p.x, p.z).des > 0.5 ? 110 : 200) : p.y > -250 ? 250 : p.y > -440 ? 170 : 105, pas = MOLIDIS ? 4.4 : 5.5;
+    const p = punct(s), R = MOLIDIS ? (padure(p.x, p.z).des > 0.5 ? 110 : 200) : p.y > -250 ? 250 : p.y > -440 ? 170 : 105, pas = PRIMAVARA ? 5.1 : MOLIDIS ? 4.4 : 5.5;
     for (let j = Math.floor((p.z - R) / pas); j <= (p.z + R) / pas; j++) for (let i = Math.floor((p.x - R) / pas); i <= (p.x + R) / pas; i++) {
       const d = Math.hypot(i * pas - p.x, j * pas - p.z), k = `${i},${j}`; if (d > R || d < 26 || vazut.has(k) || (d > 100 && (i + j) & 1 && p.y <= JNEPENI)) continue; vazut.add(k);
       const x = (i + rnd() * 0.9) * pas, z = (j + rnd() * 0.9) * pas, c = padure(x, z), a = aproape(x, z); if (rnd() > c.des * 1.05 || (c.h < 3 && cota(x, z) <= JNEPENI) || (a && a.d < 23 && rnd() < 0.6)) continue;
       pune(x, z, c.h * (0.75 + 0.45 * rnd()));
     }
   }
-  const cod = new TallWoods(t, { x: 0, z: 0 }, 6, { near: 26, mid: 78, yard: 150, yardNear: 0 }, cota);
+  const cod = new TallWoods(verdePeCreste(t), { x: 0, z: 0 }, 6, { near: 26, mid: 78, yard: 150, yardNear: 0 }, cota);
   // larița, mai închisă decât în builder, ca în video
   (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[1]!.forEach((m) => m.color.setRGB(0.5, 0.52, 0.5));
   // fagul e crud în builder; aici e sfârșit de vară
   (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[0]!.forEach((m) => m.color.setRGB(0.66, 0.64, 0.6));
+  if (PRIMAVARA) { // fagii sunt goi, iar prin crengile lor ajunge lumina până jos
+    cod.setLeaves({ leaf: 1, rust: 0, fallen: 1 }); (cod as unknown as { mats: THREE.MeshLambertMaterial[][] }).mats[0]!.forEach((m) => { m.color.setRGB(0.98, 0.86, 0.68); const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(m, s, r); crengi(s); }; });
+  }
   return cod;
 }
 
 // ---------- stânci și pietre ----------
 export function stanci(g: THREE.Group) {
-  const mat = { "": materialStanca(1), neted: materialStanca(0.35, "neted"), muschi: materialStanca(1, "muschi"), conglomerat: materialStanca(0.7) }, forma = (k: number, det: number) => { const brut = rockGeometry(k, det); brut.deleteAttribute("normal"); brut.deleteAttribute("uv"); const a = mergeVertices(brut, 1e-3), p = a.getAttribute("position");
+  const mat = { "": materialStanca(SIST ? 0.2 : 1), neted: materialStanca(0.35, "neted"), muschi: materialStanca(1, "muschi"), conglomerat: materialStanca(0.7) }, forma = (k: number, det: number) => { const brut = rockGeometry(k, det); brut.deleteAttribute("normal"); brut.deleteAttribute("uv"); const a = mergeVertices(brut, 1e-3), p = a.getAttribute("position");
     // straturi orizontale și crăpături: calcar, nu bolovan de râu
     for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], r = 1 + 0.13 * zgomot(y * 5 + k, x * 1.3 + z * 1.7) + 0.16 * zgomot(x * 2.3 + z * 1.9 + k, y * 0.8) + 0.05 * zgomot(x * 9 + y * 7, z * 9 + k); p.setXYZ(i, x * r, y * (1 + 0.1 * zgomot(x * 3, z * 3 + k)), z * r); }
     a.computeVertexNormals(); return a; };
@@ -66,19 +74,19 @@ export function stanci(g: THREE.Group) {
   // blocurile de conglomerat: colțuri tocite, cu scobituri și umflături
   const bloc = (k: number) => { const a = lespede(k), p = a.getAttribute("position"); for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], r = 1 + 0.3 * zgomot(x * 1.1 + k * 7, y * 1.3 - z) + 0.17 * zgomot(x * 2.6 - z * 1.4, y * 2.9 + k) + 0.05 * zgomot(x * 7 + y * 5, z * 7 - y * 3); p.setXYZ(i, x * r, y * r, z * r); } a.computeVertexNormals(); return a; };
   const conglomerate = STANCI.some((q) => q[6] === "conglomerat") ? [2, 5, 9, 14].map(bloc) : [];
-  const mari = [3, 11, 24, 37].map((k) => forma(k, 24)), mici = [5, 17].map((k) => forma(k, 10)), netede = [1, 6].map(lespede);
+  const mari = SIST ? [1, 2, 3, 4].map(stiva) : [3, 11, 24, 37].map((k) => forma(k, 24)), mici = SIST ? [5, 6].map(stiva) : [5, 17].map((k) => forma(k, 10)), netede = [1, 6].map(lespede);
   STANCI.forEach(([s, l, w, h, b, ing, fel], i) => {
     const q = langa(s, l), m = new THREE.Mesh(fel === "conglomerat" ? conglomerate[i % 4]! : fel === "neted" ? netede[i % 2]! : Math.max(w, h, b) < 2.7 ? mici[i % 2]! : mari[i % 4]!, mat[fel ?? ""]);
     // partea dinspre vale a blocurilor mari cade mai jos decât mijlocul lor; pe pereți stau la înălțimea potecii, nu sus pe ei
     const jos = Math.min(...(Math.abs(l) < 6 && h < 3 ? [[0, 0], [1, -1], [-1, -1]] : [[0, 0]]).map(([u, v]) => { const c = langa(s + u! * b * 0.28, l + v! * w * 0.28 * Math.sign(l)); return cota(c.x, c.z); })); // nici colțul dinspre potecă nu rămâne în aer
-    m.position.set(q.x, Math.min(jos, Math.abs(l) < 6 ? q.p.y + 0.45 * h : 1e9) + h * (0.5 - ing), q.z); m.scale.set(b * 0.5, h * 0.66, w * 0.55);
-    m.rotation.set(0.1 * zgomot(i, 1), Math.atan2(-q.p.tz, q.p.tx) + (fel === "neted" ? 0.15 : 0.35) * zgomot(i, 2), 0.12 * zgomot(i, 3));
+    m.position.set(q.x, Math.min(jos, Math.abs(l) < 6 && !SIST ? q.p.y + 0.45 * h : 1e9) + h * (0.5 - ing), q.z); m.scale.set(b * 0.5, h * 0.66, w * 0.55);
+    m.rotation.set(0.1 * zgomot(i, 1), Math.atan2(-q.p.tz, q.p.tx) + (fel === "neted" ? 0.15 : 0.35) * zgomot(i, 2), 0.12 * zgomot(i, 3)); if (SIST) culca(m, b * 0.4, 0.65);
     m.castShadow = m.receiveShadow = true; m.userData.stanca = true; g.add(m); apropiate(g).push([m, h > 5 ? 900 : 190]);
   });
 }
 /** Pietrele unei felii de potecă (vezi felii.ts). */
 export function pietre(g: THREE.Group): (o: Float32Array) => () => void {
-  const mat = materialStanca(0), forme = [1, 2, 3].map((k) => rockGeometry(k * 7, 1)), M = new THREE.Matrix4(), C = new THREE.Color();
+  const mat = materialStanca(0), forme = [1, 2, 3].map((k) => (SIST ? sisturi(k) : rockGeometry(k * 7, 1))), M = new THREE.Matrix4(), C = new THREE.Color();
   return (o) => {
     const cate = [0, 0, 0]; for (let i = 0; i < o.length; i += 11) cate[o[i + 9]!]!++;
     const l = cate.map((n, k) => { const im = new THREE.InstancedMesh(forme[k]!, mat, n); im.count = 0; im.receiveShadow = true; return im; });
@@ -122,11 +130,12 @@ export function iarba(g: THREE.Group, timp: { value: number }): (v: Verdeata) =>
   for (const card of [0, 1]) for (const y of [0, 0.5, 1]) for (const x of [-0.5, 0.5]) { pos.push(x, y, card); uv.push(x + 0.5, y); }
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   geo.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 6, 7, 8, 8, 7, 9, 8, 9, 10, 10, 9, 11]);
+  const USCAT = (VREME.verdeJos ? " varying float vUsk;" : "") + (PRIMAVARA ? " varying float vCota;" : "") + (VREME.verde ? " varying float vTo;" : ""); // cât de uscat sau de toamnă e firul la cota lui
   const material = (map: THREE.Texture, col: number, ran: number, frunze: boolean) => {
     const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.38 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.uT = timp;
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aLoc; attribute vec4 aFel; uniform float uT; varying float vSus; varying float vUsc; varying float vFl;")
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aLoc; attribute vec4 aFel; uniform float uT; varying float vSus; varying float vUsc; varying float vFl;" + USCAT)
         .replace("#include <uv_vertex>", `#include <uv_vertex>
         vMapUv = (vec2(mod(aFel.z, ${col}.0), floor(aFel.z / ${col}.0)) + vec2(uv.x, ${frunze ? "uv.y * 0.99" : "1.0 - uv.y * 0.99"})) / vec2(${col}.0, ${ran}.0);`)
         .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize(vec3(0.25 * cos(aFel.y), 1.0, 0.25 * sin(aFel.y)));")
@@ -134,12 +143,13 @@ export function iarba(g: THREE.Group, timp: { value: number }): (v: Verdeata) =>
         float tr = aFel.y + position.z * 1.5708, d = distance(cameraPosition, aLoc.xyz), k = 1.0 - smoothstep(34.0, 58.0, d + 14.0 * fract(aFel.w * 91.7));
         vec2 cul = vec2(cos(aFel.y * 3.0), sin(aFel.y * 3.0)) * ${frunze ? "0.14" : "0.42"}; float v = sin(uT * 1.6 + aLoc.x * 0.5 + aLoc.z * 0.4) + 0.4 * sin(uT * 3.9 + aFel.y * 5.0);
         vec3 transformed = aLoc.xyz + vec3(cos(tr) * position.x * aFel.x, position.y * aLoc.w * k, sin(tr) * position.x * aFel.x) + vec3(cul.x + 0.07 * v, -0.25, cul.y + 0.05 * v) * position.y * position.y * aLoc.w * k;
-        vSus = position.y; vUsc = aFel.w; vFl = step(3.5, aFel.z);`);
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vSus; varying float vUsc; varying float vFl;")
+        vSus = position.y; vUsc = aFel.w; vFl = step(3.5, aFel.z);${VREME.verdeJos ? ` vUsk = smoothstep(0.35, 0.65, smoothstep(${VREME.verdeJos[1].toFixed(1)}, ${VREME.verdeJos[0].toFixed(1)}, aLoc.y) * 0.9 + 0.1${uscatLa("aLoc.xz", "+")} + 0.8 * (aFel.w - 0.5));` : ""}${PRIMAVARA ? " vCota = aLoc.y;" : ""}${VREME.verde ? ` vTo = smoothstep(${VREME.verde[1].toFixed(1)}, ${VREME.verde[0].toFixed(1)}, aLoc.y + 150.0 * (fract(sin(dot(floor(aLoc.xz * 1.7), vec2(12.9898, 78.233))) * 43758.5453) - 0.5));` : ""}`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vSus; varying float vUsc; varying float vFl;" + USCAT)
         .replace("#include <map_fragment>", frunze ? `vec4 t = texture2D(map, vMapUv); diffuseColor.a *= t.a; diffuseColor.rgb = t.rgb * mix(0.3, 0.8, vSus) * (0.75 + 0.4 * vUsc);` : `vec4 t = texture2D(map, vMapUv); diffuseColor.a *= t.a;
         float fl = smoothstep(-0.12, -0.03, max(t.r, t.b) - t.g);
         vec3 fir = mix(vec3(0.115, 0.175, 0.035), vec3(0.27, 0.275, 0.09), vUsc * 0.8 + 0.2 * vSus) * (0.32 + 1.5 * t.g) * mix(0.5, 1.2, vSus);
-        ${VREME.toamna > 0 ? `fir = mix(fir, mix(vec3(0.165, 0.112, 0.036), vec3(0.39, 0.298, 0.130), vUsc * 0.75 + 0.25 * vSus) * (0.35 + 1.45 * t.g) * mix(0.5, 1.15, vSus), ${VREME.toamna.toFixed(2)});` : ""}
+        ${VREME.toamna > 0 ? `fir = mix(fir, mix(vec3(0.165, 0.112, 0.036), vec3(0.39, 0.298, 0.130), vUsc * 0.75 + 0.25 * vSus) * (0.35 + 1.45 * t.g) * mix(0.5, 1.15, vSus), ${uscat(VREME.toamna, "vCota")}${VREME.verdeJos ? " * vUsk" : ""}${VREME.verde ? " * vTo" : ""});${stinge("fir", VREME.verde ? " * vTo" : "")}` : ""}
+        ${VREME.pal ? `fir = mix(fir, dot(fir, vec3(0.3, 0.59, 0.11)) * mix(vec3(1.02, 1.06, 0.46), vec3(1.20, 1.01, 0.58), vUsc), ${VREME.pal.toFixed(2)});` : ""}
         diffuseColor.rgb = mix(fir, mix(vec3(0.34, 0.29, 0.15) * (0.6 + 0.9 * t.g), t.rgb * 0.95, vFl), fl);`)
         .replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
     };
@@ -209,17 +219,22 @@ export function lanturi(g: THREE.Group) {
   }
 }
 /** semnul traseului, cât un pătrat de `l`, cu colțul în (u, v) */
-const semnul = (x: CanvasRenderingContext2D, u: number, v: number, l: number, semn = reteta.semn) => { x.fillStyle = semn.culoare; if (semn.forma === "punct") { x.beginPath(); x.arc(u + l / 2, v + l / 2, l * 0.31, 0, 7); x.fill(); return; } if (semn.forma === "triunghi") { x.beginPath(); x.moveTo(u + l / 2, v + l * 0.12); x.lineTo(u + l * 0.94, v + l * 0.88); x.lineTo(u + l * 0.06, v + l * 0.88); x.fill(); return; } x.fillRect(u + l * 0.34, v, l * 0.32, l); if (semn.forma === "banda") return; x.fillRect(u, v + l * 0.34, l, l * 0.32); };
-const vopsea = (culoare = reteta.semn.culoare) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d")!; if (!reteta.semn.faraFond) { x.fillStyle = "#e9e9e2"; x.fillRect(14, 14, 100, 100); } semnul(x, 14, 14, 100, { ...reteta.semn, culoare }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+export const semnul = (x: CanvasRenderingContext2D, u: number, v: number, l: number, semn = reteta.semn) => { x.fillStyle = semn.culoare; if (semn.forma === "punct") { x.beginPath(); x.arc(u + l / 2, v + l / 2, l * 0.31, 0, 7); x.fill(); return; } if (semn.forma === "triunghi") { x.beginPath(); x.moveTo(u + l / 2, v + l * 0.12); x.lineTo(u + l * 0.94, v + l * 0.88); x.lineTo(u + l * 0.06, v + l * 0.88); x.fill(); return; } x.fillRect(u + l * 0.34, v, l * 0.32, l); if (semn.forma === "banda") return; x.fillRect(u, v + l * 0.34, l, l * 0.32); };
+/** Semnul drumului la metrul `s`. */
+const semnulLa = (s: number) => reteta.semne?.findLast(([de]) => s >= de)?.[1] ?? reteta.semn;
+const vopsea = (culoare = reteta.semn.culoare, semn = reteta.semn) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d")!; if (!semn.faraFond) { x.fillStyle = "#e9e9e2"; x.fillRect(14, 14, 100, 100); } semnul(x, 14, 14, 100, { ...semn, culoare }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 /** Fața stâncii văzută din potecă la `sus` metri înălțime, în dreptul locului (s, l); null dacă acolo nu e stâncă. */
 export function peStanca(g: THREE.Group, s: number, l: number, sus: number): { p: THREE.Vector3; n: THREE.Vector3 } | null {
   const p = punct(s), q = langa(s, l), o = new THREE.Vector3(p.x, p.y + sus, p.z), d = new THREE.Vector3(q.x - p.x, 0, q.z - p.z).normalize(), l1 = g.children.filter((m) => m.userData.stanca); for (const m of l1) m.updateMatrixWorld();
   const h = new THREE.Raycaster(o, d, 0, 9).intersectObjects(l1)[0]; return h ? { p: h.point, n: h.face!.normal.clone().transformDirection(h.object.matrixWorld) } : null;
 }
+const lemn = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.8 }), negru = new THREE.MeshStandardMaterial({ color: 0x26241f, roughness: 0.8 });
+/** Fața unei săgeți sau a unei tăblițe: semnul traseului și două rânduri. */
+export const placa = (text: string, sub: string, semn = reteta.semnStalpi) => { const c = document.createElement("canvas"); c.width = 512; c.height = 128; const x = c.getContext("2d")!; x.fillStyle = "#f1efe6"; x.fillRect(0, 0, 512, 128); semnul(x, 15, 24, 80, semn); x.fillStyle = "#1a1a18"; x.font = "600 50px Sora, sans-serif"; x.fillText(text, 122, 62); x.font = "500 34px Manrope, sans-serif"; x.fillText(sub, 122, 106); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); };
 export function marcaje(g: THREE.Group) {
-  const mat = materialStanca(0), piatra = rockGeometry(41, 4), vopsit = (culoare?: string) => new THREE.MeshStandardMaterial({ map: vopsea(culoare), transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }), unul = vopsit(), altul = reteta.semn.aDoua ? vopsit(reteta.semn.aDoua) : unul;
+  const mat = materialStanca(0), piatra = rockGeometry(41, 4), altele = new Map<Reteta["semn"], THREE.MeshStandardMaterial>(), vopsit = (culoare?: string, semn?: Reteta["semn"]) => new THREE.MeshStandardMaterial({ map: vopsea(culoare, semn), transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }), unul = vopsit(), altul = reteta.semn.aDoua ? vopsit(reteta.semn.aDoua, { ...reteta.semn, forma: reteta.semn.aDouaForma ?? reteta.semn.forma }) : unul;
   for (const [i, [s, l, sus]] of MARCAJE.entries()) {
-    const semn = i % 3 === 2 ? altul : unul;
+    const nou = semnulLa(s), semn = nou !== reteta.semn ? (altele.get(nou) ?? altele.set(nou, vopsit(nou.culoare, nou)).get(nou)!) : i % 3 === 2 ? altul : unul;
     if (sus) { // pictat pe stânca de lângă potecă
       const h = peStanca(g, s, l, sus); if (!h) continue;
       const f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), semn); f.position.copy(h.p).addScaledVector(h.n, 0.05); f.lookAt(f.position.clone().add(h.n)); g.add(f); apropiate(g).push([f, 90]); continue;
@@ -232,12 +247,11 @@ export function marcaje(g: THREE.Group) {
     b.updateMatrixWorld(); const ochi = langa(s - 5, 0), o = new THREE.Vector3(ochi.x, ochi.p.y + 1.6, ochi.z), dir = b.position.clone().setY(y + 0.32).sub(o).normalize(), h = new THREE.Raycaster(o, dir).intersectObject(b)[0]; if (!h) continue;
     const n = h.face!.normal.clone().transformDirection(b.matrixWorld), f = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), semn); f.position.copy(h.point).addScaledVector(n, 0.05); f.lookAt(f.position.clone().sub(dir).lerp(f.position.clone().add(n), 0.5)); g.add(f);
   }
-  const lemn = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: 0.8 }), negru = new THREE.MeshStandardMaterial({ color: 0x26241f, roughness: 0.8 });
-  const placa = (text: string, sub: string) => { const c = document.createElement("canvas"); c.width = 512; c.height = 128; const x = c.getContext("2d")!; x.fillStyle = "#f1efe6"; x.fillRect(0, 0, 512, 128); semnul(x, 15, 24, 80, reteta.semnStalpi); x.fillStyle = "#1a1a18"; x.font = "600 50px Sora, sans-serif"; x.fillText(text, 122, 62); x.font = "500 34px Manrope, sans-serif"; x.fillText(sub, 122, 106); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); };
-  STALPI.forEach(([s, l, sageti]) => {
+  STALPI.forEach(([s, l, sageti, fel]) => {
+    if (fel) return; // cei de scândură și de tablă sunt în sageti.ts
     const q = langa(s, l), y = cota(q.x, q.z), st = new THREE.Group(); st.position.set(q.x, y, q.z);
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 8), i % 2 ? negru : lemn); m.position.y = 0.26 + i * 0.52; m.castShadow = true; st.add(m); }
-    sageti.forEach(([a, b, u], i) => { const f = placa(a, b), m = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.23, 0.025), [negru, negru, negru, negru, f, f]); m.position.set(0.3, 2.3 - i * 0.28, 0); m.castShadow = true; const h = new THREE.Group(); h.rotation.y = Math.atan2(q.p.tx, q.p.tz) + u; h.add(m); st.add(h); });
+    sageti.forEach(([a, b, u, semne], i) => { const f = placa(a, b, semne?.[0] ?? (reteta.semne ? semnulLa(s) : undefined)), m = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.23, 0.025), [negru, negru, negru, negru, f, f]); m.position.set(0.3, 2.3 - i * 0.28, 0); m.castShadow = true; const h = new THREE.Group(); h.rotation.y = Math.atan2(q.p.tx, q.p.tz) + u; h.add(m); st.add(h); });
     g.add(st);
   });
 }

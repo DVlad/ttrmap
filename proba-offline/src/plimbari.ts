@@ -5,19 +5,37 @@ import { ADRESA, aduce, arunca, bun, citesteTot, exista, type Fisier, RASPUNS_GR
  * Lista plimbărilor 3D și descărcarea lor. Lista vine de pe serverul de hărți (`3d.json`), cu tot ce trebuie hărții: linia, zonele periculoase,
  * textele. Lumea fiecăreia e un fișier separat, `3d-<id>.bin`, pe care îl ia doar cine vrea. Așa, un traseu nou apare fără altă versiune de aplicație.
  */
-export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; /** Cum se cheamă mersul în sensul scris și cel întors. */ sensuri: [string, string]; /** Mers de la coadă la cap; metrii se numără tot de la pornire. */ intors?: boolean; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][]; /** Ce motor îi trebuie, vezi `MOTOR`. */ motor: number; fisier: Fisier }
+export interface Plimbare { id: string; nume: string; descriere: string; lungime: number; /** Din câți în câți metri sunt punctele din `linie`. */ pas: number; /** Linia, așa cum vine în listă, vezi `desfa`. */ urma: string; /** Cum se cheamă mersul în sensul scris și cel întors. */ sensuri: [string, string]; /** Mers de la coadă la cap; metrii se numără tot de la pornire. */ intors?: boolean; periculoase: [number, number][]; /** Cum se cheamă locurile, de la ce metru. */ locuri: { s: number; nume: string }[]; linie: [lon: number, lat: number][]; /** Ce motor îi trebuie, vezi `MOTOR`. */ motor: number; fisier: Fisier }
 
 /** Motorul e în aplicație. Crește odată cu el când un traseu nou are nevoie de ceva ce motorul vechi nu știe: aplicațiile vechi nu îl mai arată. */
-const MOTOR = 1;
+const MOTOR = 2;
+const CIFRE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 const numar = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n), pereche = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(numar), text = (t: unknown) => typeof t === "string" && t.length > 0;
+/**
+ * Linia din listă, refăcută punct cu punct. Scrise sunt doar colțurile (`strange` din ../proba-3d/urma.mjs): al câtelea punct e fiecare, lon și lat în
+ * milionimi de grad, ca diferență față de colțul dinainte, în cifre de câte 5 biți. O urmă greșită dă o linie goală.
+ */
+function desfa({ urma, lungime, pas }: Plimbare): Plimbare["linie"] {
+  const linie: Plimbare["linie"] = [], cate = Math.floor(lungime / pas) + 1, c = [0, 0, 0] as [number, number, number]; let k = 0, n = 0, ori = 1;
+  for (const l of urma) {
+    const x = CIFRE.indexOf(l); if (x < 0) return [];
+    n += (x & 31) * ori; ori *= 32; if (x > 31) continue;
+    c[k++] += n % 2 ? -(n + 1) / 2 : n / 2; n = 0; ori = 1; if (k < 3) continue;
+    k = 0; const de = linie.length - 1, [a, b] = linie[de] ?? [0, 0], la: [number, number] = [c[1] / 1e6, c[2] / 1e6];
+    if (c[0] <= de || c[0] >= cate || (de < 0 && c[0] > 0)) return [];
+    for (let i = de + 1; i < c[0]; i++) { const t = (i - de) / (c[0] - de); linie.push([a + (la[0] - a) * t, b + (la[1] - b) * t]); }
+    linie.push(la);
+  }
+  return linie.length === cate ? linie : [];
+}
 const buna = (p: Plimbare) => /^[a-z0-9-]+$/.test(p.id) && text(p.nume) && text(p.descriere) && p.lungime > 20 && p.pas > 0 && p.sensuri.length === 2 && p.sensuri.every(text) && p.periculoase.every(pereche) && p.locuri.every((x) => numar(x.s) && text(x.nume))
-  && p.linie.length > 1 && p.linie.every(pereche) && numar(p.motor) && p.fisier.nume === `3d-${p.id}.bin` && bun(p.fisier);
+  && text(p.urma) && p.linie.length > 1 && numar(p.motor) && p.fisier.nume === `3d-${p.id}.bin` && bun(p.fisier);
 export function listaBuna(t: string): Plimbare[] | null {
-  try { const l = (JSON.parse(t) as { trasee: Plimbare[] }).trasee; return l.every(buna) ? l.filter((p) => p.motor <= MOTOR) : null; } catch { return null; }
+  try { const l = (JSON.parse(t) as { trasee: Plimbare[] }).trasee.map((p) => ({ ...p, linie: desfa(p) })); return l.every(buna) ? l.filter((p) => p.motor <= MOTOR) : null; } catch { return null; }
 }
 const tinuta = (cheie: string) => listaBuna(localStorage.getItem(cheie) ?? "") ?? [];
-const tine = (cheie: string, l: Plimbare[]) => localStorage.setItem(cheie, JSON.stringify({ trasee: l }));
+const tine = (cheie: string, l: Plimbare[]) => localStorage.setItem(cheie, JSON.stringify({ trasee: l }, (k, v: unknown) => (k === "linie" ? undefined : v)));
 
 /** Ultima listă de pe server și cele de pe telefon, așa cum erau la descărcare. */
 let deLuat = tinuta("lista3d"), puse = tinuta("puse3d");

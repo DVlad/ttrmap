@@ -10,5 +10,7 @@ export interface Traseu {
   coroane: { x0: number; z0: number; pas: number; nx: number; nz: number; d: string };
   /** câtă stâncă albă e la zi, pe aceleași celule, câte un octet; lipsește unde stânca se ia doar din pantă */
   piatra?: string;
+  /** traseu lung, de peste 6 km de la un capăt la altul: poteca, râul și copacii sunt pe 32 de biți, iar munții din jur au ochiuri mai rare */
+  lung?: true;
 }
 export const traseu = (globalThis as unknown as { __traseu: Traseu }).__traseu;

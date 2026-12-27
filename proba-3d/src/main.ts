@@ -1,15 +1,22 @@
 import * as THREE from "three";
 import { apropiate, arbori, cabana, iarba, lanturi, marcaje, pietre, stanci } from "./decor";
+import { aflorimente } from "./aflorimente";
 import { colti, marunte, rau } from "./elemente";
 import { avize, dale, peste, piloni } from "./constructii";
 import { refugii } from "./refugii";
 import { colturi, crucea, jaloane, panouri, surplombe } from "./repere";
+import { drumLung } from "./omu";
+import { pereti } from "./pereti";
 import { F0, F1, FELIE } from "./felii";
 import { type Cerere, Flux } from "./flux";
 import { blocuri, zare } from "./pamant";
+import { fagi, PRIMAVARA } from "./primavara";
 import { JNEPENI, LANTURI, LOCURI, LUMINA, LUNGIME, PERICULOASE, reteta, secunda, VREME } from "./reteta";
+import { semne, tufe } from "./sist";
+import { harti, stalpiAltfel, tabara } from "./sageti";
+import { creste } from "./creste";
 import { steag, turnuri } from "./turnuri";
-import { calca, clamp, E0, expus, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
+import { calca, clamp, E0, expus, FAR, inLume, lerp, padure, punct, RAU, smooth } from "./teren";
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 for (const e of document.querySelectorAll<HTMLElement>("[data-t]")) e.textContent = String(reteta[e.dataset.t as "nume"]);
@@ -21,7 +28,7 @@ async function porneste() {
   const canvas = $<HTMLCanvasElement>("#c");
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-  const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, 16000), NORI = VREME.nori, CEATA = new THREE.Color(0x9fb8d3).lerp(new THREE.Color(0xaab4c0), NORI);
+  const scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.08, Math.max(16000, FAR.half * 1.6)), NORI = VREME.nori, CEATA = new THREE.Color(0x9fb8d3).lerp(new THREE.Color(0xaab4c0), NORI);
   scena.fog = new THREE.FogExp2(CEATA, LUMINA.ceata);
   const spreSoare = new THREE.Vector3(-0.32, 0.8, 0.5).normalize();
   const soare = new THREE.DirectionalLight(0xfff0d8, 3.7), cer = new THREE.HemisphereLight(0xbfd6f2, LUMINA.deJos, 1.95);
@@ -36,8 +43,9 @@ async function porneste() {
       float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.07 + 13.7; a *= 0.5; } return s; }
       void main(){ vec3 v = normalize(d); float y = max(v.y, 0.0);
         vec3 c = mix(vec3(0.44, 0.56, 0.69), vec3(0.10, 0.25, 0.55), pow(y, 0.55));
-        vec2 p = v.xz / (y + 0.16) * 1.25 + uT * 0.002; float a = fb(p + fb(p * 0.6) * 0.8), g = smoothstep(0.50 - 0.42 * uN, 0.74 - 0.3 * uN, a) * smoothstep(0.0, 0.13 - 0.1 * uN, y);
+        vec2 p = v.xz / (y + 0.16) * 1.25 + uT * 0.002; float a = fb(p + fb(p * 0.6) * 0.8), g = smoothstep(0.50 - 0.42 * uN${VREME.senin ? ` + ${(0.13 * VREME.senin).toFixed(3)}` : ""}, 0.74 - 0.3 * uN${VREME.senin ? ` - ${(0.02 * VREME.senin).toFixed(3)}` : ""}, a) * smoothstep(0.0, 0.13 - 0.1 * uN, y);
         float b = fb(p + uS.xz * 0.12); vec3 nor = mix(vec3(0.92, 0.93, 0.95), vec3(0.50, 0.54, 0.61), smoothstep(0.50 - 0.18 * uN, 0.85 - 0.1 * uN, b));
+        ${VREME.senin ? `c = mix(c, mix(vec3(0.36, 0.53, 0.74), vec3(0.045, 0.165, 0.46), pow(y, 0.5)), ${VREME.senin.toFixed(2)}); nor *= ${(1 + 0.12 * VREME.senin).toFixed(3)};` : ""}
         c = mix(c, vec3(0.60, 0.66, 0.73), uN * 0.7); nor = mix(nor, nor * vec3(0.80, 0.83, 0.88), uN);
         c = mix(c, nor, g * 0.92); c += vec3(1.0, 0.85, 0.6) * pow(max(dot(v, uS), 0.0), 60.0) * 0.35 * (1.0 - uN);
         gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }` })); bolta.frustumCulled = false; bolta.renderOrder = -1; scena.add(bolta);
@@ -57,7 +65,7 @@ async function porneste() {
     flux.vrea(l);
   };
   { const p = punct(s); inJur(p.x, p.z); }
-  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); turnuri(lume); colturi(lume); surplombe(lume); colti(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
+  const PASI: [string, () => void][] = [["Așez stâncile", () => { stanci(lume); apropiate(lume).push(...creste(lume)); turnuri(lume); pereti(lume); colturi(lume); surplombe(lume); colti(lume); aflorimente(lume); }], ...(RAU.length ? [["Dau drumul la apă", () => rau(lume, timp)] as [string, () => void]] : []), ...(LANTURI.length ? [["Prind lanțurile", () => lanturi(lume)] as [string, () => void]] : []), ["Pun marcajele", () => { marcaje(lume); marunte(lume); panouri(lume); jaloane(lume); refugii(lume); piloni(lume); dale(lume); peste(lume); avize(lume); steag(lume); semne(lume); tufe(lume); stalpiAltfel(lume); harti(lume); tabara(lume); drumLung(lume); if (reteta.cabana) cabana(lume, reteta.cabana); if (reteta.crucea) crucea(lume, reteta.crucea); }]];
   for (const [i, [text, f]] of PASI.entries()) { await pas(0.12 + i * 0.08, text); f(); }
   await pas(0.46, JNEPENI < Infinity ? "Plantez jnepenii" : "Plantez pădurea"); const cod = arbori(); lume.add(cod.group);
   const [, dinCate] = flux.stare(proba ? Infinity : 60); while (flux.stare(proba ? Infinity : 60)[0] < dinCate) { flux.pas(40); const [a, b] = flux.stare(proba ? Infinity : 60); await pas(0.6 + (0.38 * a) / b, "Așez relieful"); await new Promise((f) => setTimeout(f, 30)); }
@@ -78,9 +86,9 @@ async function porneste() {
     cam.position.set(p.x, prima ? y : lerp(cam.position.y, y, 1 - Math.exp(-dt * 9)), p.z); cam.quaternion.setFromEuler(aEuler.set(clamp(panta + pitch - 0.24 * LUMINA.privireHau * spreHau, -1.45, 1.45), directie + yaw - (cam.aspect < 1 ? 0.42 : 0.6) * LUMINA.privireHau * p.sus * sens * spreHau, 0)); prima = false;
     if (Math.hypot(p.x - uita.x, p.z - uita.z) > 9 || ultimLoc < 0) { uita.set(p.x, 0, p.z); ultimLoc = s < 0 ? 0 : s; cod.place(uita); inJur(p.x, p.z); }
     const q = 1.5, sx = Math.round((p.x + p.tx * 14 * sens) / q) * q, sz = Math.round((p.z + p.tz * 14 * sens) / q) * q; soare.target.position.set(sx, p.y, sz); soare.position.copy(soare.target.position).addScaledVector(spreSoare, 110); bolta.position.copy(cam.position);
-    for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r;
+    for (const { m, c, r } of departe) m.visible = c.distanceToSquared(cam.position) < r * r && (!m.userData.doar || (s >= m.userData.doar[0] && s <= m.userData.doar[1]));
     // în pădure soarele ajunge jos mai mult printre frunze
-    const des = smooth(0.25, 0.75, padure(p.x, p.z).des); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45, umbra) * (1 + 0.3 * NORI);
+    const des = smooth(0.25, 0.75, padure(p.x, p.z).des) * (PRIMAVARA ? 0.5 - 0.3 * fagi(p.y) : 1); umbra += (des - umbra) * k; soare.intensity = lerp(3.7, 2.1, umbra) * (1 - 0.42 * NORI); cer.intensity = lerp(1.95, 1.45 * (LUMINA.padure ?? 1), umbra) * (1 + 0.3 * NORI) * (PRIMAVARA ? 1.25 : 1);
   }
 
   // ---------- ce e pe ecran ----------
@@ -101,7 +109,7 @@ async function porneste() {
     if (z) return m >= z[1] ? "Zonă periculoasă până aici" : `Zonă periculoasă, încă ${z[1] - m > 10 ? Math.ceil((z[1] - m) / 10) * 10 : z[1] - m} m`;
     if (u && u[0] - m <= 60) return `Zonă periculoasă peste ${Math.max(5, Math.round((u[0] - m) / 10) * 10)} m`;
     if (u) return `Zonă periculoasă peste ${metriRo(Math.round((u[0] - m) / 10) * 10)}`;
-    return `${PERICULOASE.length} zone periculoase, ${metriRo(totRisc)} din ${metriRo(LUNGIME)}`;
+    return `${PERICULOASE.length === 1 ? "O zonă periculoasă" : `${PERICULOASE.length} zone periculoase`}, ${metriRo(totRisc)} din ${metriRo(LUNGIME)}`;
   };
   let scris = "";
   function scrie() {
