@@ -191,9 +191,9 @@ export interface Reteta {
   /** cât din culoarea munților de departe vine din poza din satelit (0–1), cu pădurile închise la culoare; altfel se inventează după pantă */
   zareDinPoza?: number;
   /** ce case din OpenStreetMap arată altfel: [numărul din `case`, ce se schimbă]; `fel` −1 o scoate */
-  caseAltfel?: [nr: number, { etaje?: number; fel?: number; pereti?: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri"; acoperis?: "ardezie" | "maro" | "tabla" | "rosu" }][];
+  caseAltfel?: [nr: number, { etaje?: number; fel?: number; pereti?: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri" | /** hambar vechi din Valais: bârne înnegrite, fără ferestre, pe soclu de piatră */ "hambar"; acoperis?: "ardezie" | "maro" | "tabla" | "rosu" }][];
   /** case care nu sunt pe hartă, date față de potecă: [s, lateral, lungime, lățime, etaje, pereți, rotire față de potecă în grade] */
-  casePuse?: [s: number, lateral: number, lung: number, lat: number, etaje: number, pereti: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri", rot?: number][];
+  casePuse?: [s: number, lateral: number, lung: number, lat: number, etaje: number, pereti: "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri" | "hambar", rot?: number][];
   /** pasaje pe sub o șosea (`pasaje.ts`): [de la, până la, lățimea dintre ziduri, înălțimea liberă]; ziduri de piatră, tavan de beton, balustradă deasupra */
   pasaje?: [de: number, la: number, lat: number, h: number][];
   /** lacuri amenajate (`agrement.ts`): elipse de apă verzuie, în metrii scenei: [x, z, raza est–vest, raza nord–sud]; stau la nivelul pe care îl știe relieful */

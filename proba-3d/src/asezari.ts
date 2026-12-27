@@ -12,11 +12,11 @@ import { cota, cotaPuntii, langa, lerp, punct, stanga } from "./teren";
 import { traseu } from "./traseu";
 
 type Panza = CanvasRenderingContext2D;
-type Perete = "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri";
+type Perete = "lemn" | "alb" | "crem" | "piatra" | "roz" | "gri" | "hambar";
 type Acoperis = "ardezie" | "maro" | "tabla" | "rosu";
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const desen = (w: number, h: number, f: (x: Panza) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-const TENCUIALA: Record<Exclude<Perete, "lemn" | "piatra">, string> = { alb: "#e6e2d8", crem: "#dccfae", roz: "#d2a68e", gri: "#b9b6ae" };
+const TENCUIALA: Record<Exclude<Perete, "lemn" | "piatra" | "hambar">, string> = { alb: "#e6e2d8", crem: "#dccfae", roz: "#d2a68e", gri: "#b9b6ae" };
 const ETAJ = 2.7, PAS = 3.2; // cât ține o repetare a texturii: un etaj înalt, o fereastră lată
 
 /** O travee de fațadă: o fereastră cu obloane pe un etaj. `jos` = parterul, cu soclu de piatră. */
@@ -25,7 +25,7 @@ function fatada(p: Perete, jos: boolean) {
   return new THREE.MeshStandardMaterial({ roughness: 0.9, map: desen(256, 216, (x) => {
     const lemn = () => { for (let j = 0; j < 14; j++) { const v = 0.8 + 0.35 * rnd(); x.fillStyle = `rgb(${96 * v},${60 * v},${36 * v})`; x.fillRect(0, j * 15.5, 256, 14.6); x.fillStyle = "rgba(24,12,6,.6)"; x.fillRect(0, j * 15.5 + 14.4, 256, 1.2); } };
     const zidarie = (y0: number, y1: number) => { x.fillStyle = "#7d7668"; x.fillRect(0, y0, 256, y1 - y0); for (let y = y0; y < y1; y += 18) { let i = -rnd() * 24; while (i < 256) { const w = 18 + rnd() * 30, v = 110 + rnd() * 62; x.fillStyle = `rgb(${v + 6},${v},${v - 12})`; x.beginPath(); x.roundRect(i, y + 1, w - 3, 15, 5); x.fill(); i += w; } } };
-    if (p === "lemn" && !jos) lemn(); else if (p === "piatra") zidarie(0, 216); else { x.fillStyle = p === "lemn" ? TENCUIALA.crem : TENCUIALA[p]; x.fillRect(0, 0, 256, 216); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${90 + rnd() * 60},${84 + rnd() * 54},70,.05)`; x.fillRect(rnd() * 256, rnd() * 216, 20 + rnd() * 80, 8 + rnd() * 40); } }
+    if (p === "lemn" && !jos) lemn(); else if (p === "piatra") zidarie(0, 216); else { x.fillStyle = p === "lemn" ? TENCUIALA.crem : TENCUIALA[p as "alb"]; x.fillRect(0, 0, 256, 216); for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${90 + rnd() * 60},${84 + rnd() * 54},70,.05)`; x.fillRect(rnd() * 256, rnd() * 216, 20 + rnd() * 80, 8 + rnd() * 40); } }
     if (jos && p !== "piatra") zidarie(170, 216);
     const oblon = p === "lemn" ? "#5a3a24" : p === "alb" ? "#7a3c2a" : p === "crem" ? "#4f6a4a" : "#6a4a34";
     x.fillStyle = "#efeade"; x.fillRect(90, 52, 76, 104); x.fillStyle = "#27313a"; x.fillRect(96, 58, 64, 92); const g = x.createLinearGradient(96, 58, 160, 150); g.addColorStop(0, "rgba(160,190,215,.55)"); g.addColorStop(0.6, "rgba(60,76,90,.2)"); x.fillStyle = g; x.fillRect(96, 58, 64, 92);
@@ -42,6 +42,18 @@ function invelis(a: Acoperis) {
   }) });
 }
 
+/** O travee de hambar vechi: bârne înnegrite de soare, fără ferestre; jos soclu de piatră tencuită, cu o ușă scundă de scânduri. */
+function hambar(jos: boolean) {
+  const rnd = seeded(jos ? 19 : 11);
+  return new THREE.MeshStandardMaterial({ roughness: 0.95, map: desen(256, 216, (x) => {
+    for (let j = 0; j < 12; j++) { const v = 0.75 + 0.5 * rnd(); x.fillStyle = `rgb(${66 * v},${49 * v},${37 * v})`; x.fillRect(0, j * 18, 256, 17); for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(${rnd() < 0.5 ? "22,14,9" : "128,106,86"},.25)`; x.fillRect(rnd() * 200, j * 18 + 2 + rnd() * 12, 40 + rnd() * 90, 1.4); } x.fillStyle = "#130c07"; x.fillRect(0, j * 18 + 16, 256, 2.4); }
+    if (!jos) { x.fillStyle = "#33241a"; x.fillRect(0, 0, 13, 216); x.fillStyle = "rgba(0,0,0,.4)"; x.fillRect(13, 0, 3, 216); return; }
+    x.fillStyle = "#96907f"; x.fillRect(0, 84, 256, 132); for (let i = 0; i < 90; i++) { const v = 84 + rnd() * 84; x.fillStyle = `rgba(${v + 6},${v},${v - 12},.45)`; x.beginPath(); x.ellipse(rnd() * 256, 92 + rnd() * 124, 8 + rnd() * 14, 5 + rnd() * 6, 0, 0, 7); x.fill(); }
+    x.fillStyle = "#17100b"; x.fillRect(96, 104, 66, 112); for (let i = 0; i < 6; i++) { const v = 0.8 + 0.4 * rnd(); x.fillStyle = `rgb(${84 * v},${60 * v},${42 * v})`; x.fillRect(99 + i * 10.2, 108, 9, 108); }
+    x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(0, 84, 256, 5);
+  }) });
+}
+
 /** O casă în două ape, cu coama pe lungime (x). Întoarce bucățile pe materiale; baza e la y = 0, iar zidul coboară `sub` metri în pământ. */
 function casa(L: number, W: number, et: number, pereti: Perete, fel: number, sub: number, rnd: () => number) {
   const parti: [string, THREE.BufferGeometry][] = [], H = et * ETAJ, a = L / 2, b = W / 2, panta = fel === 4 ? 0.95 : fel === 2 || fel === 3 ? 0.5 : 0.48 + 0.16 * rnd(), sus = Math.min(b * panta, 6.5), str = fel === 5 || W < 5 ? 0.35 : 1.0;
@@ -53,7 +65,7 @@ function casa(L: number, W: number, et: number, pereti: Perete, fel: number, sub
     patru("piatra", [r(-sub, p), r(-sub, q), r(0.12, q), r(0.12, p)], [0, 0, lung / 3, 0, lung / 3, sub / 3, 0, sub / 3]);
     if (simplu) patru("scanduri", [p, q, r(H, q), r(H, p)], [0, 0, lung / 3, 0, lung / 3, H / 3, 0, H / 3]);
     else { patru(`${pereti}|jos`, [p, q, r(ETAJ, q), r(ETAJ, p)], [0, 0, n, 0, n, 1, 0, 1]); if (et > 1) patru(`${pereti}|sus`, [r(ETAJ, p), r(ETAJ, q), r(H, q), r(H, p)], [0, 0, n, 0, n, et - 1, 0, et - 1]); }
-    if (k % 2) patru(pereti === "lemn" || simplu ? "scanduri" : `zid|${pereti}`, [r(H, p), r(H, q), V(p.x, H + sus, 0)], [0, 0, W / 3, 0, W / 6, sus / 3]); // frontonul
+    if (k % 2) patru(pereti === "hambar" ? "hambar|sus" : pereti === "lemn" || simplu ? "scanduri" : `zid|${pereti}`, [r(H, p), r(H, q), V(p.x, H + sus, 0)], [0, 0, W / 3, 0, W / 6, sus / 3]); // frontonul
   }
   // cele două ape, cu streașină și cu grosime
   const h0 = H - str * (sus / b), z0 = b + str, x0 = a + str, l = Math.hypot(z0, sus + str * (sus / b)); for (const s of [1, -1]) { const P = [V(-x0 * s, h0, z0 * s), V(x0 * s, h0, z0 * s), V(x0 * s, H + sus, 0), V(-x0 * s, H + sus, 0)]; patru("acoperis", P.map((q) => q.clone().setY(q.y + 0.18)), [0, 0, (2 * x0) / 3, 0, (2 * x0) / 3, l / 3, 0, l / 3]); patru("grinzi", [P[1]!, P[0]!, P[3]!, P[2]!], [0, 0, 1, 0, 1, 1, 0, 1]); patru("grinzi", [P[0]!, P[1]!, P[1]!.clone().setY(h0 + 0.18), P[0]!.clone().setY(h0 + 0.18)], [0, 0, 1, 0, 1, 1, 0, 1]); }
@@ -62,9 +74,9 @@ function casa(L: number, W: number, et: number, pereti: Perete, fel: number, sub
   if (fel === 4) { // clopotnița, cu turlă ascuțită
     const t = Math.min(4.2, W * 0.55), ht = H + sus + 5; cutie(`zid|${pereti === "lemn" ? "crem" : pereti}`, t, ht + sub, t, a + t / 2 - 0.2, (ht - sub) / 2, 0); const g = new THREE.ConeGeometry(t * 0.78, t * 2.4, 4).rotateY(Math.PI / 4); g.translate(a + t / 2 - 0.2, ht + t * 1.2, 0); parti.push(["acoperis", g]); for (const z of [-t / 2, t / 2]) cutie("grinzi", 1, 1.7, 0.06, a + t / 2 - 0.2, ht - 1.8, z);
   } else if (!simplu) {
-    if (rnd() < 0.85) cutie("cos", 0.7, 1.5 + 0.5 * rnd(), 0.7, (rnd() - 0.5) * L * 0.5, H + sus * 0.72 + 0.6, (rnd() < 0.5 ? 1 : -1) * b * 0.28);
+    if (rnd() < 0.85 && pereti !== "hambar") cutie("cos", 0.7, 1.5 + 0.5 * rnd(), 0.7, (rnd() - 0.5) * L * 0.5, H + sus * 0.72 + 0.6, (rnd() < 0.5 ? 1 : -1) * b * 0.28);
     // balcoanele de pe fațada cu fronton, câte unul la fiecare etaj
-    if (W > 6.5) for (let e = 1; e < et; e++) for (const s of fel === 2 || fel === 3 ? [1, -1] : [rnd() < 0.5 ? 1 : -1]) { const x = s * (a + 0.55), y = e * ETAJ; cutie("grinzi", 1.1, 0.14, W * 0.86, x, y - 0.07, 0); cutie("balustrada", 0.05, 0.85, W * 0.86, s * (a + 1.08), y + 0.5, 0); for (const z of [-1, 1]) cutie("balustrada", 1.05, 0.85, 0.05, x, y + 0.5, z * W * 0.43); }
+    if (W > 6.5) for (let e = 1; e < et; e++) for (const s of fel === 2 || fel === 3 ? [1, -1] : [rnd() < 0.5 ? 1 : -1]) { const x = s * (a + 0.55), y = e * ETAJ, bal = pereti === "hambar" ? "grinzi" : "balustrada"; cutie("grinzi", 1.1, 0.14, W * 0.86, x, y - 0.07, 0); cutie(bal, 0.05, 0.85, W * 0.86, s * (a + 1.08), y + 0.5, 0); for (const z of [-1, 1]) cutie(bal, 1.05, 0.85, 0.05, x, y + 0.5, z * W * 0.43); }
   }
   return parti;
 }
@@ -76,7 +88,7 @@ function material(k: string): THREE.Material {
   else if (a === "grinzi") m = new THREE.MeshStandardMaterial({ color: 0x4a3324, roughness: 0.9, side: THREE.DoubleSide }); else if (a === "balustrada") m = new THREE.MeshStandardMaterial({ color: 0x6a4a31, roughness: 0.9 }); else if (a === "cos") m = new THREE.MeshStandardMaterial({ color: 0x9a9284, roughness: 0.95 });
   else if (a === "scanduri") m = new THREE.MeshStandardMaterial({ roughness: 0.95, map: desen(256, 256, (x) => { for (let i = 0; i < 16; i++) { const v = 0.75 + 0.4 * rnd(); x.fillStyle = `rgb(${104 * v},${76 * v},${54 * v})`; x.fillRect(i * 16, 0, 15, 256); x.fillStyle = "#24170e"; x.fillRect(i * 16 + 15, 0, 1, 256); } }) });
   else if (a === "piatra" && !b) m = new THREE.MeshStandardMaterial({ roughness: 0.95, map: desen(256, 256, (x) => { x.fillStyle = "#6f695d"; x.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 21.3) { let i = -rnd() * 30; while (i < 256) { const w = 20 + rnd() * 40, v = 104 + rnd() * 60; x.fillStyle = `rgb(${v + 5},${v},${v - 10})`; x.beginPath(); x.roundRect(i, y + 1, w - 3, 18, 5); x.fill(); i += w; } } }) });
-  else m = fatada(a as Perete, b === "jos");
+  else if (a === "hambar") m = hambar(b === "jos"); else m = fatada(a as Perete, b === "jos");
   materiale.set(k, m); return m;
 }
 
@@ -90,9 +102,9 @@ export function case_(g: THREE.Group) {
   (traseu.case ?? []).forEach(([x, z, L0, W0, r, et0, fel0], i) => {
     const a = altfel.get(i) ?? {}, fel = a.fel ?? fel0; if (fel < 0) return; const rnd = seeded(77 + i * 13), lat = W0 > L0, L = lat ? W0 : L0, W = lat ? L0 : W0, S = L * W, u = rnd();
     const et = a.etaje ?? (et0 || (fel === 5 || fel === 6 || S < 30 ? 1 : fel === 4 ? 2 : fel === 2 || fel === 3 ? 4 : S < 70 ? 2 : S > 420 ? 4 : 2 + (u > 0.65 ? 1 : 0)));
-    pune(x, z, L, W, (r * Math.PI) / 180 + (lat ? Math.PI / 2 : 0), Math.max(1, Math.round(et)), S < 26 && fel === 0 ? 5 : fel, a.pereti ?? (fel === 4 ? "crem" : fel === 2 || fel === 3 || S > 420 ? (["crem", "alb", "roz", "gri"] as const)[Math.floor(u * 4)]! : u < 0.5 ? "lemn" : u < 0.75 ? "alb" : u < 0.9 ? "crem" : "piatra"), a.acoperis ?? (rnd() < 0.55 ? "ardezie" : rnd() < 0.6 ? "maro" : "tabla"), 31 + i * 7);
+    pune(x, z, L, W, (r * Math.PI) / 180 + (lat ? Math.PI / 2 : 0), Math.max(1, Math.round(et)), S < 26 && fel === 0 && a.pereti !== "hambar" ? 5 : fel, a.pereti ?? (fel === 4 ? "crem" : fel === 2 || fel === 3 || S > 420 ? (["crem", "alb", "roz", "gri"] as const)[Math.floor(u * 4)]! : u < 0.5 ? "lemn" : u < 0.75 ? "alb" : u < 0.9 ? "crem" : "piatra"), a.acoperis ?? (rnd() < 0.55 ? "ardezie" : rnd() < 0.6 ? "maro" : "tabla"), 31 + i * 7);
   });
-  (reteta.casePuse ?? []).forEach(([s, l, L, W, et, pereti, rot = 0], i) => { const q = langa(s, l); pune(q.x, q.z, L, W, Math.atan2(-q.p.tz, q.p.tx) + (rot * Math.PI) / 180, et, L * W < 26 ? 5 : 0, pereti, "ardezie", 900 + i * 7); });
+  (reteta.casePuse ?? []).forEach(([s, l, L, W, et, pereti, rot = 0], i) => { const q = langa(s, l); pune(q.x, q.z, L, W, Math.atan2(-q.p.tz, q.p.tx) + (rot * Math.PI) / 180, et, L * W < 26 && pereti !== "hambar" ? 5 : 0, pereti, "ardezie", 900 + i * 7); });
   for (const l of pe.values()) for (const [k, geo] of l) { const m = new THREE.Mesh(mergeGeometries(geo), material(k)); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); g.add(m); apropiate(g).push([m, 900]); }
 }
 
