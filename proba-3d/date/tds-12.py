@@ -1,3 +1,49 @@
-"""TDS, secțiunea 12: Passeur de Pralognan – Cormet de Roselend. Ce e la fel la toate e în utmb.py."""
-from utmb import sectiune
-sectiune("tds-12")
+"""TDS, secțiunea 12: Passeur de Pralognan – Cormet de Roselend. Ce e la fel la toate e în utmb.py.
+Linia comună se corectează în trei locuri:
+- PASSEUR: bucla de sub șa rotunjită după film (cele două coturi spre stânga rămân); punctul de la s = 0 rămâne pe loc;
+- DRUMUL: de la vadul de sub Dent d'Arpire până la Cormet linia era trasă din ochi, pe lângă drumul de pietriș (și cu un dus-întors); aici e chiar drumul din poza aeriană IGN;
+- CORMET: în film se lasă drumul la cotul de deasupra parcării și se intră în ea pe o potecă; punctul de la capăt e cel comun."""
+import math
+import utmb
+_mij=utmb.mijlocul('tds-12');ORIGINE=_mij;SATELIT=utmb.SATELIT
+def _px(z,lon,lat):
+    """din pixelii pozei IGN (ign.py, treapta z, colțul din stânga sus la lon, lat) în [lon, lat]"""
+    n=2**z*256;x0=(lon+180)/360*n;y0=(1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n
+    return lambda x,y:((x0+x)/n*360-180,math.degrees(math.atan(math.sinh(math.pi*(1-2*(y0+y)/n)))))
+_a17=_px(17,6.6885,45.6915);_a18=_px(18,6.6865,45.6945);_a19=_px(19,6.7095,45.6708)
+SUS=[_a19(*p) for p in [(986,1034),(959,1003),(946,971),(957,912),(930,924),(904,934),(916,886),(957,822),(973,732),(954,722),(959,700),(949,655),(949,562),(927,527),(884,500),(834,499),(806,528),(774,551),(746,550),(716,535),(682,527),(655,552),(618,577),(589,590),(552,573)]]
+DRUM=[_a17(*p) for p in [(1257,1590),(1247,1535),(1249,1480),(1262,1435),(1283,1392),(1301,1350),(1335,1295),(1375,1235),(1405,1165),(1427,1110),(1434,1050),(1437,980),(1426,920),(1422,850),(1412,800),(1397,745),(1398,712),(1413,688),(1421,640),(1419,605),(1402,582),(1376,560),(1360,535),(1351,512),(1322,495),(1290,490),(1253,490),(1235,470),(1222,447),(1235,405),(1234,370),(1222,302),(1227,240),(1216,228),(1170,222),(1100,220),(1040,232),(1000,241),(950,246),(900,235),(845,214),(800,198),(765,190),(710,176),(660,172),(600,179),(552,183)]]
+CORMET=[_a18(x*1.1185,y*1.1185) for x,y in [(1262,1062),(1240,1087),(1210,1104),(1180,1110),(1148,1108),(1100,1084),(1040,1050),(1005,1027),(975,1010),(930,1018),(870,1030),(840,1026),(800,1009),(745,982),(690,966),(663,953),(648,930),(640,898),(618,882),(600,865),(603,845),(620,822),(645,806),(690,800),(720,803)]]
+_L,_d=utmb.linia(4);_a,_b=utmb.SECTIUNI['tds-12'][1:3]
+def _noua():
+    q=[(tuple(p),m-_a) for p,m in zip(_L,_d) if -60<=m-_a<-4];g=lambda m:next((tuple(u+(v-u)*(m-_d[i])/(_d[i+1]-_d[i]) for u,v in zip(_L[i],_L[i+1]))) for i in range(len(_d)-1) if _d[i]<=m<=_d[i+1])
+    zero=g(_a);q.append((zero,0.));d=0.;p0=zero;cap=g(_b);k=None
+    for p in SUS[1:]+[tuple(p) for p,m in zip(_L,_d) if 235<m-_a<1880]+VAD+DRUM+CORMET+[cap,None]+[tuple(p) for p,m in zip(_L,_d) if 0<m-_b<=60]+[g(_b+58)]:
+        if p is None:k=d;continue
+        e=math.hypot((p[0]-p0[0])*utmb.KX0,(p[1]-p0[1])*utmb.KY0)
+        if e<.5:continue
+        d+=e;p0=p;q.append((p,d))
+    return q,k
+VAD=[tuple(p) for p,m in zip(_L,_d) if 1880<m-_a<1950]
+_linia,_lung=_noua();_l=list(utmb.SECTIUNI['tds-12']);_l[2]=_l[1]+_lung;utmb.SECTIUNI['tds-12']=tuple(_l);print('lungimea',round(_lung,1))
+utmb.bucata_liniei=lambda nr,*a,**k:_linia;utmb.mijlocul=lambda nr:_mij
+import comun as c
+np=c.np
+_scrie,_sat=c.scrie,c.sat
+def verde(*a):
+    """Poza e din august, cu pajiștile uscate; filmul e din iulie, cu verde crud: ce e cafeniu se înverzește, piatra rămâne."""
+    p=_sat(*a).astype(float);r,g,b=p[...,0],p[...,1],p[...,2];k=np.clip((r-g+22)/20,0,1)*np.clip((128-(r+g+b)/3)/25,0,1)*np.clip(((r+g)/2-b-8)/14,0,1)
+    return np.stack([r*(1-.2*k)+2*k,g*(1+.22*k)+8*k,b*(1-.15*k)],-1).clip(0,255).astype('u1')
+def _apa2(X,Z,raza=190):
+    """Pârâul dinaintea vadului mare (fără nume pe hartă): cât curge la cel mult `raza` metri de locul unde îl trece poteca, de sus în jos."""
+    w=[]
+    for q in utmb.citeste('osm-4')['w']:
+        p=np.array([((6.6+u/utmb.KX0-c.LON0)*c.KX,-(45.68+v/utmb.KY0-c.LAT0)*c.KY) for u,v in zip(q[4][::2],q[4][1::2])]);w.append(p)
+    x0,z0=69.,81.;p=min(w,key=lambda p:np.hypot(p[:,0]-x0,p[:,1]-z0).min() if len(p)>3 else 1e9);d=c.dist(p);u=np.arange(0,d[-1],5.);p=np.c_[np.interp(u,d,p[:,0]),np.interp(u,d,p[:,1])];p=p[np.hypot(p[:,0]-x0,p[:,1]-z0)<raza]
+    if c.H(p[:1,0],p[:1,1])[0]<c.H(p[-1:,0],p[-1:,1])[0]:p=p[::-1]
+    return p[:,0],p[:,1],c.iso(c.gaussian_filter1d(c.H(p[:,0],p[:,1],1),1.5))-.45
+def scrie(nume,**k):
+    r=[k['rau'],_apa2(k['X'],k['Z'])];print('ape',[(len(q[0]),q[0][[0,-1]].round(),q[1][[0,-1]].round()) for q in r]);k['rau']=tuple(np.concatenate([q[i] for q in r]) for i in range(3))
+    c.sat=verde;_scrie(nume,**k);c.sat=_sat
+c.scrie=scrie
+if globals().get('HARTA') or __name__=='__main__':utmb.sectiune("tds-12",neted=4,rau=("Ruisseau de la Neuva",1946))
