@@ -184,6 +184,8 @@ export interface Reteta {
   pasaje?: [de: number, la: number, lat: number, h: number][];
   /** stâlpi de iluminat: [de la, până la, din câți în câți metri, lateral] */
   felinare?: [de: number, la: number, pas: number, lateral: number][];
+  /** sub cota asta a scenei, ce e alb în poza din satelit (`piatra`) e pietrișul din albia râului, nu stâncă la zi */
+  prundis?: number;
   /** de câte ori e mai lat râul decât un pârâu de munte (1,1 m jumătatea albiei la început, 3 m la sfârșit); implicit 1 */
   rauLat?: number;
   /** ghețarii și zăpada veșnică din poza din satelit rămân albe pe munții de departe, de la cota asta a scenei în sus */

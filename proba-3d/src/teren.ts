@@ -309,7 +309,7 @@ export function loc(x: number, z: number): Loc {
   const px = corectat(x + 3, z) - corectat(x - 3, z), pz = corectat(x, z + 3) - corectat(x, z - 3), panta = Math.hypot(px, pz) / 6 - 0.35 * p.des - (reteta.inierbat ?? 0);
   sta = Math.max(sta, smooth(0.95, 1.35, panta + fbm(x * 0.13, z * 0.13, 3) * 0.8));
   // calcarul la zi: colți și lespezi ieșite din iarbă, unde poza din satelit e albă
-  const al = albul(x, z), colt = al > 0.03 ? smooth(0.32, 0.62, al * 0.9 + 0.3 * zgomot(x * 0.17, z * 0.17) + 0.22 * zgomot(x * 0.55, z * 0.55) + (SIST ? 0.3 * zgomot(x * 0.06, z * 0.06) : 0)) : 0;
+  const al = albul(x, z), prund = reteta.prundis !== undefined && baza < reteta.prundis ? smooth(0.25, 0.55, al + 0.22 * zgomot(x * 0.13, z * 0.13)) : 0, colt = al > 0.03 && !(reteta.prundis !== undefined && baza < reteta.prundis) ? smooth(0.32, 0.62, al * 0.9 + 0.3 * zgomot(x * 0.17, z * 0.17) + 0.22 * zgomot(x * 0.55, z * 0.55) + (SIST ? 0.3 * zgomot(x * 0.06, z * 0.06) : 0)) : 0;
   if (colt > 0 && SIST) { albie = colt; y += colt * smooth(0.8, 3, d) * (0.1 + 0.42 * Math.abs(zgomot(x * 0.6 + 4, z * 0.6)) + 0.2 * Math.abs(zgomot(x * 1.7, z * 1.7))); } // grohotiș: lespezi unele peste altele
   else if (colt > 0) { sta = Math.max(sta, colt); y += colt * smooth(1.5, 6, d) * (0.35 + 1.1 * Math.abs(zgomot(x * 0.33 + 4, z * 0.33))); }
   // coastele abrupte de departe: muchii și văiugi
@@ -367,6 +367,7 @@ export function loc(x: number, z: number): Loc {
         const petic = smooth(-0.16, 0.16, 0.75 * zgomot(x * 0.17 + 3, z * 0.17) + 0.4 * zgomot(x * 0.6, z * 0.6 + 8) + 1.5 * tare - 0.75) * (k2 / tare) * (1 - pot * (0.45 + 0.4 * zgomot(x * 1.9, z * 1.9))); galben = Math.max(galben, petic); y += 0.1 * petic * (1 - 0.6 * pot); pam *= 1 - petic; }
     }
   }
+  if (prund > 0) { albie = Math.max(albie, prund * (1 - 0.8 * pot)); sta *= 1 - prund; pam *= 1 - prund; } // albia largă de pietriș a unui râu
   for (const c of APE) { // balta: apă puțină într-o covată, cu mal de noroi
     const u = x - c.x, v = z - c.z, e = Math.hypot((u * c.tx + v * c.tz) / c.a, (u * c.tz - v * c.tx) / c.b) * (1 + 0.16 * zgomot(x * 0.23 + 3, z * 0.23) + 0.06 * zgomot(x * 0.7, z * 0.7)); if (e > 2.1) continue;
     y = lerp(c.y + (e < 1 ? -0.4 * (1 - e * e) : 0.22 * (e - 1)), y, smooth(1.1, 2.1, e)); pam = Math.max(pam, 1 - smooth(1.25, 1.7, e + 0.3 * zgomot(x * 0.5, z * 0.5))); sta *= smooth(1.4, 2, e); albie *= smooth(1.4, 2, e);
