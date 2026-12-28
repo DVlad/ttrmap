@@ -59,32 +59,32 @@ export function pePotecaAsta(l: readonly Punct[]): Plimbare[] {
 }
 
 /**
- * Pe hartă: semnul „3D” la toate plimbările, iar la cele de la îndemână o dungă lată pe sub marcaj, coral și galbenă la zonele periculoase,
- * ca să rămână la vedere și marcajul, și închiderea de iarnă. `arata` se cheamă la orice schimbare a listei; `aleasa` se vede și nedescărcată.
+ * Pe hartă: semnul „3D” și o dungă lată pe sub marcaj, coral și galbenă la zonele periculoase, la toate plimbările, și la cele nedescărcate.
+ * Dunga e mai lată decât linia potecilor închise, ca să se vadă amândouă. `inchis`: poteca e închisă azi, deci semnul are și un triunghi.
+ * `arata` se cheamă la orice schimbare a listei sau a închiderilor.
  */
 export function arataPlimbari(h: Harta, deschide: (p: Plimbare) => void) {
   const linie = (id: string, c: [number, number][], rau: boolean): GeoJSON.Feature => ({ type: "Feature", properties: { id, rau }, geometry: { type: "LineString", coordinates: c } });
   h.addSource("plimbari", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   const rotund = { "line-join": "round", "line-cap": "round" } as const;
-  const lat = (plus: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 10, 6 + plus, 12, 9 + plus, 16, 19 + plus];
+  const lat = (plus: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 10, 9 + plus, 12, 13 + plus, 16, 22 + plus];
   h.addLayer({ id: "plimbari-contur", type: "line", source: "plimbari", minzoom: 10, layout: rotund, paint: { "line-color": "#14171c", "line-width": lat(3) } }, "marcaje");
   h.addLayer({ id: "plimbari", type: "line", source: "plimbari", minzoom: 10, layout: rotund, paint: { "line-color": ["case", ["get", "rau"], "#ffc53d", "#ec6a50"], "line-width": lat(0) } }, "marcaje");
   let semne: Marker[] = [], desenat = "";
   const vad = () => { for (const s of semne) s.getElement().style.display = h.getZoom() < 10 ? "none" : ""; };
   h.on("zoom", vad);
   return {
-    arata(laIndemana: (p: Plimbare) => boolean, aleasa = "") {
-      const toate = plimbari(), cheie = JSON.stringify([aleasa, ...toate.map((p) => [p.id, p.fisier.sha256, laIndemana(p)])]);
+    arata(laIndemana: (p: Plimbare) => boolean, inchis: (p: Plimbare) => boolean, aleasa = "") {
+      const toate = plimbari(), cheie = JSON.stringify([aleasa, ...toate.map((p) => [p.id, p.fisier.sha256, laIndemana(p), inchis(p)])]);
       if (cheie === desenat) return;
       desenat = cheie;
-      const seVad = toate.filter((p) => laIndemana(p) || p.id === aleasa);
       // Fără harta lumii, harta e ținută pe România (harta.ts). Un traseu din altă țară trebuie totuși să se vadă, fie și fără hartă sub el.
       const tine = h.getMaxBounds();
-      if (tine && seVad.some((p) => !tine.contains(p.linie[0]!))) { h.setMaxBounds(null); h.setMinZoom(2); }
-      h.getSource<GeoJSONSource>("plimbari")!.setData({ type: "FeatureCollection", features: seVad.flatMap((p) => [linie(p.id, p.linie, false), ...p.periculoase.map(([a, b]) => linie(p.id, bucata(p, a, b), true))]) });
+      if (tine && toate.some((p) => (laIndemana(p) || p.id === aleasa) && !tine.contains(p.linie[0]!))) { h.setMaxBounds(null); h.setMinZoom(2); }
+      h.getSource<GeoJSONSource>("plimbari")!.setData({ type: "FeatureCollection", features: toate.flatMap((p) => [linie(p.id, p.linie, false), ...p.periculoase.map(([a, b]) => linie(p.id, bucata(p, a, b), true))]) });
       for (const s of semne) s.remove();
       semne = toate.map((p) => {
-        const b = document.createElement("button"), are = laIndemana(p); b.className = `semn-3d${are ? "" : " de-luat"}`; b.innerHTML = `3D${are ? "" : ic("jos")}`; b.setAttribute("aria-label", `${p.nume} în 3D${are ? "" : ", de descărcat"}`);
+        const b = document.createElement("button"), are = laIndemana(p), nu = inchis(p); b.className = `semn-3d${are ? "" : " de-luat"}${nu ? " inchis" : ""}`; b.innerHTML = `${nu ? ic("atentie") : ""}3D${are ? "" : ic("jos")}`; b.setAttribute("aria-label", `${p.nume} în 3D${are ? "" : ", de descărcat"}${nu ? ", potecă închisă acum" : ""}`);
         b.addEventListener("click", (e) => { e.stopPropagation(); deschide(p); });
         return new Marker({ element: b, anchor: "bottom" }).setLngLat(p.linie[0]!).addTo(h);
       });
