@@ -25,7 +25,7 @@ import { cheia, Marcaje, numeSemn, semnSvg, type PachetMarcaje } from "./marcaje
 import { cauta, marcate, simplu, uneste, type LinieMarcata, type Marcat, type Ordine } from "./marcate";
 import { navigatie, type Pozitie, type Pregatire } from "./navigatie";
 import { cautaLocuri, cheiaLocului, coordonate, locuriDin, NUME, type Loc, type NumeBrute } from "./nume";
-import { areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, dinTara, FARA_SEMNAL, hartiLa, iaCatalog, iaTara, inMasiv, instalate, laIndemana, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, tari, vedeDePeNet, type Masiv, type Metoda } from "./pachet";
+import { acopera, areHarta, areVersiuneNoua, citesteTot, descarcaMasiv, dinTara, FARA_SEMNAL, hartiLa, iaCatalog, iaTara, inMasiv, instalate, laIndemana, masive, octeti, opresteDescarcarea, peTelefon, pregateste, scoateMasiv, stergeTot, tari, vedeDePeNet, type Masiv, type Metoda } from "./pachet";
 import { desenata, ms, nota, rezultate, tur } from "./proba";
 import { arataPlimbari, culorile, cuM, ePericulos, inSens, metriPericulosi, loculDe, metrulDe, numeleDe, pePotecaAsta, plimba, semnStart, ultimulStart, type Deschisa } from "./plimbare";
 import { areVersiuneNoua3d, descarcaPlimbarea, iaPlimbarile, laIndemana3d, peTelefon3d, pregatestePlimbarile, plimbari, scoatePlimbarea, type Plimbare } from "./plimbari";
@@ -141,7 +141,7 @@ function mergi(n: Mod) {
   inchideChatul?.(); inchideChatul = null;
   if (n === "iesire" && (mod === "acasa" || mod === "iesiri" || mod === "istoric")) dinIesiri = mod;
   if (n === "vezi" && mod !== "vezi") dinVezi = mod === "cauta" || mod === "trasee" || mod === "iesire" || mod === "istoric" ? mod : mod === "iesireNoua" ? dinVezi : "lista";
-  if (n !== "harti") sessionStorage.removeItem("laRuta");
+  if (n !== "harti") { sessionStorage.removeItem("laRuta"); sessionStorage.removeItem("la3d"); }
   peste = null; intreg = false; vazutPeHarta = ""; mod = n; ales = n === "editor" ? ales : -1;
   if (n !== "acasa" && !history.state) history.pushState(1, "");
   if (n === "acasa" && history.state) { ignora = true; history.back(); }
@@ -1332,9 +1332,48 @@ const plimbarea = (id: string) => inSens(plimbari().find((x) => x.id === id)!, i
 let strat3d: ReturnType<typeof arataPlimbari> | null = null, aleasa3d = "";
 function arata3d(aleasa = "") { aleasa3d = aleasa; strat3d?.arata(laIndemana3d, aleasa); }
 const dinOchi = (p: Plimbare) => `Făcută după un video și după relief. ${p.periculoase.length ? "Adâncimile" : "Stâncile"} sunt puse din ochi: nu e pentru orientare pe munte.`;
+/** Plimbările la care ai ales să mergi mai departe fără harta zonei. */
+const faraHarta3d = new Set<string>();
+/** Locurile plimbării, din 20 în 20 de puncte, care nu au harta detaliată sub ele. */
+const faraHartaSub = (p: Plimbare) => p.linie.filter(([lon, lat], i) => (i % 20 === 0 || i === p.linie.length - 1) && !areHarta(lon, lat));
+/** Întâi harta zonei, apoi 3D-ul. Fără internet nu mai cere harta la un traseu care se poate porni deja. */
+const cereHarta3d = (p: Plimbare) => !faraHarta3d.has(p.id) && !(laIndemana3d(p) && !navigator.onLine) && faraHartaSub(p).length > 0;
+const inCatalog = ([lon, lat]: readonly [number, number]) => masive().some((m) => inMasiv(m, lon, lat));
+/** Hărțile care lipsesc de sub plimbare. Lista altei țări se aduce abia acum, dacă trebuie. `null`: nu a venit, deci nu se știe. */
+async function hartiSub3d(p: Plimbare): Promise<Masiv[] | null> {
+  const l = faraHartaSub(p), straine = l.filter((q) => !inCatalog(q));
+  if (straine.length && !tari().length) await iaCatalog().catch(() => {});
+  // Capetele și mijlocul ajung: listele vin pe țări, iar o plimbare are câțiva kilometri.
+  for (const i of new Set([0, straine.length >> 1, straine.length - 1])) if (straine[i]) await hartiLa(...straine[i]);
+  const gasite = acopera(l, masive()), neaduse = !tari().length || tari().some((t) => !dinTara(t.id) && l.some(([x, y]) => !inCatalog([x, y]) && x > t.bbox[0] && x < t.bbox[2] && y > t.bbox[1] && y < t.bbox[3]));
+  return gasite.length || !neaduse ? gasite : null;
+}
+/** Pasul dinaintea 3D-ului: harta zonei. După descărcare aplicația o ia de la capăt și revine la fișa plimbării. */
+function pasulHartii(p: Plimbare, titlu: string) {
+  deschide({ pas: "punct" }, `${titlu}<p>Ia întâi harta zonei, cu poteci, relief și marcaje. Fără ea, în jurul traseului vezi doar harta simplă.</p>
+    <ol class="pasi"><li class="acum"><b>Harta zonei</b><small id="harta3d" role="status">Caut harta…</small></li><li><b>Traseul în 3D</b><small>${mb(p.fisier.octeti)}${peTelefon3d(p.id) ? `, ${peEl()}` : ""}</small></li></ol>
+    <div class="rand"><button data-f="fara3d">Continuă fără hartă</button><button class="tare" data-f="harta3d" disabled>Descarcă harta</button></div>`);
+  arata3d(p.id);
+  const stare = $("#harta3d"), buton = $<HTMLButtonElement>("#jos [data-f=harta3d]");
+  const scrie = (l: readonly Masiv[]) => {
+    const cat = mb(l.reduce((s, m) => s + octeti(m), 0));
+    stare.textContent = `${l.map((m) => m.nume).join(", ")}, ${cat}`; buton.textContent = l.length > 1 ? "Descarcă hărțile" : "Descarcă harta"; buton.disabled = false;
+    fapte.harta3d = () => { const id = l.map((m) => m.id); sessionStorage.setItem("la3d", p.id); cautHarti.aici = id; mergi("harti"); return fapte.descarca!(id.join(), jos); };
+  };
+  fapte.fara3d = () => { faraHarta3d.add(p.id); vedePlimbarea(plimbarea(p.id)); };
+  const lipsa = faraHartaSub(p);
+  if (lipsa.every(inCatalog)) { scrie(acopera(lipsa, masive())); return; }
+  void hartiSub3d(p).then((l) => {
+    if (!stare.isConnected) return;
+    if (!l) { stare.textContent = "Nu ajung la serverul de hărți. Ai internet?"; buton.textContent = "Mai caută"; buton.disabled = false; fapte.harta3d = () => pasulHartii(p, titlu); }
+    // Nu e nicio hartă pentru zona asta: pasul nu are rost.
+    else if (l.length) scrie(l); else void fapte.fara3d!("", jos);
+  });
+}
 function vedePlimbarea(p: Plimbare, de?: number) {
   const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z === 1 ? "O zonă periculoasă" : `${z} zone periculoase`}, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
   start3d?.scoate(); start3d = null;
+  if (cereHarta3d(p)) { if (de !== undefined) porneste3d.set(p.id, de); pasulHartii(p, titlu); return; }
   if (!laIndemana3d(p)) {
     deschide({ pas: "punct" }, `${titlu}<p>Mergi pe potecă la firul ierbii și vezi dinainte ${z ? "locurile expuse" : "cum arată drumul"}. După descărcare merge și fără semnal, iar din Descărcate îl ștergi oricând.</p>
       <div class="rand"><button class="tare" data-f="descarca3d" data-v="${p.id}">Descarcă, ${mb(p.fisier.octeti)}</button></div><p class="nota">${dinOchi(p)}</p>`);
@@ -1379,6 +1418,8 @@ let iau3d: Promise<void> | null = null;
 /** Din fișă sau din Descărcate. E mic, deci se descarcă pe loc, fără ecran separat și fără repornirea hărții. */
 fapte.descarca3d = async (id, b) => {
   if (iau3d) { mesaj("Se descarcă deja un traseu. Încearcă imediat după."); return; }
+  // Din Descărcate, fără harta zonei: fișa o cere întâi pe ea.
+  if (b.closest(".harti") && !peTelefon3d(id) && cereHarta3d(plimbarea(id))) { await fapte.arata3d!(id, jos); return; }
   const buton = b as HTMLButtonElement, era = b.innerHTML, dinLista = !!b.closest(".harti"), spune = (n: number) => { b.textContent = dinLista ? `${n}%` : `Se descarcă, ${n}%`; };
   buton.disabled = true; spune(0);
   try { await (iau3d = descarcaPlimbarea(id, spune)); } catch (e) { buton.disabled = false; b.innerHTML = era; throw e; } finally { iau3d = null; }
@@ -2049,7 +2090,7 @@ fapte.descarca = async (v) => {
     }
   } catch (e) {
     descarc = false;
-    if (!gata) { randHarti(""); throw e; }
+    if (!gata) { const la3d = sessionStorage.getItem("la3d"); if (la3d) void fapte.arata3d!(la3d, jos); else randHarti(""); throw e; }
     sessionStorage.setItem("mesaj", `${gata} din ${l.length} hărți sunt ${peEl()}. ${motiv(e)}`);
   }
   h.off("moveend", tineLocul); tineCadrul(cadruMasiv(l[Math.max(0, gata - 1)]!)); location.reload();
@@ -2336,6 +2377,9 @@ async function porneste() {
     // După ce ai descărcat harta care lipsea, drumul cerut se caută din nou.
     const r = sessionStorage.getItem("laRuta") ? rutaVeche() : null;
     if (r) { D.de = r.de; D.la = r.la; mergi("ruta"); void cautaDrumul().catch((x: unknown) => mesaj(motiv(x))); } else arata();
+    // La fel și plimbarea 3D a cărei hartă tocmai a venit.
+    const la3d = sessionStorage.getItem("la3d"); sessionStorage.removeItem("la3d");
+    if (la3d && plimbari().some((p) => p.id === la3d)) { void fapte.plimbare!(la3d, jos); if (!ramas) mesaj(`Harta zonei e ${peEl()}. Acum ${laIndemana3d(plimbarea(la3d)) ? "poți porni în 3D" : "ia traseul în 3D"}.`); }
   }
   if (!Capacitor.isNativePlatform()) Object.assign(window, { harta: h });
   // Pe Android, filtrul după extensie lasă fișierele .gpx gri în lista de ales.
