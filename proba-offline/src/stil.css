@@ -395,6 +395,7 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--cora
 /* Încă nedescărcată: semnul spune că e acolo, fără să strige. */
 .semn-3d.de-luat { display: flex; align-items: center; gap: 5px; background: #15181c; color: #fff; border-color: #ec6a50; }
 .semn-3d.de-luat::after { border-top-color: #ec6a50; } .semn-3d .ic { width: 15px; height: 15px; }
+.semn-3d.inchis { display: flex; align-items: center; gap: 5px; } .semn-3d.de-luat.inchis .ic:first-child { color: #ffc53d; }
 .start-3d { display: grid; place-items: center; background: #15181c; color: #fff; cursor: grab; touch-action: none; white-space: nowrap; }
 .start-3d:active { cursor: grabbing; }
 .alege-start .semn-3d:not(.start-3d) { visibility: hidden; }

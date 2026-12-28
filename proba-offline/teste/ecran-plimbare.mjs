@@ -42,14 +42,20 @@ try {
     await pana(async () => !(await f("capat", "la").getAttribute("aria-label")).includes("Alege"), await f("capat", "la").getAttribute("aria-label"));
     await f("inapoi").click(); await semn("Jepii Mici").waitFor(); await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 11 }), MIJLOC); await p.waitForTimeout(500);
   });
-  if (!lat) await pas("nedescărcată, plimbarea e doar un semn, iar fișa spune cât ocupă", async () => {
-    sigur(await dungi() === "", await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === plimbari.length, "semnele nu spun că sunt de descărcat");
-    await semn("Jepii Mici").click(); await f("descarca3d", "jepii-mici").waitFor(); sigur((await f("descarca3d").innerText()) === "Descarcă, 0,3 MB", await f("descarca3d").innerText()); await pana(async () => await dungi() === "jepii-mici", `pe hartă: ${await dungi()}`);
-    await linistita(); await p.waitForTimeout(800); await p.screenshot({ path: join(capturi, "telefon-de-luat.jpg"), type: "jpeg", quality: 85 }); await f("inchidePeste").click(); await pana(async () => await dungi() === "", "dunga a rămas după închidere");
+  if (!lat) await pas("și nedescărcate, plimbările se văd pe hartă, iar fișa spune cât ocupă", async () => {
+    sigur(await dungi() === toateId, await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === plimbari.length, "semnele nu spun că sunt de descărcat");
+    await semn("Jepii Mici").click(); await f("descarca3d", "jepii-mici").waitFor(); sigur((await f("descarca3d").innerText()) === "Descarcă, 0,3 MB", await f("descarca3d").innerText());
+    await linistita(); await p.waitForTimeout(800); await p.screenshot({ path: join(capturi, "telefon-de-luat.jpg"), type: "jpeg", quality: 85 }); await f("inchidePeste").click();
+  });
+  // Închiderile de iarnă de pe Jepii Mici țin din noiembrie până în iunie (public/inchideri.json).
+  if (new Date().getMonth() > 9 || new Date().getMonth() < 6) await pas("iarna, semnul și fișa spun că poteca e închisă, iar dunga rămâne sub linia de închis", async () => {
+    sigur((await semn("Jepii Mici").getAttribute("aria-label")).includes("potecă închisă acum"), "semnul nu spune"); sigur(!(await semn("UTMB 1: Chamonix – Les Houches").getAttribute("aria-label")).includes("închisă"), "spune și unde nu e");
+    await semn("Jepii Mici").click(); sigur((await f("deCeInchis").innerText()).startsWith("Închis acum: Jepii Mici"), await f("deCeInchis").innerText()); await f("deCeInchis").click(); await p.locator("#mesaj", { hasText: "Salvamont Prahova" }).waitFor();
+    sigur(await p.evaluate(() => { const l = window.harta.getStyle().layers.map((x) => x.id); return l.indexOf("plimbari") < l.indexOf("inchise-contur"); }), "dunga acoperă linia de închis"); await f("inchidePeste").click();
   });
   if (!lat) await pas("fără internet spune de ce nu se descarcă, apoi se descarcă pe loc", async () => {
     await semn("Jepii Mici").click(); await c.setOffline(true); await f("descarca3d").click(); await p.locator("#mesaj", { hasText: "Ai internet?" }).waitFor(); sigur((await f("descarca3d").innerText()) === "Descarcă, 0,3 MB" && await f("descarca3d").isEnabled(), "butonul nu și-a revenit");
-    await c.setOffline(false); await f("descarca3d").click(); await f("plimba").waitFor(); sigur(await dungi() === "jepii-mici", await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === plimbari.length - 1, "semnul nu s-a schimbat"); await f("inchidePeste").click();
+    await c.setOffline(false); await f("descarca3d").click(); await f("plimba").waitFor();  sigur(await p.locator(".semn-3d.de-luat").count() === plimbari.length - 1, "semnul nu s-a schimbat"); await f("inchidePeste").click();
   });
   if (lat) await pas("pe calculator nu trebuie descărcate", async () => { await pana(async () => await dungi() === toateId, await dungi()); sigur(await p.locator(".semn-3d.de-luat").count() === 0, "cere descărcare"); });
   await pas("de aproape se vede bucata, cu zonele periculoase", async () => { await p.evaluate((x) => window.harta.jumpTo({ center: x, zoom: 15.5 }), MIJLOC); await p.waitForFunction(() => window.harta.queryRenderedFeatures({ layers: ["plimbari"] }).some((q) => q.properties.rau), null, { timeout: 30000 }); await p.waitForTimeout(1500); });
@@ -154,7 +160,7 @@ try {
   await pas("șters din Descărcate, pleacă de pe telefon și după repornire", async () => {
     await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); await f("harti").click(); await p.locator("#server", { hasText: /^$/ }).waitFor({ state: "attached" }); const sterge = f("scoate3d", "jepii-mici"); await sterge.click(); sigur((await sterge.innerText()) === "Sigur?", await sterge.innerText()); await sterge.click(); await f("descarca3d", "jepii-mici").waitFor(); sigur(await f("scoate3d", "brana-mare").count() === 1, "a plecat și celălalt");
     const are = () => p.evaluate(async () => (await (await caches.open("harti")).keys()).map((x) => new URL(x.url).pathname).filter((x) => x.includes("3d-")).join()); sigur(await are() === "/3d-brana-mare.bin", await are());
-    await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); const vrea = lat ? toateId : "brana-mare"; await pana(async () => await dungi() === vrea, `pe hartă: ${await dungi()}`);
+    await p.goto(acasa); await p.waitForFunction(() => window.harta?.getSource?.("plimbari"), null, { timeout: 60000 }); if (!lat) await pana(async () => await p.locator(".semn-3d:not(.de-luat)").count() === 1, "semnele nu s-au schimbat");
   });
   await pas("fără erori și fără cereri în afară", async () => { const x = afara.filter((u) => !/open-meteo|harta\.ttr/.test(u)); sigur(!erori.length && !x.length, [...erori, ...x].join("; ")); });
 } catch (e) { rau++; console.log(`✗ ${e.message}`); await p.screenshot({ path: join(capturi, "cade.png") }).catch(() => {}); } finally { await br.close(); await web.close(); }

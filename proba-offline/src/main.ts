@@ -1328,9 +1328,27 @@ let alege3d: (m: number) => void = () => {};
 let vezi3d = () => {};
 /** Plimbarea, în sensul ales ultima oară. */
 const plimbarea = (id: string) => inSens(plimbari().find((x) => x.id === id)!, intors3d.get(id) ?? false);
-/** Ce se vede pe hartă: plimbările de la îndemână și, cât îi stă fișa deschisă, una nedescărcată. */
+/** Închiderile de azi de pe poteca unei plimbări. Se țin minte până vine altă listă sau altă zi. */
+let inchise3d: { cheie: string; pe: Map<string, { ce: Inchidere[]; oParte: boolean }> } = { cheie: "", pe: new Map() };
+function inchiseLa(p: Plimbare): { ce: Inchidere[]; /** Sub jumătate din traseu. */ oParte: boolean } {
+  const cheie = `${greu.i.v} ${new Date().toDateString()}`;
+  if (inchise3d.cheie !== cheie) inchise3d = { cheie, pe: new Map() };
+  let l = inchise3d.pe.get(p.id);
+  if (!l) {
+    const x = greu.peTraseu(p.linie.map(([lon, lat]) => ({ lon, lat, ele: 0 })), p.linie.map((_, i) => i * p.pas)).inchise.filter((y) => y.acum);
+    inchise3d.pe.set(p.id, (l = { ce: x.map((y) => y.ce), oParte: x.flatMap((y) => y.bucati).reduce((t, b) => t + b.pana - b.de, 0) < p.lungime / 2 }));
+  }
+  return l;
+}
+/** Pe fișa plimbării: 3D-ul se poate vedea oricând, poteca nu se poate merge oricând. */
+function avertisment3d(p: Plimbare): string {
+  const { ce: l, oParte } = inchiseLa(p), cu = (d: boolean) => l.filter((x) => !!x.deobicei === d).map((x) => esc(x.nume)).join(", ");
+  return l.length ? `<button class="peScurt inchis" data-f="deCeInchis" data-v="${p.id}">${ic("atentie")}<span>${[[`Închis acum${oParte ? " pe o bucată" : ""}`, cu(false)], [`De obicei închis iarna${oParte ? " pe o bucată" : ""}`, cu(true)]].filter(([, n]) => n).map((x) => x.join(": ")).join(". ")}. Traseul îl poți vedea în 3D, dar nu pleca pe el.</span>${ic("dreapta")}</button>` : "";
+}
+fapte.deCeInchis = (v) => mesaj(inchiseLa(plimbarea(v)).ce.map((x) => `${x.nume}: ${x.text} ${x.sursa}, verificat pe ${ziua(x.verificat)}.`).join(" "), 9000);
+/** Ce se vede pe hartă: toate plimbările. `aleasa` e cea cu fișa deschisă, dacă nu e la îndemână. */
 let strat3d: ReturnType<typeof arataPlimbari> | null = null, aleasa3d = "";
-function arata3d(aleasa = "") { aleasa3d = aleasa; strat3d?.arata(laIndemana3d, aleasa); }
+function arata3d(aleasa = "") { aleasa3d = aleasa; strat3d?.arata(laIndemana3d, (p) => inchiseLa(p).ce.length > 0, aleasa); }
 const dinOchi = (p: Plimbare) => `Făcută după un video și după relief. ${p.periculoase.length ? "Adâncimile" : "Stâncile"} sunt puse din ochi: nu e pentru orientare pe munte.`;
 /** Plimbările la care ai ales să mergi mai departe fără harta zonei. */
 const faraHarta3d = new Set<string>();
@@ -1371,7 +1389,7 @@ function pasulHartii(p: Plimbare, titlu: string) {
   });
 }
 function vedePlimbarea(p: Plimbare, de?: number) {
-  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z === 1 ? "O zonă periculoasă" : `${z} zone periculoase`}, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>`;
+  const z = p.periculoase.length, max = ultimulStart(p), titlu = `${cap(`${esc(p.nume)} în 3D`)}<p>${esc(p.descriere)}. ${z ? `${z === 1 ? "O zonă periculoasă" : `${z} zone periculoase`}, cu galben: ${cuM(metriPericulosi(p))} din ${cuM(p.lungime)}` : `${cuM(p.lungime)}, nicio zonă periculoasă marcată`}.</p>${avertisment3d(p)}`;
   start3d?.scoate(); start3d = null;
   if (cereHarta3d(p)) { if (de !== undefined) porneste3d.set(p.id, de); pasulHartii(p, titlu); return; }
   if (!laIndemana3d(p)) {
@@ -2245,7 +2263,7 @@ async function greleDeAfara(): Promise<LinieGrea[]> {
 async function inchideriDePeSite() {
   if (!(await inchideriNoi(greu.i.v).catch(() => false))) return;
   greu = await citesteGreu(await greleDeAfara());
-  arataInchise(h, greu.inchise());
+  arataInchise(h, greu.inchise()); arata3d(aleasa3d);
   await graf.noteaza();
   if (mod === "ruta" && D.variante.length) await cautaDrumul();
 }
@@ -2322,7 +2340,7 @@ async function porneste() {
     }
     // Când creezi un traseu, apăsarea pune un punct, chiar și pe o cabană.
     if (mod !== "editor" && (!peste || peste.pas === "punct")) {
-      const z = h.getZoom() < 12 ? undefined : h.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["plimbari"] })[0];
+      const z = h.getZoom() < 11 ? undefined : h.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["plimbari"] })[0];
       const q = z && (!peste || start3d) ? plimbari().find((p) => p.id === z.properties.id) : undefined;
       if (q) {
         const p3 = plimbarea(q.id), { m: la } = metrulDe(p3, e.lngLat.lng, e.lngLat.lat);
