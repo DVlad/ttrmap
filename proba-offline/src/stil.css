@@ -428,3 +428,18 @@ progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--cora
   .cu-harta #plimbare { width: 64vw; height: 100%; }
   .cu-harta.in-plimbare #harta { inset: 0 0 0 64vw; }
 }
+
+/* Punctele traseului, pe calculator: numărul din listă e cel de pe hartă. */
+.punctele { list-style: none; margin: 0 0 14px; padding: 0; }
+.punctele li { display: flex; align-items: center; border-radius: 14px; cursor: grab; }
+.punctele li:hover, .punctele li.ales { background: var(--ridicat); }
+.punctele li.sus { box-shadow: inset 0 2px 0 var(--coral); }
+.punctele li.jos { box-shadow: inset 0 -2px 0 var(--coral); }
+.punctele button { background: none; min-height: 52px; }
+.punctele button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 8px; text-align: left; cursor: inherit; }
+.punctele b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #15181c; border: 2px solid #fff; color: #fff; font: 800 12px/22px Manrope, Roboto, sans-serif; text-align: center; }
+.punctele .ales b { background: var(--coral); color: var(--pe-coral); }
+.punctele span { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.punctele small { display: block; font-weight: 500; font-size: 13px; color: var(--stins); }
+.punctele .scoate { flex: none; width: 44px; padding: 0; display: grid; place-items: center; color: var(--stins); }
+.punctele .scoate svg { width: 18px; height: 18px; }

@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
-import { Marker, LngLatBounds, type Map as Harta } from "maplibre-gl";
+import { Marker, LngLatBounds, type Map as Harta, type MapMouseEvent } from "maplibre-gl";
 import "./stil.css";
 import { deseneazaAfisul, trimiteAfisul, type Afis } from "./afis";
 import { amprenta, amprente, creasta, eTura, mini, mostre, toateIesirile, type Iesit } from "./an";
@@ -329,6 +329,8 @@ fapte.inregistreaza = async () => { if ((await lipsuri()).length) alegePornirea(
 
 // ---------- crearea traseului ----------
 const memorie = new Map<string, Segment>();
+/** Bucățile fără potecă, trase drept de noi. Nu se țin minte pe punct: dacă îl muți pe o potecă, drumul se leagă la loc. */
+const drepte = new WeakSet<Segment>();
 async function dreapta(a: Reper, b: Reper): Promise<Segment> {
   const n = Math.max(1, Math.min(400, Math.ceil(metri(a.lon, a.lat, b.lon, b.lat) / 30)));
   const puncte = await Promise.all(Array.from({ length: n + 1 }, async (_, i) => {
@@ -342,12 +344,12 @@ async function calculeaza() {
   const eu = ++tura, noi: Segment[] = [], retea = await graf.pentru(repere, true);
   let rupt = false;
   for (let i = 1; i < repere.length; i++) {
-    const a = repere[i - 1]!, b = repere[i]!, cheie = JSON.stringify([a.lon, a.lat, b, setari.pref]);
+    const a = repere[i - 1]!, b = repere[i]!, cheie = JSON.stringify([a.lon, a.lat, b.lon, b.lat, b.liber, setari.pref]);
     let s = memorie.get(cheie);
     if (!s) {
       const drum = b.liber ? null : retea.drum(a, b, 60, setari.pref);
-      if (!drum && !b.liber) { rupt = true; b.liber = true; }
       s = drum ?? (await dreapta(a, b));
+      if (!drum && !b.liber) { rupt = true; drepte.add(s); }
       if (memorie.size > 300) memorie.clear();
       memorie.set(cheie, s);
     }
@@ -366,53 +368,122 @@ async function calculeaza() {
   if (mod === "editor") arata();
 }
 function schimba(f: () => void) { istoric.push(JSON.stringify(repere)); if (istoric.length > 60) istoric.shift(); f(); return calculeaza(); }
+/** Punctul de pe poteca cea mai apropiată sau chiar locul cerut, dacă nu e niciuna prin preajmă. */
 async function peRetea(lon: number, lat: number): Promise<Reper> {
   // Raza depinde de zoom: cât un deget, dar cel puțin 60 m.
   const raza = Math.min(400, Math.max(60, (28 * 40075016 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** h.getZoom())));
   const l = (await graf.pentru([{ lon, lat }])).prinde(lon, lat, raza)?.punct;
-  return l ? { lon: l.lon, lat: l.lat, liber: false } : { lon, lat, liber: true };
+  return { lon: l?.lon ?? lon, lat: l?.lat ?? lat, liber: false };
 }
+
+/** Pe calculator punctele sunt numerotate în ordinea drumului, ca în lista din panou. */
+const semnul = (i: number, cate: number) => (pc() ? i + 1 : i === 0 ? "A" : i === cate - 1 ? "B" : i);
+/** Vârfurile, satele și restul numelor, după ce s-au citit. */
+let numeStiute: Loc[] | null = null;
+/** Cum se cheamă locul, dacă punctul stă pe ceva cunoscut. */
+function numeleLocului(p: Reper): string {
+  let bun = 120, nume = "";
+  for (const l of [locuri, numeStiute ?? []]) for (const x of l) {
+    if (Math.abs(x.lat - p.lat) > 0.002) continue;
+    const d = metri(x.lon, x.lat, p.lon, p.lat); if (d < bun) { bun = d; nume = x.nume; }
+  }
+  return nume;
+}
+/** Punctele drumului, în ordine: le alegi, le tragi în alt loc din listă sau le scoți. */
+function listaPunctelor(): string {
+  if (!pc() || !repere.length) return "";
+  let i = 0;
+  return `<ol class="punctele">${repere.map((p, k) => {
+    if (k) i += picioare[k - 1]?.puncte.length ?? 0;
+    const j = k ? i - 1 : 0, q = segment.puncte[j], d = R?.dist[j];
+    const langa = [d !== undefined && k ? `km ${(d / 1000).toFixed(1).replace(".", ",")}` : "", q && !Number.isNaN(q.ele) ? m(q.ele) : "", k && (p.liber || drepte.has(picioare[k - 1]!)) ? "în linie dreaptă" : ""].filter(Boolean).join(", ");
+    return `<li draggable="true" data-i="${k}"${k === ales ? ` class="ales"` : ""}><button data-f="alegePunct" data-v="${k}" aria-pressed="${k === ales}"><b>${k + 1}</b><span>${esc(numeleLocului(p) || "Punct pe hartă")}<small>${langa}</small></span></button><button class="scoate" data-f="scotPunct" data-v="${k}" aria-label="Scoate punctul ${k + 1}">${ic("x")}</button></li>`;
+  }).join("")}</ol>`;
+}
+/** Tragi un rând mai sus sau mai jos, iar drumul se reface în ordinea nouă. */
+function mutaCuMausul(l: HTMLElement) {
+  let de = -1;
+  const randul = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>("li"), curata = () => l.querySelectorAll(".sus, .jos").forEach((x) => x.classList.remove("sus", "jos"));
+  l.addEventListener("dragstart", (e) => { const x = randul(e); if (!x) return; de = Number(x.dataset.i); e.dataTransfer!.effectAllowed = "move"; e.dataTransfer!.setData("text/plain", String(de + 1)); });
+  l.addEventListener("dragover", (e) => { const x = randul(e); if (de < 0) return; e.preventDefault(); curata(); if (x && Number(x.dataset.i) !== de) x.classList.add(Number(x.dataset.i) < de ? "sus" : "jos"); });
+  l.addEventListener("drop", (e) => { const x = randul(e); e.preventDefault(); if (x && de >= 0 && Number(x.dataset.i) !== de) void mutaPunctul(de, Number(x.dataset.i)); de = -1; });
+  l.addEventListener("dragend", () => { de = -1; curata(); });
+}
+const mutaPunctul = (de: number, la: number) => { if (ales >= 0) ales = la; return schimba(() => { repere.splice(la, 0, ...repere.splice(de, 1)); }); };
 
 function editor() {
   felPlan = "editor";
+  if (pc() && !numeStiute) { numeStiute = []; void toateNumele().then((l) => { numeStiute = l; if (mod === "editor" && !peste && document.querySelector(".punctele")) arata(); }).catch(() => { numeStiute = null; }); }
   deseneaza(h, "traseu", segment.puncte.length > 1 ? [linie(segment.puncte)] : []);
   repere.forEach((p, i) => {
     const e = document.createElement("div");
     e.className = `reper${i === ales ? " ales" : ""}`;
-    e.innerHTML = `<span>${i === 0 ? "A" : i === repere.length - 1 ? "B" : i}</span>`;
+    e.innerHTML = `<span>${semnul(i, repere.length)}</span>`;
     e.addEventListener("click", (x) => { x.stopPropagation(); ales = ales === i ? -1 : i; arata(); });
     const s = new Marker({ element: e, draggable: true }).setLngLat([p.lon, p.lat]).addTo(h);
-    s.on("dragend", () => { const q = s.getLngLat(); ales = -1; if (lipsaHarta([{ lon: q.lng, lat: q.lat }])) { arata(); return; } void peRetea(q.lng, q.lat).then((n) => schimba(() => { repere[i] = { ...n, liber: n.liber || p.liber }; })).catch((x: unknown) => mesaj(motiv(x))); });
+    s.on("dragend", () => { const q = s.getLngLat(); ales = -1; if (lipsaHarta([{ lon: q.lng, lat: q.lat }])) { arata(); return; } void peRetea(q.lng, q.lat).then((n) => schimba(() => { repere[i] = { ...n, liber: p.liber }; })).catch((x: unknown) => mesaj(motiv(x))); });
     semne.push(s);
   });
   const p = repere[ales];
   const actiuni = p
-    ? `<h2>Punctul ${ales === 0 ? "A" : ales === repere.length - 1 ? "B" : ales}</h2><div class="rand" style="margin-top:0"><button class="rau" data-f="stergePunct">Șterge punctul</button>${ales > 0 ? `<button data-f="liber">${p.liber ? "Mergi pe poteci" : "Linie dreaptă"}</button>` : ""}</div>`
+    ? `<h2>Punctul ${semnul(ales, repere.length)}</h2><div class="rand" style="margin-top:0"><button class="rau" data-f="stergePunct">Șterge punctul</button>${ales > 0 && !drepte.has(picioare[ales - 1]!) ? `<button data-f="liber">${p.liber ? "Mergi pe poteci" : "Linie dreaptă"}</button>` : ""}</div>${pc() && repere.length > 1 ? `<div class="rand"><button data-f="maiDevreme" ${ales > 0 ? "" : "disabled"}>Mai devreme</button><button data-f="maiTarziu" ${ales < repere.length - 1 ? "" : "disabled"}>Mai târziu</button></div>` : ""}`
     : `${alegeri("pref", [["poteci", "Pe poteci"], ["usor", "Mai ușor"], ["scurt", "Cel mai scurt"]], setari.pref.mod)}`;
   // Uneltele stau sus, ca harta să rămână liberă între ele și raport.
   sus.innerHTML = `${alegePlanul()}<div class="unelte">${repere.length ? `<button data-f="undo" ${istoric.length ? "" : "disabled"}>Anulează</button><button data-f="invers" ${R ? "" : "disabled"}>Inversează</button><button data-f="dusIntors" ${R ? "" : "disabled"}>Dus-întors</button><button class="rau" data-f="goleste">Golește</button>` : `<span class="pastila">${numeEditat ? esc(numeEditat) : "Traseu nou"}</span>`}<button class="x" data-f="inapoi" aria-label="Închide">${ic("x")}</button></div>`;
-  foaie(`${R ? cifreTraseu(R) + profil(R, undefined, semneProfil(treceri(R.puncte, R.dist, evenimente))) : `<p>${repere.length ? "Apasă următorul punct pe hartă." : `Apasă pe hartă de unde pornești. Poți muta orice punct ${pc() ? "trăgând de el" : "cu degetul"}.`}</p>`}
+  foaie(`${listaPunctelor()}${R && pc() && !p ? `<p class="nota">Apasă pe hartă ca să mergi mai departe. Ca să treci prin alt loc, trage de linia traseului sau de un punct.</p>` : ""}${R ? cifreTraseu(R) + profil(R, undefined, semneProfil(treceri(R.puncte, R.dist, evenimente))) : `<p>${repere.length ? "Apasă următorul punct pe hartă." : `Apasă pe hartă de unde pornești. Poți muta orice punct ${pc() ? "trăgând de el" : "cu degetul"}.`}</p>`}
     ${actiuni}
     ${R ? `<div class="rand"><button class="tare" data-f="pastreaza">Salvează</button><button data-f="pornesteCiorna">Pornește</button><button data-f="exportaCiorna">Exportă GPX</button></div>${pericole(R)}${raportate(treceri(R.puncte, R.dist, evenimente))}${pePoteca(R)}${detalii(R)}` : ""}`);
   if (R) atingeProfil(jos, R, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
+  const l = jos.querySelector<HTMLElement>(".punctele"); if (l) mutaCuMausul(l);
+}
+/** A câta bucată a drumului trece cel mai aproape de aici. */
+function bucataDe(lon: number, lat: number): number {
+  let bun = Infinity, unde = 0;
+  picioare.forEach((s, k) => { for (let i = 1; i < s.puncte.length; i++) { const { d } = peSegment(lon, lat, s.puncte[i - 1]!, s.puncte[i]!); if (d < bun) { bun = d; unde = k; } } });
+  return unde;
+}
+async function puneIntre(unde: number, lon: number, lat: number) {
+  const n = await peRetea(lon, lat); ales = -1;
+  return schimba(() => { const liber = repere[unde + 1]!.liber; repere.splice(unde + 1, 0, { ...n, liber }); });
+}
+/** Pe calculator, linia se trage cu mausul prin alt loc, ca pe celelalte hărți. O apăsare fără mișcare rămâne apăsare. */
+function trageDeLinie(e: MapMouseEvent) {
+  if (!pc() || mod !== "editor" || peste || e.originalEvent.button !== 0 || !picioare.length || (e.originalEvent.target as HTMLElement).closest(".reper")) return;
+  const { x, y } = e.point;
+  if (!h.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ["traseu-contur"] }).length) return;
+  e.preventDefault();
+  const unde = bucataDe(e.lngLat.lng, e.lngLat.lat); let semn: Marker | null = null;
+  const misca = (q: MapMouseEvent) => {
+    if (!semn && Math.hypot(q.point.x - x, q.point.y - y) < 8) return;
+    if (!semn) { const el = document.createElement("div"); el.className = "reper ales"; el.innerHTML = `<span>${unde + 2}</span>`; semn = new Marker({ element: el }).setLngLat(q.lngLat).addTo(h); }
+    semn.setLngLat(q.lngLat);
+  };
+  const gata = () => {
+    h.off("mousemove", misca); removeEventListener("mouseup", gata);
+    if (!semn) return;
+    const q = semn.getLngLat(); semn.remove();
+    if (mod !== "editor" || unde + 1 >= repere.length || lipsaHarta([{ lon: q.lng, lat: q.lat }])) return;
+    void puneIntre(unde, q.lng, q.lat).catch((z: unknown) => mesaj(motiv(z)));
+  };
+  h.on("mousemove", misca); addEventListener("mouseup", gata);
 }
 async function atingeHarta(lon: number, lat: number, peLinie: boolean) {
   if (ales >= 0) { ales = -1; arata(); return; }
   if (lipsaHarta([{ lon, lat }])) return;
-  if (peLinie && picioare.length) {
-    let bun = Infinity, unde = 0;
-    picioare.forEach((s, k) => { for (let i = 1; i < s.puncte.length; i++) { const { d } = peSegment(lon, lat, s.puncte[i - 1]!, s.puncte[i]!); if (d < bun) { bun = d; unde = k; } } });
-    const n = await peRetea(lon, lat);
-    void schimba(() => { const liber = repere[unde + 1]!.liber; repere.splice(unde + 1, 0, { ...n, liber: liber || n.liber }); });
-    return;
-  }
+  if (peLinie && picioare.length) { await puneIntre(bucataDe(lon, lat), lon, lat); return; }
   const n = await peRetea(lon, lat);
-  if (n.liber) mesaj("Aici nu e nicio potecă, merg în linie dreaptă.");
   void schimba(() => repere.push(n));
 }
 fapte.pref = (v) => { setari.pref = { ...setari.pref, mod: v as Preferinte["mod"] }; tineMinte(); return calculeaza(); };
 fapte.undo = () => { const v = istoric.pop(); if (v) { repere = JSON.parse(v) as Reper[]; ales = -1; return calculeaza(); } };
 fapte.stergePunct = () => { const i = ales; ales = -1; return schimba(() => repere.splice(i, 1)); };
+fapte.scotPunct = (v) => { ales = -1; return schimba(() => repere.splice(Number(v), 1)); };
+fapte.alegePunct = (v) => {
+  const i = Number(v), p = repere[i]!, sus = jos.scrollTop; ales = ales === i ? -1 : i; arata(); jos.scrollTop = sus;
+  if (ales >= 0 && !h.getBounds().contains([p.lon, p.lat])) h.easeTo({ center: [p.lon, p.lat] });
+};
+fapte.maiDevreme = () => mutaPunctul(ales, ales - 1);
+fapte.maiTarziu = () => mutaPunctul(ales, ales + 1);
 fapte.liber = () => { const i = ales; ales = -1; return schimba(() => { repere[i] = { ...repere[i]!, liber: !repere[i]!.liber }; }); };
 // Felul unei bucăți stă pe punctul ei de sfârșit, deci la întoarcere se mută cu un loc.
 const intors = (l: Reper[]) => l.map((p, i) => ({ ...p, liber: i + 1 < l.length ? l[i + 1]!.liber : false })).reverse();
@@ -428,7 +499,7 @@ fapte.pastreaza = () => {
 fapte.reia = () => arata();
 fapte.salveazaTraseu = async () => {
   const nume = $<HTMLInputElement>("#nume").value.trim() || "Traseu", r = R!;
-  const t: Traseu = { id: idEditat ?? crypto.randomUUID(), nume, creat: Date.now(), fel: "creat", repere, segment, lungime: r.lungime, urcare: r.urcare, minute: r.minute };
+  const t: Traseu = { id: idEditat ?? crypto.randomUUID(), nume, creat: Date.now(), fel: "creat", repere, segment, lungime: r.lungime, urcare: r.urcare, minute: r.minute, pref: setari.pref.mod };
   await salveaza(t);
   repere = []; istoric = []; idEditat = null; numeEditat = ""; segment = { puncte: [], fel: [] }; picioare = []; R = null; localStorage.removeItem("ciorna");
   vazut = t; mergi("vezi"); mesaj(`Salvat ${peEl()}.`);
@@ -610,7 +681,7 @@ function ecranRuta() {
     const c = D[k];
     if (!c || c.aici) continue;
     const e = document.createElement("div");
-    e.className = "reper"; e.innerHTML = `<span>${k === "de" ? "A" : "B"}</span>`;
+    e.className = "reper"; e.innerHTML = `<span>${semnul(k === "de" ? 0 : 1, 2)}</span>`;
     const s = new Marker({ element: e, draggable: true }).setLngLat([c.lon, c.lat]).addTo(h);
     s.on("dragend", () => { const q = s.getLngLat(); void puneCapat(k, { nume: "Punct pe hartă", lon: q.lng, lat: q.lat }).catch((x: unknown) => mesaj(motiv(x))); });
     semne.push(s);
@@ -630,10 +701,24 @@ function ecranRuta() {
       <div class="rand jos-fix"><button class="tare" data-f="pornesteRuta">Pornește</button><button class="icoana" data-f="vremea" aria-label="Vremea pe traseu">${ic("vreme")}</button><button class="icoana" data-f="salveazaRuta" aria-label="Salvează traseul">${ic("stea")}</button></div>${pc() ? restul(v.r) : ""}` : ""}`);
   if (v) atingeProfil(jos, v.r, (q) => deseneaza(h, "cursor", q ? [punct(q)] : []));
 }
+/** Un capăt de drum, ca punct de editor: pe cea mai apropiată potecă, cu aceeași răbdare ca la căutarea drumului. */
+async function peDrumRepere({ lon, lat }: { lon: number; lat: number }): Promise<Reper> {
+  const l = (await graf.pentru([{ lon, lat }])).prinde(lon, lat, 1000)?.punct;
+  return { lon: l?.lon ?? lon, lat: l?.lat ?? lat, liber: false };
+}
+/** Al treilea punct pus pe un drum gata găsit: cele două capete devin punctele 1 și 2, iar de aici se merge punct cu punct. */
+async function continuaPunctCuPunct(lon: number, lat: number) {
+  if (lipsaHarta([{ lon, lat }])) return;
+  const p = D.variante[D.care]!.segment.puncte, [a, b] = await Promise.all([p[0]!, p[p.length - 1]!].map(peDrumRepere)), n = await peRetea(lon, lat);
+  if (repere.length) { istoric.push(JSON.stringify(repere)); mesaj("Traseul început înainte e încă acolo: apasă de două ori Anulează.", 7000); }
+  repere = [a!, b!]; ales = -1; idEditat = null; numeEditat = "";
+  mergi("editor"); await schimba(() => repere.push(n));
+}
 fapte.pornesteRuta = () => alegePornirea({ nume: numeRuta(), segment: D.variante[D.care]!.segment, tinta: D.la! });
 fapte.salveazaRuta = async () => {
   const v = D.variante[D.care]!;
-  const t: Traseu = { id: crypto.randomUUID(), nume: numeRuta().slice(0, 80), creat: Date.now(), fel: "creat", repere: [], segment: v.segment, lungime: v.r.lungime, urcare: v.r.urcare, minute: v.r.minute };
+  const p = v.segment.puncte, repere = await Promise.all([p[0]!, p[p.length - 1]!].map(peDrumRepere));
+  const t: Traseu = { id: crypto.randomUUID(), nume: numeRuta().slice(0, 80), creat: Date.now(), fel: "creat", repere, segment: v.segment, lungime: v.r.lungime, urcare: v.r.urcare, minute: v.r.minute, pref: v.mod };
   await salveaza(t); vazut = t; mergi("vezi"); mesaj("Salvat în Traseele mele.");
 };
 /** În navigare, când te-ai abătut: alt drum de unde ești până la aceeași destinație. */
@@ -878,7 +963,7 @@ fapte.redenumeste = () => {
 };
 fapte.puneNumele = async () => { const nume = $<HTMLInputElement>("#nume").value.trim(); if (nume) { vazut = { ...vazut!, nume }; await salveaza(vazut); } arata(); };
 fapte.sterge = async (_, b) => { if (b.dataset.sigur) { await sterge(vazut!.id); mergi("lista"); } else { b.dataset.sigur = "1"; b.textContent = "Sigur ștergi?"; } };
-fapte.modifica = async () => { const t = vazut!; if (lipsaHarta(t.repere, true)) return; repere = t.repere.map((p) => ({ ...p })); istoric = []; idEditat = t.id; numeEditat = t.nume; mergi("editor"); await calculeaza(); incadreaza(segment.puncte); };
+fapte.modifica = async () => { const t = vazut!; if (lipsaHarta(t.repere, true)) return; repere = t.repere.map((p) => ({ ...p })); istoric = []; ales = -1; if (t.pref) { setari.pref = { ...setari.pref, mod: t.pref }; tineMinte(); } idEditat = t.id; numeEditat = t.nume; mergi("editor"); await calculeaza(); incadreaza(segment.puncte); };
 fapte.porneste = () => alegePornirea(vazut!);
 
 // ---------- navigarea ----------
@@ -2223,7 +2308,7 @@ fapte.aiciCe = () => { if (mod === "cauta") cautDin = "acasa"; return ceEAici(ai
 const dinMeniu = (care: "de" | "la") => { if (mod !== "ruta" && D.de && D.la) D.de = D.la = null; return puneCapat(care, aici!); };
 fapte.aiciDe = () => dinMeniu("de");
 fapte.aiciLa = () => dinMeniu("la");
-fapte.aiciPunct = () => fapte.traseuDeLa!(`${aici!.lon},${aici!.lat}`, jos);
+fapte.aiciPunct = () => mod === "ruta" && D.variante.length ? continuaPunctCuPunct(aici!.lon, aici!.lat) : fapte.traseuDeLa!(`${aici!.lon},${aici!.lat}`, jos);
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !h || (!pc() && !inPlimbare)) return;
   if (!dreaptaMeniu.hidden) { inchideMeniul(); return; }
@@ -2240,7 +2325,7 @@ document.addEventListener("pointerout", (e) => {
   if (b && e.pointerType === "mouse" && !b.contains(e.relatedTarget as Node | null) && rasfoim()) deseneaza(h, "traseu", []);
 });
 /** Harta așteaptă un punct: o apăsare îl pune acolo, orice s-ar afla sub ea. */
-const asteaptaPunct = () => (peste ? peste.pas === "loc" || peste.pas === "adunare" : mod === "editor" || (mod === "ruta" && (!!D.alege || !D.de || !D.la)));
+const asteaptaPunct = () => (peste ? peste.pas === "loc" || peste.pas === "adunare" : mod === "editor" || (mod === "ruta" && (!!D.alege || !D.de || !D.la || (laBirou() && !!D.variante.length))));
 /** Săgeata mausului spune dacă apăsarea pune un punct sau deschide un loc. */
 function cursorul(x: number, y: number) {
   h.getCanvas().style.cursor = asteaptaPunct() ? "crosshair" : !ocupat() && h.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ["puncte", "izvoare", "plimbari", ...(rasfoim() && h.getZoom() >= 11 ? ["marcaje"] : [])] }).length ? "pointer" : "";
@@ -2333,7 +2418,8 @@ async function porneste() {
     if (peste?.pas === "loc") { void formular(peste.tip!, e.lngLat.lng, e.lngLat.lat); return; }
     const { x, y } = e.point;
     if (mod === "ruta" && !peste) {
-      // Cu ambele capete alese, o apăsare din greșeală nu trebuie să schimbe drumul.
+      if (laBirou() && !D.alege && D.variante.length) { void continuaPunctCuPunct(e.lngLat.lng, e.lngLat.lat).catch((z: unknown) => mesaj(motiv(z))); return; }
+      // Pe telefon, cu ambele capete alese, o apăsare din greșeală nu trebuie să schimbe drumul.
       const care = D.alege ?? (laBirou() && !D.de ? "de" : !D.la ? "la" : !D.de ? "de" : null);
       if (care) void puneCapat(care, capatDinHarta(x, y, e.lngLat.lng, e.lngLat.lat)).catch((z: unknown) => mesaj(motiv(z)));
       return;
@@ -2372,6 +2458,7 @@ async function porneste() {
     if (pc()) { if (!ocupat() && !peste && mod !== "nav" && mod !== "gata" && mod !== "iesireNoua") deschideMeniul(e.point.x, e.point.y, c); return; }
     if (mod === "acasa" && !peste && !ocupat()) void Promise.resolve(ceEAici(c)).catch((x: unknown) => mesaj(motiv(x)));
   });
+  h.on("mousedown", trageDeLinie);
   let cadru = 0;
   h.on("mousemove", (e) => { if (!pc() || cadru) return; cadru = requestAnimationFrame(() => { cadru = 0; cursorul(e.point.x, e.point.y); }); });
   h.on("movestart", inchideMeniul);
