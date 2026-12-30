@@ -21,6 +21,7 @@ Biletul: `base64url(JSON) + "." + base64url(semnătura)`. Semnătura e ECDSA P-2
 | `nume` | numele afișat în TTR | |
 | `provocare` | `challenge` de la pasul 1 | |
 | `id` | 32 hex; un bilet merge o singură dată | |
+| `admin` | `true` la administratorii din TTR; la ceilalți lipsește | |
 
 ## Cererile
 
@@ -30,6 +31,7 @@ Toate sunt `POST`, JSON, cu aceleași limite pe adresă ca restul. În plus, `GE
 | --- | --- | --- |
 | `/api/cont/intra` | `bilet`, `dovada` | `{cheie, nume}` |
 | `/api/cont/istoric` | `cheie`, `pune: [Intrare]` (cel mult 100) | `{nume, istoric: [Intrare]}`, tot istoricul contului |
+| `/api/cont/film` | `cheie`, `traseu` | `{video}`, filmul după care e făcut un traseu 3D; 403 dacă nu e administrator, 404 dacă traseul nu are film |
 | `/api/cont/iesi` | `cheie` | 200; cheia nu mai merge |
 | `/api/cont/uita` | `cheie` | 200; contul din hartă dispare, cu tot istoricul și toate cheile |
 | `/api/cont/sterge` | `bilet` cu `scop: "sterge"`, de la TTR | 200; ca `uita`, iar contul nu mai poate intra niciodată |
@@ -43,7 +45,7 @@ Erori: 400 greșit, 401 cheia, biletul sau dovada nu sunt bune, 410 contul TTR a
 
 ## Ce știe serverul
 
-Despre cei logați: numele, și pentru fiecare ieșire a lor numele, ziua, sportul, lungimea, urcarea și dacă au fost. Restul ieșirii (traseul, locul, ceilalți) rămâne sigilat ca în [IESIRI.md](IESIRI.md). Istoricul îl vede doar contul lui. Organizatorul vede cine a fost din răspunsurile sigilate ale ieșirii, nu din conturi; tehnic, le poate citi oricine are linkul, ca pe „Vin”.
+Despre cei logați: numele, dacă sunt administratori în TTR (se află la fiecare intrare; cine nu mai e pierde dreptul la următoarea), și pentru fiecare ieșire a lor numele, ziua, sportul, lungimea, urcarea și dacă au fost. Restul ieșirii (traseul, locul, ceilalți) rămâne sigilat ca în [IESIRI.md](IESIRI.md). Istoricul îl vede doar contul lui. Organizatorul vede cine a fost din răspunsurile sigilate ale ieșirii, nu din conturi; tehnic, le poate citi oricine are linkul, ca pe „Vin”.
 
 Datele stau în `conturi.db`, cu copie zilnică în `copii/conturi-AAAA-LL-ZZ.db`, ținută cât copiile rapoartelor. Ce s-a șters mai există în copii până se rotesc. Cheile se țin ca amprentă și mor după 180 de zile fără folosire.
 

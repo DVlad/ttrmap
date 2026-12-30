@@ -19,6 +19,12 @@ sealed class CereCont
     public List<Intrare?>? Pune { get; set; } = [];
 }
 
+sealed class CereFilm
+{
+    public string? Cheie { get; set; }
+    public string? Traseu { get; set; }
+}
+
 sealed class Intrare
 {
     public string? Id { get; set; }
@@ -42,8 +48,11 @@ sealed class Bilet
     public string? Nume { get; set; }
     public string? Provocare { get; set; }
     public string? Id { get; set; }
+    /// Administrator în TTR. Lipsește la ceilalți.
+    public bool Admin { get; set; }
 }
 
+sealed record Film(string Video);
 sealed record Intrat(string Cheie, string Nume);
 sealed record IstoricCont(string Nume, IReadOnlyList<Intrare> Istoric);
 
@@ -56,18 +65,21 @@ sealed class Conturi : IDisposable
     readonly Lock _lacat = new();
     readonly ECDsa? _ttr;
     readonly string _copii;
+    readonly string? _filme;
     readonly int _maxIstoric;
 
     /// `cheieTtr`: cheia publică a lui TTR, SubjectPublicKeyInfo în base64. Null = nimeni nu poate intra; cine e intrat rămâne.
-    public Conturi(string dosar, TimeProvider timp, string? cheieTtr, int maxIstoric = MaxIstoric)
+    public Conturi(string dosar, TimeProvider timp, string? cheieTtr, int maxIstoric = MaxIstoric, string? filme = null)
     {
-        (_timp, _maxIstoric, _copii) = (timp, maxIstoric, Path.Combine(dosar, "copii"));
+        (_timp, _maxIstoric, _copii, _filme) = (timp, maxIstoric, Path.Combine(dosar, "copii"), filme);
         _ttr = Deschide(cheieTtr);
         Directory.CreateDirectory(dosar);
         _c = new(new SqliteConnectionStringBuilder { DataSource = Path.Combine(dosar, "conturi.db"), Pooling = false, DefaultTimeout = 5 }.ToString());
         _c.Open();
         Fa("PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA secure_delete = ON; PRAGMA foreign_keys = ON");
         Fa("CREATE TABLE IF NOT EXISTS conturi (id INTEGER PRIMARY KEY, subiect TEXT NOT NULL UNIQUE, nume TEXT NOT NULL, creat INTEGER NOT NULL)");
+        // Baza făcută înainte de coloana asta: până la următoarea intrare, nimeni nu e administrator.
+        if (Numar("SELECT count(*) FROM pragma_table_info('conturi') WHERE name = 'admin'") == 0) Fa("ALTER TABLE conturi ADD COLUMN admin INTEGER NOT NULL DEFAULT 0");
         Fa("CREATE TABLE IF NOT EXISTS chei (amprenta BLOB PRIMARY KEY, cont INTEGER NOT NULL REFERENCES conturi (id) ON DELETE CASCADE, vazut INTEGER NOT NULL) WITHOUT ROWID");
         Fa("CREATE INDEX IF NOT EXISTS chei_cont ON chei (cont)");
         Fa("CREATE TABLE IF NOT EXISTS istoric (cont INTEGER NOT NULL REFERENCES conturi (id) ON DELETE CASCADE, iesire TEXT NOT NULL, nr INTEGER NOT NULL, stare TEXT NOT NULL, nume TEXT NOT NULL, start INTEGER NOT NULL, sport TEXT NOT NULL, lungime INTEGER NOT NULL, urcare INTEGER NOT NULL, minute INTEGER NOT NULL, organizator INTEGER NOT NULL, PRIMARY KEY (cont, iesire)) WITHOUT ROWID");
@@ -124,10 +136,10 @@ sealed class Conturi : IDisposable
             using var t = _c.BeginTransaction();
             if (Fa("INSERT INTO bilete (id, pana) VALUES ($id, $p) ON CONFLICT DO NOTHING", ("$id", b.Id), ("$p", b.Pana)) == 0) return (401, null);
             var nume = Curat(b.Nume, 40);
-            if (Fa("UPDATE conturi SET nume = $n WHERE subiect = $s", ("$n", nume), ("$s", b.Cont)) == 0)
+            if (Fa("UPDATE conturi SET nume = $n, admin = $ad WHERE subiect = $s", ("$n", nume), ("$ad", b.Admin), ("$s", b.Cont)) == 0)
             {
                 if (!contNou()) return (429, null);
-                Fa("INSERT INTO conturi (subiect, nume, creat) VALUES ($s, $n, $a)", ("$s", b.Cont), ("$n", nume), ("$a", acum));
+                Fa("INSERT INTO conturi (subiect, nume, admin, creat) VALUES ($s, $n, $ad, $a)", ("$s", b.Cont), ("$n", nume), ("$ad", b.Admin), ("$a", acum));
             }
             var cont = Numar("SELECT id FROM conturi WHERE subiect = $s", ("$s", b.Cont));
             var cheie = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
@@ -172,6 +184,19 @@ sealed class Conturi : IDisposable
 
     static bool Buna(Intrare? x) => x != null && Locuri.Id(x.Id) && x.Nr is > 0 and < (long)1e15 && x.Stare is "vin" or "fost" or "nu"
         && (x.Stare == "nu" || (x.Start is > 0 and < (long)1e15 && x.Sport is { Length: > 0 and <= 20 } && x.Sport.All(char.IsAsciiLetterLower) && x.Lungime is >= 0 and <= 10_000_000 && x.Urcare is >= 0 and <= 100_000 && x.Minute is >= 0 and <= 100_000));
+
+    /// Filmul după care e făcut un traseu 3D, doar pentru administratori. Lista se citește la fiecare cerere, deci una nouă nu cere repornire.
+    public (int Cod, Film? R) Filmul(CereFilm c)
+    {
+        lock (_lacat)
+        {
+            if (Contul(c.Cheie) is not { } cont) return (401, null);
+            if (Numar("SELECT admin FROM conturi WHERE id = $c", ("$c", cont)) == 0) return (403, null);
+        }
+        if (_filme == null || c.Traseu == null || !File.Exists(_filme)) return (404, null);
+        var l = JsonSerializer.Deserialize(File.ReadAllBytes(_filme), Json.Scurt.DictionaryStringString)!;
+        return l.TryGetValue(c.Traseu, out var video) ? (200, new(video)) : (404, null);
+    }
 
     /// Doar telefonul ăsta uită contul.
     public int Iesi(CereCont c)

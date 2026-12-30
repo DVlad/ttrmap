@@ -115,12 +115,14 @@ async function porneste() {
     if (u) return `Zonă periculoasă peste ${metriRo(Math.round((u[0] - m) / 10) * 10)}`;
     return `${PERICULOASE.length === 1 ? "O zonă periculoasă" : `${PERICULOASE.length} zone periculoase`}, ${metriRo(totRisc)} din ${metriRo(LUNGIME)}`;
   };
+  // Filmul: în aplicație îl trimite harta, și numai la administratori. Traseele descărcate mai demult îl au în ele, dar nu se folosește. Pagina de probă, fără hartă, îl arată mereu.
+  let film = ""; const puneFilmul = (v: string) => { film = v; clipa.hidden = false; scris = ""; };
   let scris = "";
   function scrie() {
     const aici = $("#aici"), tr = document.querySelector("#tr")!, m = parcurs(clamp(Math.round(s), 0, LUNGIME)), a = Math.round(E0 + punct(s).y), l = [...LOCURI].reverse().find((x) => s >= x.s - 6) ?? LOCURI[0]!, t = `${sens}|${m}|${a}|${l.nume}|${merge}`; if (t === scris) return; scris = t;
     metri.textContent = metriRo(m); alt.textContent = `${metriRo(a)} altitudine`; sari.hidden = !zone.some(([z]) => z - 8 > m); unde.textContent = l.nume; tr.setAttribute("width", String((m / LUNGIME) * 400)); if (document.activeElement !== glis || merge) glis.value = String(m); glis.setAttribute("aria-valuetext", `${m} metri, ${l.nume}${zona(s) ? ", zonă periculoasă" : ""}`);
     aici.style.left = `${(m / LUNGIME) * 100}%`; const av = avertizare(m); if (risc.textContent !== av) risc.textContent = av; risc.parentElement!.classList.toggle("acum", !!zona(clamp(Math.round(s), 0, LUNGIME)));
-    const sec = secunda(clamp(s, 0, LUNGIME)); clipa.href = `${reteta.video}?t=${sec}`; clipa.textContent = `Vezi în video, ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+    const sec = secunda(clamp(s, 0, LUNGIME)); clipa.href = `${film}?t=${sec}`; clipa.textContent = `Vezi în video, ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     b.setAttribute("aria-label", merge ? "Oprește-te" : "Pornește"); b.classList.toggle("on", merge); $("#gata").hidden = !laCapat();
   }
   /** La începutul sensului ales. La s = 0 te uiți întâi încotro zice rețeta (cabana, Crucea), altfel înainte. */
@@ -156,11 +158,12 @@ async function porneste() {
     const m = parcurs(clamp(Math.round(s), 0, LUNGIME)), spre = Math.round((((-(directie + yaw) * 180) / Math.PI) % 360) + 360) % 360, t = `${m}|${Math.round(spre / 3)}`; if (t === trimis) return;
     trimis = t; trimisLa = acum; const p = punct(clamp(s, 0, LUNGIME)), [lon, lat] = inLume(p.x, p.z); laGazda({ fel: "loc", m, lon, lat, spre });
   }
+  if (!gazda) puneFilmul(reteta.video);
   if (gazda) {
     document.body.classList.add("incadrat"); $("#inapoi").onclick = () => laGazda({ fel: "inchide" });
     const bh = $("#cuharta"); bh.onclick = () => laGazda({ fel: "harta" });
-    addEventListener("message", (e) => { if (e.source !== gazda || e.origin !== location.origin) return; const d = e.data as { fel?: string; m?: number; da?: boolean };
-      if (d.fel === "mergi" && Number.isFinite(d.m)) { tinta = parcurs(clamp(d.m!, 0, LUNGIME)); yaw = pitch = 0; } else if (d.fel === "harta") bh.setAttribute("aria-pressed", String(!!d.da)); else if (d.fel === "pauza") porneste_(false); });
+    addEventListener("message", (e) => { if (e.source !== gazda || e.origin !== location.origin) return; const d = e.data as { fel?: string; m?: number; da?: boolean; video?: string };
+      if (d.fel === "mergi" && Number.isFinite(d.m)) { tinta = parcurs(clamp(d.m!, 0, LUNGIME)); yaw = pitch = 0; } else if (d.fel === "harta") bh.setAttribute("aria-pressed", String(!!d.da)); else if (d.fel === "pauza") porneste_(false); else if (d.fel === "film" && d.video?.startsWith("https://")) puneFilmul(d.video); });
     addEventListener("keydown", (e) => { if (e.key === "Escape") laGazda({ fel: "inchide" }); });
   }
 

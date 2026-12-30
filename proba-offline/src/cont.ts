@@ -108,6 +108,16 @@ export const sincronizeazaIstoricul = (radacina: string) => (merge ??= (async ()
   }
 })().finally(() => { merge = null; }));
 
+/** Filmul după care e făcut un traseu 3D. Serverul îl dă doar administratorilor; la ceilalți, ca și fără semnal, e null. */
+export async function filmul(radacina: string, traseu: string): Promise<string | null> {
+  const c = contul();
+  if (!c) return null;
+  try {
+    const r = await cereLa(radacina, "cont/film", { cheie: c.cheie, traseu });
+    return r.ok ? ((await r.json()) as { video: string }).video : null;
+  } catch { return null; }
+}
+
 export async function iesiDinCont(radacina: string) {
   const c = contul();
   if (!c) return;
