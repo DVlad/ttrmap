@@ -145,6 +145,8 @@ De la 900 px lățime (și 500 înălțime), aplicația trece la așezarea de ca
 
 Pe calculator, punctele unui traseu sunt numerotate 1, 2, 3 pe hartă și în lista din panou. Se mută trăgând de ele, de linia traseului sau de rândul din listă și se scot din X. După un drum găsit cu „De la un loc la altul”, următoarea apăsare pe hartă îl continuă punct cu punct.
 
+Potecile închise azi se ocolesc. „Ignoră închiderile”, bifa care apare la planificare când pe lângă drum e ceva închis, arată drumul de vară, cu porțiunile închise în linie întreruptă peste el. Se scoate singură la următoarea pornire, iar un drum refăcut în navigare ocolește mereu.
+
 Pe calculator, cu internet, harta detaliată vine singură, pe bucăți, pentru zona de pe ecran (`vedeDePeNet` din `src/pachet.ts`), direct din fișierele `.pmtiles` de pe server, cu cereri `Range`. Marcajele și traseele unui masiv vin când ajungi la el, iar rețeaua de poteci când planifici pe acolo. Descărcarea rămâne pentru folosirea fără semnal. Pe telefon nu s-a schimbat nimic.
 
 În browser merg toate ecranele. Navigarea o încerci cu „Simulează”; serviciul nativ, cu ecranul stins, există doar pe telefon.

@@ -7,7 +7,7 @@ export interface Traseu { id: string; nume: string; creat: number; fel: "creat" 
   /** Doar la turele înregistrate: cât a durat, în minute, dacă a fost simulare și în ce ieșire de grup s-a făcut. */
   tinut?: number; proba?: boolean; iesire?: string;
   /** Ce fel de drum s-a cerut între repere, ca la modificare să iasă tot el. */
-  pref?: "poteci" | "usor" | "scurt" }
+  pref?: "poteci" | "usor" | "scurt"; siInchise?: boolean }
 
 const cutie = depozit<Traseu>("trasee.json");
 export const lista = cutie.lista;

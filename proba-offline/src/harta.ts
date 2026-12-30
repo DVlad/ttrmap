@@ -28,7 +28,7 @@ const reper = (cuCabane: boolean): ExpressionSpecification => ["match", ["get", 
 const GOL: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 const linieGroasa: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 9, 4, 14, 7];
 /** Traseul ales. Nicio potecă marcată nu are culoarea asta, deci nu se confundă cu banda albastră sau roșie de sub el. */
-const CULOARE_TRASEU = "#d6127c";
+export const CULOARE_TRASEU = "#d6127c";
 const latime = (z9: number, z14: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"], 9, z9, 14, z14];
 
 /** Marginile masivelor, ca să se vadă de departe unde e harta detaliată și unde se poate aduce. */
@@ -75,6 +75,7 @@ function stil(curbeUrl: string | null, marcaje: GeoJSON.FeatureCollection, punct
       { id: "traseu-umbra", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#15181c", "line-opacity": 0.45, "line-blur": 2, "line-width": latime(9, 16) } },
       { id: "traseu-contur", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": latime(7, 12) } },
       { id: "traseu", type: "line", source: "traseu", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["coalesce", ["get", "culoare"], CULOARE_TRASEU], "line-width": linieGroasa } },
+      { id: "traseu-inchis", type: "line", source: "traseu", filter: ["has", "inchis"], layout: { "line-join": "round" }, paint: { "line-color": "#14171c", "line-width": latime(3, 6), "line-dasharray": [1.2, 1.2] } },
       { id: "traseu-sens", type: "symbol", source: "traseu", filter: ["!", ["has", "culoare"]], minzoom: 11, layout: { "symbol-placement": "line", "symbol-spacing": 90, "icon-image": "sens", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-padding": 0 } },
       { id: "urma", type: "line", source: "urma", layout: { "line-join": "round" }, paint: { "line-color": "#15181c", "line-width": 2.5 } },
       { id: "semne", type: "symbol", source: "marcaje", filter: ["has", "semne"], minzoom: 12, layout: { "symbol-placement": "line", "symbol-spacing": 170, "icon-image": ["get", "semne"], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport", "icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.75, 15, 1] } },
