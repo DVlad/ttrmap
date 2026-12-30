@@ -94,8 +94,8 @@ export function arataPlimbari(h: Harta, deschide: (p: Plimbare) => void) {
 }
 
 export interface Deschisa { /** În sensul în care mergi acum. */ p: Plimbare; /** Metrul la care ești. */ m: number; loc: [number, number]; cuHarta(da?: boolean): void; mergi(lon: number, lat: number): void; inchide(): void }
-/** Deschide plimbarea peste hartă. `gata` se cheamă când omul vrea înapoi sau, cu `true`, când pagina sau traseul nu s-au putut deschide. */
-export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gata: (cade?: boolean) => void): Deschisa {
+/** Deschide plimbarea peste hartă. `gata` se cheamă când omul vrea înapoi sau, cu `true`, când pagina sau traseul nu s-au putut deschide. `film`: linkul spre video, null dacă omul nu are voie să îl vadă. */
+export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, film: () => Promise<string | null>, gata: (cade?: boolean) => void): Deschisa {
   const rad = document.documentElement, cadru = document.createElement("iframe"), sageata = document.createElement("div");
   cadru.id = "plimbare"; cadru.title = `${p.nume} în 3D`; cadru.src = `./plimbare/index.html?harta&traseu=${p.id}&la=${de}${p.intors ? "&intors" : ""}`;
   sageata.className = "eu sens mers";
@@ -127,7 +127,7 @@ export function plimba(h: Harta, p: Plimbare, de: number, impartit: boolean, gat
     if (x.fel === "vreau") traseul(p).then((t) => spune({ fel: "traseu", traseu: t }), () => { if (cadru.isConnected) gata(true); });
     else if (x.fel === "inchide") gata();
     else if (x.fel === "harta") d.cuHarta();
-    else if (x.fel === "gata") { spune({ fel: "harta", da: harta }); cadru.focus(); }
+    else if (x.fel === "gata") { spune({ fel: "harta", da: harta }); cadru.focus(); void film().then((video) => { if (video) spune({ fel: "film", video }); }); }
     else if (x.fel === "sens") d.p = inSens(d.p, x.intors);
     else if (x.fel === "loc") {
       d.m = x.m; d.loc = [x.lon, x.lat]; eu.setLngLat(d.loc).setRotation(x.spre);

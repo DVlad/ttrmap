@@ -42,14 +42,18 @@ if (fel === "--pagina") {
     `<script>globalThis.__traseu=${JSON.stringify(t).replaceAll("<", "\\u003c")}</script>\n<script type="module">${cod}</script>`);
   writeFileSync(iesire, html); console.log(iesire, kb(html));
 } else if (fel === "--aplicatie" || fel === "--trasee") {
-  const app = path.join(aici, "../proba-offline"), harti = path.join(app, "harti"), trasee = [];
+  const app = path.join(aici, "../proba-offline"), harti = path.join(app, "harti"), trasee = [], filme = {};
   // Traseele se descarcă din aplicație: pe serverul de hărți stau lista (3d.json) și câte un fișier comprimat pentru fiecare.
   mkdirSync(harti, { recursive: true }); for (const f of readdirSync(harti)) if (/^3d[-.]/.test(f)) rmSync(path.join(harti, f));
   for (const f of readdirSync(path.join(aici, "src/trasee")).sort()) {
-    const t = await traseul(path.basename(f, ".ts")), b = gzipSync(JSON.stringify(t), { level: 9 }), nume = `3d-${t.reteta.id}.bin`;
+    const t = await traseul(path.basename(f, ".ts")); filme[t.reteta.id] = t.reteta.video;
+    // Oricine poate descărca fișierul, iar filmul e doar pentru administratori. „#” și nu gol: aplicațiile vechi pun aici linkul, și așa nu duce nicăieri.
+    t.reteta.video = "#"; const b = gzipSync(JSON.stringify(t), { level: 9 }), nume = `3d-${t.reteta.id}.bin`;
     writeFileSync(path.join(harti, nume), b); trasee.push({ ...peHarta(t), fisier: { nume, octeti: b.length, sha256: createHash("sha256").update(b).digest("hex") } }); console.log(nume, `${Math.round(b.length / 1000)} KB`);
   }
   writeFileSync(path.join(harti, "3d.json"), `{"trasee":[\n${trasee.map((t) => JSON.stringify(t)).join(",\n")}\n]}\n`);
+  // Lista filmelor o ține serverul de conturi (rapoarte/CONTURI.md, `/api/cont/film`).
+  writeFileSync(path.join(app, "rapoarte/filme.json"), `${JSON.stringify(filme, null, 1)}\n`);
   if (fel === "--aplicatie") {
     const d = path.join(app, "public/plimbare"), cod = await motor();
     rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true });

@@ -13,7 +13,7 @@ import { laFisierPrimit, salveazaFisier, trimiteFisier } from "./fisiere";
 import { citesteGpx, scrieGpx, type TraseuGpx } from "./gpx";
 import { GRADE, GREU, citesteGreu, eIarna, inchideriNoi, inchisAcum, type Bucata, type Greu, type Inchidere, type LinieGrea } from "./greu";
 import { FEL, LIBER, Retea, type Preferinte, type Segment } from "./graf";
-import { adresaIntrarii, contul, deIntrebat, dinIntoarcere, iesiDinCont, intrarea, intreabaIntrarea, istoricul, raspundeIstoricul, sAIncheiat, sincronizeazaIstoricul, terminaIntrarea, uitaContul } from "./cont";
+import { adresaIntrarii, contul, deIntrebat, dinIntoarcere, filmul, iesiDinCont, intrarea, intreabaIntrarea, istoricul, raspundeIstoricul, sAIncheiat, sincronizeazaIstoricul, terminaIntrarea, uitaContul } from "./cont";
 import { chatul, necitite } from "./chat";
 import { deschideChatul, mesajeNoi, randChat } from "./convorbire";
 import { candva, dinLink, facePlan, intoarcere, LITERE, numarati, pana, plina, puncteDin, RASPUNSURI, schimbarea, SPORTURI, suprapus, type Ce, type Iesire, type Plan, type Sport } from "./iesire";
@@ -1533,7 +1533,7 @@ fapte.plimba = (v) => {
   start3d?.scoate(); start3d = null;
   if (!history.state) history.pushState(1, "");
   // Pe ecran lat încap amândouă, una lângă alta. Pe telefon, harta vine de jos, din butonul „Harta”.
-  inPlimbare = plimba(h, p, porneste3d.get(p.id) ?? 0, pc(), (cade) => { inapoi(); if (cade) mesaj(`Plimbarea nu s-a deschis. ${Capacitor.isNativePlatform() ? "Șterge traseul din Descărcate și ia-l din nou." : "Verifică internetul și încearcă din nou."}`); });
+  inPlimbare = plimba(h, p, porneste3d.get(p.id) ?? 0, pc(), () => filmul(RADACINA, p.id), (cade) => { inapoi(); if (cade) mesaj(`Plimbarea nu s-a deschis. ${Capacitor.isNativePlatform() ? "Șterge traseul din Descărcate și ia-l din nou." : "Verifică internetul și încearcă din nou."}`); });
 };
 let iau3d: Promise<void> | null = null;
 /** Din fișă sau din Descărcate. E mic, deci se descarcă pe loc, fără ecran separat și fără repornirea hărții. */

@@ -37,7 +37,7 @@ sealed class Banc : IAsyncDisposable
 
     public async Task Porneste()
     {
-        _app = Program.Construieste(new(Date, "https://localhost", 1, CheieTtr), Ceas, "http://127.0.0.1:0");
+        _app = Program.Construieste(new(Date, "https://localhost", 1, CheieTtr, Path.Combine(Date, "filme.json")), Ceas, "http://127.0.0.1:0");
         await _app.StartAsync();
         var adresa = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         Adresa = adresa;

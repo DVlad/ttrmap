@@ -2,3 +2,5 @@ bin/
 obj/
 publicat/
 date-locale/
+# Făcut de ../proba-3d/construieste.mjs, vine în publicat/ cu `dotnet publish`.
+filme.json

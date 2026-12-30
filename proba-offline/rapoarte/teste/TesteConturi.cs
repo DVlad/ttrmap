@@ -136,6 +136,42 @@ public class TesteConturi : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Filmul_il_vede_doar_cine_e_administrator_in_ttr()
+    {
+        async Task<(HttpStatusCode Cod, string? Video)> Film(string cheie, string traseu = "jepii-mici") { var (cod, r) = await Cere("film", new() { ["cheie"] = cheie, ["traseu"] = traseu }); return (cod, (string?)r?["video"]); }
+        async Task<string> CheieDe(bool admin) { var o = Bilet(Ana); if (admin) o["admin"] = true; return (string)(await Intra(Semneaza(o))).R!["cheie"]!; }
+        var om = await Cheie(Dan, "Dan");
+        var sef = await CheieDe(true);
+        Assert.Equal((HttpStatusCode.NotFound, null), await Film(sef));
+        // Lista pusă după pornire se vede fără repornire.
+        await File.WriteAllTextAsync(Path.Combine(b.Date, "filme.json"), """{"jepii-mici":"https://youtu.be/x"}""");
+        Assert.Equal((HttpStatusCode.OK, "https://youtu.be/x"), await Film(sef));
+        Assert.Equal((HttpStatusCode.NotFound, null), await Film(sef, "altul"));
+        Assert.Equal((HttpStatusCode.Forbidden, null), await Film(om));
+        Assert.Equal((HttpStatusCode.Unauthorized, null), await Film(new('x', 43)));
+        // Cine nu mai e administrator pierde filmul la următoarea intrare, și pe telefoanele dinainte.
+        await CheieDe(false);
+        Assert.Equal((HttpStatusCode.Forbidden, null), await Film(sef));
+    }
+
+    [Fact]
+    public void Baza_dinainte_de_administratori_merge_mai_departe()
+    {
+        var dosar = Directory.CreateDirectory(Path.Combine(b.Date, "veche")).FullName;
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dosar}/conturi.db;Pooling=False"))
+        {
+            c.Open();
+            using var k = c.CreateCommand();
+            k.CommandText = $"CREATE TABLE conturi (id INTEGER PRIMARY KEY, subiect TEXT NOT NULL UNIQUE, nume TEXT NOT NULL, creat INTEGER NOT NULL); INSERT INTO conturi (subiect, nume, creat) VALUES ('{Ana}', 'Ana', 1)";
+            k.ExecuteNonQuery();
+        }
+        using var d = new Conturi(dosar, b.Ceas, b.CheieTtr);
+        var (cod, eu) = d.Intra(new() { Bilet = Semneaza(Bilet(Ana)), Dovada = Dovada }, () => false);
+        Assert.Equal(200, cod);
+        Assert.Equal(403, d.Filmul(new() { Cheie = eu!.Cheie, Traseu = "jepii-mici" }).Cod);
+    }
+
+    [Fact]
     public async Task Cheia_nefolosita_moare_iar_cele_vechi_fac_loc()
     {
         var c = await Cheie(Ana);

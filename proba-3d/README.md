@@ -50,6 +50,8 @@ Bucla întreagă, 172 km, în 31 de secțiuni de 3,6–8,3 km (`utmb-01` … `ut
 Harta deschide pagina într-un cadru, cu `?harta&traseu=<id>&la=<metru>`, și vorbesc prin `postMessage`, doar între ele și doar de pe aceeași adresă:
 
 - pagina spune `vreau` (la deschidere; harta îi răspunde cu `traseu`, datele descărcate), `loc` (metrul, longitudinea, latitudinea, încotro te uiți), `gata`, `harta` (butonul „Harta”) și `inchide`;
-- harta spune `mergi` (la un metru), `harta` (e la vedere sau nu) și `pauza`.
+- harta spune `mergi` (la un metru), `harta` (e la vedere sau nu), `pauza` și `film` (linkul pentru „Vezi în video”, doar când omul e administrator în TTR).
+
+Linkul filmului nu e în fișierele de descărcat (`3d-<id>.bin`): `construieste.mjs` îl scrie separat, în `../proba-offline/rapoarte/filme.json`, iar serverul îl dă doar administratorilor (`/api/cont/film`). Un traseu nou cere și lista nouă pe server, în `api/filme.json`; nu trebuie repornit nimic. Pagina de probă (`--pagina`) arată linkul mereu. Proba: `node teste/ecran-film.mjs`, din `proba-offline`.
 
 Aproximări: relieful are 30 m pe punct (la UTMB, 5 m lângă potecă); tot ce e mai mic e inventat sau pus din ochi după video. Nu e pentru navigat.

@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Rapoarte;
 
-sealed record Setari(string Date, string Origine, int Proxiuri, string? CheieTtr = null);
+sealed record Setari(string Date, string Origine, int Proxiuri, string? CheieTtr = null, string? Filme = null);
 
 static class Program
 {
@@ -24,7 +24,7 @@ static class Program
             Console.Error.WriteLine("PROXIURI trebuie să fie un număr între 0 și 10.");
             return 2;
         }
-        await using var app = Construieste(new(date, Mediu("ORIGINE", "https://localhost"), proxiuri, Mediu("TTR_CHEIE", "")), TimeProvider.System, adrese);
+        await using var app = Construieste(new(date, Mediu("ORIGINE", "https://localhost"), proxiuri, Mediu("TTR_CHEIE", ""), Mediu("FILME", Path.Combine(AppContext.BaseDirectory, "filme.json"))), TimeProvider.System, adrese);
         await app.RunAsync();
         return 0;
     }
@@ -49,7 +49,7 @@ static class Program
         b.Services.AddSingleton(_ => new Depozit(s.Date, timp));
         b.Services.AddSingleton(_ => new Locuri(s.Date, timp));
         b.Services.AddSingleton(_ => new Iesiri(s.Date, timp));
-        b.Services.AddSingleton(_ => new Conturi(s.Date, timp, s.CheieTtr));
+        b.Services.AddSingleton(_ => new Conturi(s.Date, timp, s.CheieTtr, filme: s.Filme));
         b.Services.AddHostedService<Intretinere>();
         var app = b.Build();
         var depozit = app.Services.GetRequiredService<Depozit>();
@@ -198,6 +198,12 @@ static class Program
             var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.CereCont, h.RequestAborted);
             var (cod, r) = c == null ? (400, null) : conturi.Sincronizeaza(c);
             await Raspunde(h, cod, r, Json.Scurt.IstoricCont);
+        }));
+        app.MapPost("/api/cont/film", Cerere(async (h, _) =>
+        {
+            var c = await JsonSerializer.DeserializeAsync(h.Request.Body, Json.Scurt.CereFilm, h.RequestAborted);
+            var (cod, r) = c == null ? (400, null) : conturi.Filmul(c);
+            await Raspunde(h, cod, r, Json.Scurt.Film);
         }));
         app.MapPost("/api/cont/iesi", Cerere(async (h, _) =>
         {

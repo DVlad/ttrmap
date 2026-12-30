@@ -20,6 +20,7 @@ api=$rad/rapoarte/publicat
 [ -f "$rad/harti/3d.json" ] || stop "lipsesc traseele 3D din harti/: node construieste.mjs … --trasee, în ../proba-3d"
 [ -f "$apk" ] || stop "lipsește APK-ul de release"
 [ -f "$api/Rapoarte" ] || stop "lipsește rapoarte/publicat/Rapoarte (dotnet publish)"
+[ -f "$api/filme.json" ] || stop "lipsește rapoarte/publicat/filme.json: fă traseele 3D (../proba-3d) înainte de dotnet publish"
 unzip -p "$apk" assets/public/index.html | cmp -s - "$rad/dist/index.html" || stop "APK-ul e făcut din alt dist/; refă-l"
 file -b "$api/Rapoarte" | grep -q 'ELF 64-bit.*x86-64' || stop "rapoarte/publicat/Rapoarte nu e un program Linux x86-64"
 
@@ -31,6 +32,7 @@ cp "$rad/dist/index.html" "$rad/dist/loc.html" "$rad/dist/iesire.html" "$rad/dis
 cp -r "$rad/dist/assets" "$rad/dist/maplibre" "$rad/dist/plimbare" "$p/site/"
 cp "$apk" "$p/site/apk/harta.apk"
 install -m 755 "$api/Rapoarte" "$p/api/Rapoarte"
+install -m 644 "$api/filme.json" "$p/api/filme.json"
 find "$api" -maxdepth 1 -name '*.so' -exec install -m 755 -t "$p/api" {} +
 
 rau=$(find "$p" \( -name '*.db*' -o -name '*.sqlite*' -o -name 'date*' -o -name copii \) -print)
