@@ -52,6 +52,13 @@ describe.runIf(existsSync("harti/bucegi-graf.bin"))("drumul ocolește ce e înch
     console.log("vara", inchis(vara, 12), Math.round(cumulat(vara.puncte).at(-1)!), "iarna", inchis(iarna, 12), Math.round(cumulat(iarna.puncte).at(-1)!), "fără marcaj", fara(vara), fara(iarna), semne.peTraseu(iarna.puncte).semne.map((x) => `${x.semn} ${Math.round(x.lungime)} ${x.nume[0]}`));
     expect(inchis(vara, 12).length).toBeGreaterThan(0); expect(inchis(iarna, 12)).toEqual([]);
   });
+  it("cu închiderile ignorate, iarna iese drumul de vară", () => {
+    const pe = (luna: number, siInchise: boolean) => { g.noteaza({ ...greu(luna).deOcolit(), marcata, iarna: luna === 12 }); return g.ruta(busteni, omu, { mod: "poteci", faraSosele: false, siInchise })!; };
+    const vara = pe(8, false), informativ = pe(12, true);
+    expect(informativ.puncte).toEqual(vara.puncte); expect(inchis(informativ, 12).length).toBeGreaterThan(0);
+    // Bifa scoasă ocolește din nou, pe aceeași rețea.
+    expect(inchis(g.ruta(busteni, omu, { mod: "poteci", faraSosele: false })!, 12)).toEqual([]);
+  });
   it("de la Babele la Omu merge pe creastă și spune că sursele diferă", () => {
     g.noteaza({ ...greu(12).deOcolit(), marcata, iarna: true });
     const s = g.ruta(g.prinde(25.4749, 45.405, 300)!, omu, { mod: "poteci", faraSosele: false })!, d = cumulat(s.puncte);

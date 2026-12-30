@@ -5,7 +5,9 @@ import { esantion } from "./greu";
 export const FEL = ["Potecă", "Drum forestier", "Drum", "Șosea", "Linie dreaptă"] as const;
 export const LIBER = 4;
 
-export interface Preferinte { mod: "poteci" | "usor" | "scurt"; faraSosele: boolean }
+export interface Preferinte { mod: "poteci" | "usor" | "scurt"; faraSosele: boolean;
+  /** Drumul de vară, de privit: nu ocolește ce e închis azi, nici potecile nemarcate de sus pentru că e iarnă. Ce e extrem se ocolește la fel. */
+  siInchise?: boolean }
 /** `fel[i]` e felul bucății dintre punctele i și i+1. */
 export interface Segment { puncte: Punct[]; fel: number[] }
 /** Un loc de pe rețea: muchia, bucata dintre punctele i și i+1, și cât din ea. */
@@ -198,7 +200,7 @@ export class Graf {
   }
 
   private cost(pref: Preferinte) {
-    const cheie = `${pref.mod}${pref.faraSosele}`;
+    const cheie = `${pref.mod}${pref.faraSosele}${!!pref.siInchise}`;
     const gata = this.costuri.get(cheie);
     if (gata) return gata;
     const n = this.a.length, dus = new Float32Array(n), intors = new Float32Array(n);
@@ -209,10 +211,10 @@ export class Graf {
       const l = this.lung[m]!, f = this.fel[m]!;
       let k: number = PENALIZARE[pref.mod][f]!;
       if (pref.faraSosele && f === 3) k *= 12;
-      if (this.semne[m]! & 1) k *= INCHIS;
+      if (this.semne[m]! & 1 && !pref.siInchise) k *= INCHIS;
       if (this.semne[m]! & 32) k *= EXTREMA; else if (this.semne[m]! & 16) k *= EXPUSA;
-      if (this.semne[m]! & 4 && pref.mod !== "scurt") k *= NEMARCATA;
-      if (this.semne[m]! & 8) k *= NEMARCATA_IARNA;
+      if (this.semne[m]! & (pref.siInchise ? 12 : 4) && pref.mod !== "scurt") k *= NEMARCATA;
+      if (this.semne[m]! & 8 && !pref.siInchise) k *= NEMARCATA_IARNA;
       if (this.semne[m]! & 2 && pref.mod === "usor") k *= GREA;
       // Secunde de mers: 4,2 km/h pe plat, plus urcarea și coborârea. „Ușor” plătește urcarea de trei ori.
       const urc = pref.mod === "scurt" ? 0 : pref.mod === "usor" ? 30 : 10, cob = pref.mod === "scurt" ? 0 : pref.mod === "usor" ? 6 : 3;
